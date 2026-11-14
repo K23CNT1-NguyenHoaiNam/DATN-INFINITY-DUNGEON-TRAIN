@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-11-04T01:15:56.258Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="decomposed-usecase" name="Biểu đồ Use Case Phân rã Chức năng">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- System Box: Phân hệ Chiến đấu & Nâng cấp Nhân vật -->
+        <mxCell id="sys_combat" value="Phân hệ Tác chiến, Lên cấp &amp; Dung hợp Trang bị" style="swimlane;whiteSpace=wrap;html=1;startSize=32;horizontal=1;containerType=tree;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=2;fontSize=14;fontStyle=1;fontColor=#0369A1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="240" y="50" width="980" height="880" as="geometry" />
+        </mxCell>
+
+        <!-- ACTOR: Người chơi (Left) -->
+        <mxCell id="act_p" value="Người chơi&#xa;(Player)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0E7FF;strokeColor=#4338CA;strokeWidth=2;fontSize=13;fontStyle=1;fontColor=#312E81;" vertex="1" parent="1">
+          <mxGeometry x="70" y="420" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ACTOR: Kẻ địch AI (Right) -->
+        <mxCell id="act_e" value="Kẻ địch&#xa;(Enemy AI)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FEE2E2;strokeColor=#DC2626;strokeWidth=2;fontSize=13;fontStyle=1;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="420" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- UC-03: Tấn công & Kỹ năng (Base / Anchor Use Case with Extension Point) -->
+        <mxCell id="uc_combat" value="&lt;b&gt;UC-03: Tấn công &amp;amp; Thi triển kỹ năng vũ khí&lt;/b&gt;&lt;hr style=&quot;margin:2px 0;border-top:1px dashed #0284C7;&quot;/&gt;&lt;small&gt;&lt;i&gt;extension points:&lt;/i&gt;&lt;br/&gt;Thiếu Mana / Hết đạn&lt;br/&gt;Máu nguy cấp (&amp;le; 25%)&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=2;fontSize=12;fontStyle=0;fontColor=#0F172A;align=center;" vertex="1" parent="sys_combat">
+          <mxGeometry x="40" y="80" width="230" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- UC-03a: Ngắm bắn 360 độ -->
+        <mxCell id="uc_aim" value="Ngắm bắn 360 độ&#xa;theo con trỏ chuột" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_combat">
+          <mxGeometry x="370" y="50" width="160" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- UC-03b: Bắn đạn / Chém cận chiến (Object Pool) -->
+        <mxCell id="uc_bullet" value="Khởi tạo đạn đạo &amp;&#xa;Áp dụng sát thương" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_combat">
+          <mxGeometry x="370" y="120" width="160" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- UC-08: Hồi máu khẩn cấp (Extend from Combat) -->
+        <mxCell id="uc_pot" value="UC-08: Dùng dược phẩm&#xa;hồi phục khẩn cấp" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_combat">
+          <mxGeometry x="370" y="200" width="160" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- UC-04: Quản lý hành trang & Trang bị -->
+        <mxCell id="uc_inv" value="&lt;b&gt;UC-04: Quản lý hành trang &amp;amp; Trang bị&lt;/b&gt;&lt;hr style=&quot;margin:2px 0;border-top:1px dashed #0284C7;&quot;/&gt;&lt;small&gt;&lt;i&gt;extension points:&lt;/i&gt;&lt;br/&gt;Đủ 3 món cùng phẩm cấp&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=2;fontSize=12;fontStyle=0;fontColor=#0F172A;align=center;" vertex="1" parent="sys_combat">
+          <mxGeometry x="40" y="320" width="230" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- UC-04a: Thay đổi 4 ô trang bị -->
+        <mxCell id="uc_equip" value="Thay đổi trang bị trên người&#xa;(Nón, Giáp, Găng, Giày)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_combat">
+          <mxGeometry x="370" y="290" width="170" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- UC-05: Dung hợp nâng cấp trang bị (Extend from Inventory) -->
+        <mxCell id="uc_fuse" value="&lt;b&gt;UC-05: Dung hợp nâng cấp&lt;/b&gt;&#xa;trang bị (Lò rèn 3 món)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontSize=12;fontColor=#92400E;" vertex="1" parent="sys_combat">
+          <mxGeometry x="370" y="370" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- UC-06: Thu thập EXP & Lên cấp -->
+        <mxCell id="uc_exp" value="&lt;b&gt;UC-06: Thu thập điểm EXP &amp;amp; Lên cấp&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=2;fontSize=12;fontColor=#0F172A;" vertex="1" parent="sys_combat">
+          <mxGeometry x="40" y="520" width="230" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- UC-07: Chọn 3 thẻ nâng cấp Roguelike (Include into EXP Level-up) -->
+        <mxCell id="uc_perk" value="&lt;b&gt;UC-07: Lựa chọn 1 trong 3&lt;/b&gt;&#xa;thẻ nâng cấp (Perks)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontSize=12;fontColor=#065F46;" vertex="1" parent="sys_combat">
+          <mxGeometry x="370" y="525" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- UC-12: Kẻ địch - Tấn công cảnh báo (Telegraph) -->
+        <mxCell id="uc_telegraph" value="&lt;b&gt;UC-12: Tấn công cảnh báo&lt;/b&gt;&#xa;(Telegraph nhấp nháy đỏ 0.35s)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;fontSize=12;fontColor=#9A3412;" vertex="1" parent="sys_combat">
+          <mxGeometry x="700" y="150" width="220" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- UC-11: Quái nhỏ - Dò đường & Truy đuổi (AI Pathfinding) -->
+        <mxCell id="uc_pathfind" value="UC-11: Dò đường &amp; Truy đuổi&#xa;(A* Pathfinding quanh vật cản)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EA580C;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_combat">
+          <mxGeometry x="710" y="60" width="190" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- UC-15: Boss - Thi triển chiêu thức AoE & Mưa đạn -->
+        <mxCell id="uc_boss_skill" value="&lt;b&gt;UC-15: Thi triển chiêu thức AoE &amp;amp; Mưa đạn&lt;/b&gt;&lt;hr style=&quot;margin:2px 0;border-top:1px dashed #DC2626;&quot;/&gt;&lt;small&gt;&lt;i&gt;extension points:&lt;/i&gt;&lt;br/&gt;Máu Boss &amp;le; 50% (Cuồng nộ)&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontSize=12;fontColor=#991B1B;align=center;" vertex="1" parent="sys_combat">
+          <mxGeometry x="690" y="440" width="240" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- UC-16: Boss - Kích hoạt Cuồng nộ (Extend from Boss AoE) -->
+        <mxCell id="uc_enrage" value="&lt;b&gt;UC-16: Kích hoạt trạng thái&lt;/b&gt;&#xa;Cuồng nộ (Enrage Phase)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.5;fontSize=12;fontColor=#0F172A;" vertex="1" parent="sys_combat">
+          <mxGeometry x="720" y="600" width="190" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- UC-18: Boss - Trao thưởng Rương Hoàng Kim khi bị hạ gục -->
+        <mxCell id="uc_boss_reward" value="UC-18: Mở khóa toa &amp; Trao thưởng&#xa;Rương Hoàng Kim (Legendary Loot)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DC2626;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_combat">
+          <mxGeometry x="710" y="730" width="210" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- ================= ASSOCIATIONS ================= -->
+        <!-- Player Associations -->
+        <mxCell id="edge_p_comb" style="endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.8;" edge="1" parent="1" source="act_p" target="uc_combat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_p_inv" style="endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.8;" edge="1" parent="1" source="act_p" target="uc_inv">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_p_exp" style="endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=1.8;" edge="1" parent="1" source="act_p" target="uc_exp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Enemy Associations -->
+        <mxCell id="edge_e_tel" style="endArrow=none;html=1;strokeColor=#DC2626;strokeWidth=1.8;" edge="1" parent="1" source="act_e" target="uc_telegraph">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_e_boss" style="endArrow=none;html=1;strokeColor=#DC2626;strokeWidth=1.8;" edge="1" parent="1" source="act_e" target="uc_boss_skill">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_e_rew" style="endArrow=none;html=1;strokeColor=#DC2626;strokeWidth=1.8;" edge="1" parent="1" source="act_e" target="uc_boss_reward">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ================= INCLUDES & EXTENDS ================= -->
+        <!-- 1. Combat <<include>> Aim -->
+        <mxCell id="inc_aim" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;strokeWidth=1.5;endFill=0;fontSize=11;fontColor=#0369A1;" edge="1" parent="sys_combat" source="uc_combat" target="uc_aim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 2. Combat <<include>> Bullet -->
+        <mxCell id="inc_bullet" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;strokeWidth=1.5;endFill=0;fontSize=11;fontColor=#0369A1;" edge="1" parent="sys_combat" source="uc_combat" target="uc_bullet">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 3. Potion <<extend>> Combat -->
+        <mxCell id="ext_pot" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;strokeWidth=1.5;endFill=0;fontSize=11;fontColor=#0369A1;" edge="1" parent="sys_combat" source="uc_pot" target="uc_combat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 4. Inventory <<include>> Equip -->
+        <mxCell id="inc_equip" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;strokeWidth=1.5;endFill=0;fontSize=11;fontColor=#0369A1;" edge="1" parent="sys_combat" source="uc_inv" target="uc_equip">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 5. Fuse <<extend>> Inventory -->
+        <mxCell id="ext_fuse" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#D97706;strokeWidth=1.5;endFill=0;fontSize=11;fontColor=#92400E;" edge="1" parent="sys_combat" source="uc_fuse" target="uc_inv">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 6. EXP <<include>> Perk -->
+        <mxCell id="inc_perk" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#059669;strokeWidth=1.5;endFill=0;fontSize=11;fontColor=#065F46;" edge="1" parent="sys_combat" source="uc_exp" target="uc_perk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 7. Telegraph <<include>> Pathfinding -->
+        <mxCell id="inc_path" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#EA580C;strokeWidth=1.5;endFill=0;fontSize=11;fontColor=#9A3412;" edge="1" parent="sys_combat" source="uc_telegraph" target="uc_pathfind">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 8. Enrage <<extend>> Boss Skill -->
+        <mxCell id="ext_enrage" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#DC2626;strokeWidth=1.5;endFill=0;fontSize=11;fontColor=#991B1B;" edge="1" parent="sys_combat" source="uc_enrage" target="uc_boss_skill">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-11-04T01:26:35.181Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="core-usecase-diagram" name="Sơ đồ 6 Use Case Cốt Lõi">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- System Boundary Box -->
+        <mxCell id="sys_box" value="Hệ thống Game Infinity Dungeon Train" style="swimlane;whiteSpace=wrap;html=1;startSize=32;horizontal=1;containerType=tree;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=2;fontSize=15;fontStyle=1;fontColor=#0369A1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="240" y="60" width="940" height="740" as="geometry" />
+        </mxCell>
+
+        <!-- ACTOR: Người chơi (Left) -->
+        <mxCell id="act_player" value="Người chơi&#xa;(Player)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0E7FF;strokeColor=#4338CA;strokeWidth=2;fontSize=13;fontStyle=1;fontColor=#312E81;" vertex="1" parent="1">
+          <mxGeometry x="70" y="380" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ACTOR: Kẻ địch tổng quát (Right Center) -->
+        <mxCell id="act_enemy" value="Kẻ địch (Enemy AI)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FEE2E2;strokeColor=#DC2626;strokeWidth=2;fontSize=13;fontStyle=1;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="380" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ACTOR: Quái nhỏ (Right Top Child) -->
+        <mxCell id="act_minion" value="Quái nhỏ&#xa;(Minion &amp; Elite)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FFEDD5;strokeColor=#EA580C;strokeWidth=2;fontSize=12;fontStyle=1;fontColor=#9A3412;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="160" width="55" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- ACTOR: Boss (Right Bottom Child) -->
+        <mxCell id="act_boss" value="Thủ lĩnh&#xa;(Boss Toa tàu)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontSize=12;fontStyle=1;fontColor=#92400E;" vertex="1" parent="1">
+          <mxGeometry x="1270" y="600" width="55" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- Generalization Arrows from Quái nhỏ and Boss to Enemy AI -->
+        <mxCell id="gen_minion" style="endArrow=block;endFill=0;html=1;strokeColor=#DC2626;strokeWidth=1.8;edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" parent="1" source="act_minion" target="act_enemy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gen_boss" style="endArrow=block;endFill=0;html=1;strokeColor=#DC2626;strokeWidth=1.8;edgeStyle=orthogonalEdgeStyle;rounded=0;" edge="1" parent="1" source="act_boss" target="act_enemy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ================= 6 CORE USE CASES ================= -->
+        <!-- UC_01: Tác chiến và Thi triển kỹ năng vũ khí -->
+        <mxCell id="uc_01" value="&lt;b&gt;UC_01: Tác chiến &amp;amp; Thi triển&lt;br/&gt;kỹ năng vũ khí&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=2;fontSize=12;fontColor=#0F172A;align=center;" vertex="1" parent="sys_box">
+          <mxGeometry x="50" y="80" width="240" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- UC_02: Quản lý hành trang và Trang bị nhân vật (with Extension Points) -->
+        <mxCell id="uc_02" value="&lt;b&gt;UC_02: Quản lý hành trang &amp;amp;&lt;br/&gt;Trang bị nhân vật&lt;/b&gt;&lt;hr style=&quot;margin:3px 0;border-top:1px dashed #0284C7;&quot;/&gt;&lt;small&gt;&lt;i&gt;extension points:&lt;/i&gt;&lt;br/&gt;Đủ 3 món cùng loại &amp;amp; phẩm cấp&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=2;fontSize=12;fontColor=#0F172A;align=center;" vertex="1" parent="sys_box">
+          <mxGeometry x="50" y="270" width="250" height="95" as="geometry" />
+        </mxCell>
+
+        <!-- UC_03: Dung hợp nâng cấp trang bị (Lò rèn) - Extends UC_02 -->
+        <mxCell id="uc_03" value="&lt;b&gt;UC_03: Dung hợp nâng cấp&lt;br/&gt;trang bị (Lò rèn 3 món)&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontSize=12;fontColor=#92400E;align=center;" vertex="1" parent="sys_box">
+          <mxGeometry x="450" y="277" width="230" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- UC_04: Lựa chọn thẻ nâng cấp khi lên cấp (Perks) -->
+        <mxCell id="uc_04" value="&lt;b&gt;UC_04: Lựa chọn thẻ nâng cấp&lt;br/&gt;khi lên cấp (Roguelike Perks)&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontSize=12;fontColor=#065F46;align=center;" vertex="1" parent="sys_box">
+          <mxGeometry x="50" y="490" width="250" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- UC_05: Trí tuệ nhân tạo và Tấn công cảnh báo của Quái nhỏ -->
+        <mxCell id="uc_05" value="&lt;b&gt;UC_05: Trí tuệ nhân tạo &amp;amp;&lt;br/&gt;Tấn công cảnh báo (Telegraph 0.35s)&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;fontSize=12;fontColor=#9A3412;align=center;" vertex="1" parent="sys_box">
+          <mxGeometry x="570" y="80" width="270" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- UC_06: Giao chiến Đa giai đoạn và Cuồng nộ của Boss Toa tàu (with Extension Points) -->
+        <mxCell id="uc_06" value="&lt;b&gt;UC_06: Giao chiến Đa giai đoạn &amp;amp;&lt;br/&gt;Cuồng nộ của Boss Toa tàu&lt;/b&gt;&lt;hr style=&quot;margin:3px 0;border-top:1px dashed #DC2626;&quot;/&gt;&lt;small&gt;&lt;i&gt;extension points:&lt;/i&gt;&lt;br/&gt;Máu Boss &amp;le; 50% (Kích hoạt Cuồng nộ)&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=2;fontSize=12;fontColor=#991B1B;align=center;" vertex="1" parent="sys_box">
+          <mxGeometry x="550" y="480" width="290" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ================= ASSOCIATIONS ================= -->
+        <!-- Player Associations -->
+        <mxCell id="assoc_p_01" style="endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=2;" edge="1" parent="1" source="act_player" target="uc_01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_p_02" style="endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=2;" edge="1" parent="1" source="act_player" target="uc_02">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_p_04" style="endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=2;" edge="1" parent="1" source="act_player" target="uc_04">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Quái nhỏ Association -->
+        <mxCell id="assoc_m_05" style="endArrow=none;html=1;strokeColor=#EA580C;strokeWidth=2;" edge="1" parent="1" source="act_minion" target="uc_05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Boss Association -->
+        <mxCell id="assoc_b_06" style="endArrow=none;html=1;strokeColor=#D97706;strokeWidth=2;" edge="1" parent="1" source="act_boss" target="uc_06">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ================= RELATIONSHIPS ================= -->
+        <!-- 1. UC_03 --<<extend>>--> UC_02 -->
+        <mxCell id="rel_ext_fuse" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#D97706;strokeWidth=1.8;endFill=0;fontSize=11;fontColor=#92400E;align=center;" edge="1" parent="sys_box" source="uc_03" target="uc_02">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 2. UC_05 --<<include>>--> UC_01 -->
+        <mxCell id="rel_inc_combat" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#EA580C;strokeWidth=1.8;endFill=0;fontSize=11;fontColor=#9A3412;align=center;" edge="1" parent="sys_box" source="uc_05" target="uc_01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 3. UC_04 --<<include>>--> UC_01 (Buffs combat) -->
+        <mxCell id="rel_inc_perk_com" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#059669;strokeWidth=1.8;endFill=0;fontSize=11;fontColor=#065F46;align=center;" edge="1" parent="sys_box" source="uc_04" target="uc_01">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

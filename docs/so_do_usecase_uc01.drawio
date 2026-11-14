@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-11-04T01:33:14.854Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="uc01-diagram" name="Đặc tả Use Case UC_01">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- System Boundary Box -->
+        <mxCell id="sys_box" value="Phân hệ Tác chiến &amp; Kỹ năng Vũ khí (Combat Subsystem)" style="swimlane;whiteSpace=wrap;html=1;startSize=32;horizontal=1;containerType=tree;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=2;fontSize=14;fontStyle=1;fontColor=#0369A1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="240" y="50" width="880" height="720" as="geometry" />
+        </mxCell>
+
+        <!-- ACTOR: Người chơi (Left) -->
+        <mxCell id="act_player" value="Người chơi&#xa;(Player)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#E0E7FF;strokeColor=#4338CA;strokeWidth=2;fontSize=13;fontStyle=1;fontColor=#312E81;" vertex="1" parent="1">
+          <mxGeometry x="70" y="340" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ACTOR: Kẻ địch (Right) -->
+        <mxCell id="act_enemy" value="Kẻ địch&#xa;(Enemy AI)" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#FEE2E2;strokeColor=#DC2626;strokeWidth=2;fontSize=13;fontStyle=1;fontColor=#991B1B;" vertex="1" parent="1">
+          <mxGeometry x="1220" y="340" width="60" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- MAIN USE CASE: UC_01 -->
+        <mxCell id="uc_main" value="&lt;b&gt;UC_01: Tác chiến &amp;amp; Thi triển kỹ năng vũ khí&lt;/b&gt;&lt;hr style=&quot;margin:3px 0;border-top:1px dashed #0284C7;&quot;/&gt;&lt;small&gt;&lt;i&gt;extension points:&lt;/i&gt;&lt;br/&gt;Không đủ Mana / Đang hồi chiêu&lt;br/&gt;Máu nguy cấp (&amp;le; 25%)&lt;/small&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#BAE6FD;strokeColor=#0284C7;strokeWidth=2.2;fontSize=12;fontColor=#0F172A;align=center;" vertex="1" parent="sys_box">
+          <mxGeometry x="50" y="270" width="260" height="110" as="geometry" />
+        </mxCell>
+
+        <!-- SUB UC 1: Ngắm bắn 360 độ -->
+        <mxCell id="uc_aim" value="Ngắm bắn 360 độ&#xa;theo con trỏ chuột" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.6;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_box">
+          <mxGeometry x="400" y="70" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- SUB UC 2: Tấn công cơ bản (Bắn đạn / Chém cận chiến) -->
+        <mxCell id="uc_basic_atk" value="Tấn công cơ bản&#xa;(Chuột trái: Đạn / Chém)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.6;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_box">
+          <mxGeometry x="400" y="160" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- SUB UC 3: Khởi tạo đạn đạo từ Object Pool -->
+        <mxCell id="uc_pool" value="Khởi tạo đạn đạo &amp; hiệu ứng&#xa;từ kho Object Pool" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_box">
+          <mxGeometry x="660" y="160" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- SUB UC 4: Kích hoạt kỹ năng đặc biệt của vũ khí -->
+        <mxCell id="uc_skill" value="Kích hoạt kỹ năng vũ khí&#xa;(Chuột phải / Phím Q)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.6;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_box">
+          <mxGeometry x="400" y="270" width="180" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- EXTEND UC 1: Xử lý hết Mana / Chờ Cooldown -->
+        <mxCell id="uc_ext_mana" value="Xử lý cảnh báo hết Mana&#xa;&amp; Chờ hồi chiêu (Cooldown)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#DC2626;strokeWidth=1.6;fontSize=11;fontColor=#991B1B;" vertex="1" parent="sys_box">
+          <mxGeometry x="400" y="370" width="190" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- EXTEND UC 2: Sử dụng dược phẩm hồi phục khẩn cấp -->
+        <mxCell id="uc_ext_pot" value="Sử dụng bình Máu / Mana&#xa;hồi phục khẩn cấp" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.6;fontSize=11;fontColor=#92400E;" vertex="1" parent="sys_box">
+          <mxGeometry x="400" y="470" width="190" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- SUB UC 5: Áp dụng sát thương & Hiệu ứng va chạm -->
+        <mxCell id="uc_damage" value="Áp dụng sát thương, trừ HP quái&#xa;&amp; Hiển thị số nhảy nổi (Floating Text)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.6;fontSize=11;fontColor=#0F172A;" vertex="1" parent="sys_box">
+          <mxGeometry x="400" y="580" width="220" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- ================= ASSOCIATIONS ================= -->
+        <mxCell id="assoc_p" style="endArrow=none;html=1;strokeColor=#4338CA;strokeWidth=2;" edge="1" parent="1" source="act_player" target="uc_main">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="assoc_e" style="endArrow=none;html=1;strokeColor=#DC2626;strokeWidth=2;" edge="1" parent="1" source="act_enemy" target="uc_damage">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ================= INCLUDES & EXTENDS ================= -->
+        <!-- uc_main <<include>> uc_aim -->
+        <mxCell id="inc_aim" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;strokeWidth=1.6;endFill=0;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="sys_box" source="uc_main" target="uc_aim">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- uc_main <<include>> uc_basic_atk -->
+        <mxCell id="inc_basic" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;strokeWidth=1.6;endFill=0;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="sys_box" source="uc_main" target="uc_basic_atk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- uc_basic_atk <<include>> uc_pool -->
+        <mxCell id="inc_pool" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;strokeWidth=1.6;endFill=0;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="sys_box" source="uc_basic_atk" target="uc_pool">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- uc_main <<include>> uc_skill -->
+        <mxCell id="inc_skill" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;strokeWidth=1.6;endFill=0;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="sys_box" source="uc_main" target="uc_skill">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- uc_ext_mana <<extend>> uc_main -->
+        <mxCell id="ext_mana" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#DC2626;strokeWidth=1.6;endFill=0;fontSize=10.5;fontColor=#991B1B;" edge="1" parent="sys_box" source="uc_ext_mana" target="uc_main">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- uc_ext_pot <<extend>> uc_main -->
+        <mxCell id="ext_pot" value="&amp;lt;&amp;lt;extend&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#D97706;strokeWidth=1.6;endFill=0;fontSize=10.5;fontColor=#92400E;" edge="1" parent="sys_box" source="uc_ext_pot" target="uc_main">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- uc_main <<include>> uc_damage -->
+        <mxCell id="inc_damage" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="endArrow=open;dashed=1;html=1;strokeColor=#0284C7;strokeWidth=1.6;endFill=0;fontSize=10.5;fontColor=#0369A1;" edge="1" parent="sys_box" source="uc_main" target="uc_damage">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

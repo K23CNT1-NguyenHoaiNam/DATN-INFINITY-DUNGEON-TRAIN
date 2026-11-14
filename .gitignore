@@ -1,0 +1,44 @@
+# Web legacy
+node_modules/
+dist/
+.vite/
+*.local
+.env
+.DS_Store
+Thumbs.db
+
+# Unity gitignore
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Visual Studio / Rider / VSCode cache
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.opendb
+*.VC.db
+
+# Unity generated crash logs
+sysinfo.txt
+*.stackdump
+
+# OS generated
+.DS_Store
+Thumbs.db

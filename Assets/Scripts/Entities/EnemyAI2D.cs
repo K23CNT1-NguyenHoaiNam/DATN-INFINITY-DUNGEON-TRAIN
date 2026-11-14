@@ -1,0 +1,602 @@
+using UnityEngine;
+using InfiniteDungeon.Combat;
+using InfiniteDungeon.Core;
+
+namespace InfiniteDungeon.Entities
+{
+    [RequireComponent(typeof(EnemyController2D))]
+    public class EnemyAI2D : MonoBehaviour
+    {
+        public GameObject projectilePrefab;
+        public GameObject summonPrefab;
+
+        private EnemyController2D _controller;
+        private Transform _playerTransform;
+        private float _actionCooldownTimer = 0f;
+
+        private void Awake()
+        {
+            _controller = GetComponent<EnemyController2D>();
+        }
+
+        private void Start()
+        {
+            var player = FindObjectOfType<PlayerController2D>();
+            if (player != null)
+            {
+                _playerTransform = player.transform;
+            }
+        }
+
+        private void Update()
+        {
+            if (Time.timeScale <= 0f)
+            {
+                if (_controller != null && _controller.Rb != null) _controller.Rb.velocity = Vector2.zero;
+                return;
+            }
+
+            if (!_controller.IsAlive || _playerTransform == null)
+            {
+                if (_controller.Rb != null) _controller.Rb.velocity = Vector2.zero;
+                return;
+            }
+
+            _actionCooldownTimer -= Time.deltaTime;
+
+            float distanceToPlayer = Vector2.Distance(transform.position, _playerTransform.position);
+            Vector2 directionToPlayer = ((Vector2)_playerTransform.position - (Vector2)transform.position).normalized;
+
+            if (_controller.isBoss)
+            {
+                UpdateBossBehavior(directionToPlayer, distanceToPlayer);
+                return;
+            }
+
+            switch (_controller.enemyRole)
+            {
+                case EnemyRole.MELEE_DPS:
+                    UpdateMeleeBehavior(directionToPlayer, distanceToPlayer);
+                    break;
+
+                case EnemyRole.RANGED_SNIPER:
+                    UpdateRangedBehavior(directionToPlayer, distanceToPlayer);
+                    break;
+
+                case EnemyRole.CASTER_AOE:
+                    UpdateCasterBehavior(directionToPlayer, distanceToPlayer);
+                    break;
+
+                case EnemyRole.SUMMONER:
+                    UpdateSummonerBehavior(directionToPlayer, distanceToPlayer);
+                    break;
+
+                case EnemyRole.TANK_SHIELD:
+                    UpdateTankBehavior(directionToPlayer, distanceToPlayer);
+                    break;
+
+                case EnemyRole.BUFFER_SUPPORT:
+                    UpdateBufferBehavior(directionToPlayer, distanceToPlayer);
+                    break;
+            }
+        }
+
+        private float _meleeWindupTimer = 0f;
+        private bool _isWindingUp = false;
+        private bool _isCharging = false;
+        private Vector2 _chargeDir;
+        private float _chargeDuration = 0f;
+
+        private void UpdateMeleeBehavior(Vector2 dir, float dist)
+        {
+            if (_isWindingUp)
+            {
+                _controller.Rb.velocity = Vector2.zero;
+                _meleeWindupTimer -= Time.deltaTime;
+                if (_meleeWindupTimer <= 0f)
+                {
+                    _isWindingUp = false;
+                    ExecuteMeleeAttackStrike(dir);
+                }
+                return;
+            }
+
+            if (dist > 1.4f)
+            {
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.045f);
+            }
+            else
+            {
+                _controller.Rb.velocity = Vector2.zero;
+                if (_actionCooldownTimer <= 0f)
+                {
+                    _isWindingUp = true;
+                    _meleeWindupTimer = 0.22f; // Telegraph
+                    _actionCooldownTimer = 1.35f;
+                    _controller.TelegraphAttack();
+                }
+            }
+        }
+
+        private void ExecuteMeleeAttackStrike(Vector2 dir)
+        {
+            if (_controller.Rb != null)
+            {
+                _controller.Rb.AddForce(dir * 2.5f, ForceMode2D.Impulse);
+            }
+
+            if (_playerTransform != null)
+            {
+                Vector2 toPlayer = (Vector2)_playerTransform.position - (Vector2)transform.position;
+                if (toPlayer.magnitude <= 1.7f)
+                {
+                    float angle = Vector2.Angle(dir, toPlayer.normalized);
+                    if (angle <= 75f)
+                    {
+                        var player = _playerTransform.GetComponent<PlayerController2D>();
+                        if (player != null && player.IsAlive)
+                        {
+                            player.TakeDamage(_controller.contactDamage);
+                        }
+                    }
+                }
+            }
+        }
+
+        private void UpdateTankBehavior(Vector2 dir, float dist)
+        {
+            if (_isCharging)
+            {
+                _chargeDuration -= Time.deltaTime;
+                _controller.Rb.velocity = _chargeDir * (_controller.moveSpeed * 0.08f);
+
+                if (_playerTransform != null && Vector2.Distance(transform.position, _playerTransform.position) < 1.5f)
+                {
+                    var player = _playerTransform.GetComponent<PlayerController2D>();
+                    if (player != null && player.IsAlive)
+                    {
+                        player.TakeDamage(Mathf.RoundToInt(_controller.contactDamage * 1.40f));
+                        var playerRb = player.GetComponent<Rigidbody2D>();
+                        if (playerRb != null)
+                        {
+                            playerRb.AddForce(_chargeDir * 6f, ForceMode2D.Impulse);
+                        }
+                        _isCharging = false;
+                        _controller.Rb.velocity = Vector2.zero;
+                    }
+                }
+
+                if (_chargeDuration <= 0f)
+                {
+                    _isCharging = false;
+                    _controller.Rb.velocity = Vector2.zero;
+                }
+                return;
+            }
+
+            if (dist > 4.5f)
+            {
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.035f);
+            }
+            else
+            {
+                _controller.Rb.velocity = Vector2.zero;
+                if (_actionCooldownTimer <= 0f)
+                {
+                    _actionCooldownTimer = 2.8f;
+                    _isCharging = true;
+                    _chargeDir = dir;
+                    _chargeDuration = 0.55f;
+                    _controller.TelegraphAttack();
+                }
+            }
+        }
+
+        private void UpdateRangedBehavior(Vector2 dir, float dist)
+        {
+            // Maintain 4 - 6 units distance
+            if (dist < 3.5f)
+            {
+                _controller.Rb.velocity = -dir * (_controller.moveSpeed * 0.04f); // Kite backward
+            }
+            else if (dist > 6f)
+            {
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.04f); // Approach
+            }
+            else
+            {
+                _controller.Rb.velocity = Vector2.zero; // Hold ground and shoot
+            }
+
+            if (_actionCooldownTimer <= 0f)
+            {
+                _actionCooldownTimer = 1.8f;
+                ShootProjectile(dir);
+            }
+        }
+
+        private void UpdateCasterBehavior(Vector2 dir, float dist)
+        {
+            if (dist > 5f)
+            {
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.035f);
+            }
+            else
+            {
+                _controller.Rb.velocity = Vector2.zero;
+            }
+
+            if (_actionCooldownTimer <= 0f)
+            {
+                _actionCooldownTimer = 2.8f;
+                // Cast AOE effect at player position
+                ShootProjectile(dir);
+            }
+        }
+
+        private void UpdateSummonerBehavior(Vector2 dir, float dist)
+        {
+            if (dist < 5f)
+            {
+                _controller.Rb.velocity = -dir * (_controller.moveSpeed * 0.03f); // Keep distance
+            }
+            else
+            {
+                _controller.Rb.velocity = Vector2.zero;
+            }
+
+            if (_actionCooldownTimer <= 0f)
+            {
+                _actionCooldownTimer = 5.0f;
+                SummonMinions();
+            }
+        }
+
+
+        private void UpdateBufferBehavior(Vector2 dir, float dist)
+        {
+            // Hover near friendly mobs or player
+            if (dist > 6f)
+            {
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.035f);
+            }
+            else
+            {
+                _controller.Rb.velocity = Vector2.zero;
+            }
+
+            if (_actionCooldownTimer <= 0f)
+            {
+                _actionCooldownTimer = 4.0f;
+                BuffNearbyEnemies();
+            }
+        }
+
+        private void ShootProjectile(Vector2 dir)
+        {
+            if (projectilePrefab == null)
+            {
+                projectilePrefab = Resources.Load<GameObject>("Prefabs/EnemyProjectile") ?? Resources.Load<GameObject>("Prefabs/PlayerProjectile");
+            }
+            if (projectilePrefab == null) return;
+            var projObj = Instantiate(projectilePrefab, transform.position, Quaternion.identity);
+            var proj = projObj.GetComponent<Projectile2D>();
+            if (proj != null)
+            {
+                Sprite enemyProjSprite = null;
+                Color enemyProjTint = Color.white;
+                Vector3 enemyProjScale = Vector3.one;
+                float projSpeed = 8.5f; // Tăng tốc độ đường đạn quái từ xa (trước đây 5.0f)
+
+                switch (_controller.enemyType)
+                {
+                    case EnemyType.DART_BEETLE:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_acid_dart");
+                        enemyProjTint = new Color(0.85f, 1f, 0.45f);
+                        enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
+                        projSpeed = 10.5f; // Bọ bắn gai axit cực nhanh (trước đây 6.8f)
+                        break;
+                    case EnemyType.ARCHER:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_enemy");
+                        enemyProjTint = new Color(1f, 0.9f, 0.7f);
+                        enemyProjScale = new Vector3(1.2f, 1.2f, 1f);
+                        projSpeed = 11.2f; // Cung thủ xương bắn tên thần tốc
+                        break;
+                    case EnemyType.BONE_MAGE:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_dark_skull");
+                        enemyProjTint = new Color(0.95f, 0.7f, 1f);
+                        enemyProjScale = new Vector3(1.25f, 1.25f, 1f);
+                        projSpeed = 9.2f; // Đầu lâu ma thuật hắc ám (trước đây 5.2f)
+                        break;
+                    case EnemyType.WISP:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_spirit_flame");
+                        enemyProjTint = new Color(0.4f, 1f, 0.9f);
+                        enemyProjScale = new Vector3(1.0f, 1.0f, 1f);
+                        projSpeed = 8.5f; // Linh hồn lửa ma trơi (trước đây 4.8f)
+                        break;
+                    case EnemyType.VOID_CULTIST:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
+                        enemyProjTint = new Color(0.7f, 0.3f, 1f);
+                        enemyProjScale = new Vector3(1.2f, 1.2f, 1f);
+                        projSpeed = 9.5f;
+                        break;
+                    case EnemyType.SHAMAN:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_pulse");
+                        enemyProjTint = new Color(1f, 0.5f, 0.2f);
+                        enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
+                        projSpeed = 8.8f;
+                        break;
+                    default:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_enemy");
+                        projSpeed = 8.5f;
+                        break;
+                }
+
+                proj.Initialize(dir, projSpeed, _controller.contactDamage, false, 0, 10f, false);
+                proj.SetVisual(enemyProjSprite, enemyProjTint, enemyProjScale);
+            }
+        }
+
+        private void SummonMinions()
+        {
+            if (summonPrefab == null)
+            {
+                summonPrefab = Resources.Load<GameObject>("Prefabs/Enemy_Crawler");
+            }
+            if (summonPrefab == null) return;
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 spawnOffset = new Vector3(Random.Range(-1.2f, 1.2f), Random.Range(-1.2f, 1.2f), 0);
+                var mobObj = Instantiate(summonPrefab, transform.position + spawnOffset, Quaternion.identity);
+                var mob = mobObj.GetComponent<EnemyController2D>();
+                if (mob != null)
+                {
+                    int carriage = Dungeon.CarriageManager.Instance != null ? Dungeon.CarriageManager.Instance.currentCarriage : 1;
+                    int wave = Dungeon.CarriageManager.Instance != null ? Dungeon.CarriageManager.Instance.currentWave : 1;
+                    var scaledStats = Data.Database.EnemyDatabase.GetScaledStats(EnemyType.CRAWLER, carriage, wave);
+                    scaledStats.hp = Mathf.Max(15, scaledStats.hp / 2);
+                    scaledStats.contactDamage = Mathf.Max(5, scaledStats.contactDamage / 2);
+                    mob.Initialize(scaledStats);
+                    Dungeon.CarriageManager.Instance?.RegisterSpawnedEnemy(mob);
+                }
+            }
+        }
+
+        private void BuffNearbyEnemies()
+        {
+            Collider2D[] colliders = Physics2D.OverlapCircleAll(transform.position, 4.0f);
+            foreach (var col in colliders)
+            {
+                var mob = col.GetComponent<EnemyController2D>();
+                if (mob != null && mob != _controller && mob.IsAlive)
+                {
+                    mob.currentHp = Mathf.Min(mob.maxHp, mob.currentHp + 15);
+                }
+            }
+        }
+
+        // ==========================================
+        // BOSS COMBAT AI & 4 SIGNATURE BOSS SKILLS
+        // ==========================================
+        private int _bossSkillStep = 0;
+        private float _bossSkillCooldown = 2.0f;
+        private bool _isBossCharging = false;
+        private Vector2 _bossChargeDir;
+        private float _bossChargeTimer = 0f;
+        private bool _isBossTelegraphing = false;
+        private float _bossTelegraphTimer = 0f;
+        private int _currentBossSkill = 0;
+
+        private void UpdateBossBehavior(Vector2 dir, float dist)
+        {
+            // 1. Handling active Titan Charge (Skill 1)
+            if (_isBossCharging)
+            {
+                _bossChargeTimer -= Time.deltaTime;
+                _controller.Rb.velocity = _bossChargeDir * (_controller.moveSpeed * 0.11f);
+
+                if (_playerTransform != null && Vector2.Distance(transform.position, _playerTransform.position) < 2.0f)
+                {
+                    var player = _playerTransform.GetComponent<PlayerController2D>();
+                    if (player != null && player.IsAlive)
+                    {
+                        player.TakeDamage(Mathf.RoundToInt(_controller.contactDamage * 1.5f));
+                        var playerRb = player.GetComponent<Rigidbody2D>();
+                        if (playerRb != null)
+                        {
+                            playerRb.AddForce(_bossChargeDir * 8f, ForceMode2D.Impulse);
+                        }
+                    }
+                    TriggerShockwaveStomp();
+                    _isBossCharging = false;
+                    _controller.Rb.velocity = Vector2.zero;
+                    _bossSkillCooldown = 2.2f;
+                    return;
+                }
+
+                if (_bossChargeTimer <= 0f)
+                {
+                    TriggerShockwaveStomp();
+                    _isBossCharging = false;
+                    _controller.Rb.velocity = Vector2.zero;
+                    _bossSkillCooldown = 2.0f;
+                }
+                return;
+            }
+
+            // 2. Handling Telegraph windup before unleashing a skill
+            if (_isBossTelegraphing)
+            {
+                _controller.Rb.velocity = Vector2.zero;
+                _bossTelegraphTimer -= Time.deltaTime;
+                if (_bossTelegraphTimer <= 0f)
+                {
+                    _isBossTelegraphing = false;
+                    ExecuteBossSkill(_currentBossSkill, dir);
+                }
+                return;
+            }
+
+            // 3. Boss Active Movement (Pursue player or reposition)
+            if (dist > 3.5f)
+            {
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.045f);
+            }
+            else if (dist < 2.2f)
+            {
+                _controller.Rb.velocity = -dir * (_controller.moveSpeed * 0.035f);
+            }
+            else
+            {
+                _controller.Rb.velocity = Vector2.zero;
+            }
+
+            // 4. Trigger Next Boss Skill
+            _bossSkillCooldown -= Time.deltaTime;
+            if (_bossSkillCooldown <= 0f)
+            {
+                _currentBossSkill = _bossSkillStep;
+                _bossSkillStep = (_bossSkillStep + 1) % 4; // Cycles through 0, 1, 2, 3
+                _isBossTelegraphing = true;
+                _bossTelegraphTimer = 0.45f;
+                _controller.TelegraphAttack();
+            }
+        }
+
+        private void ExecuteBossSkill(int skillIndex, Vector2 dir)
+        {
+            switch (skillIndex)
+            {
+                case 0:
+                    // Skill 1: Cú Húc Càn Quét (Titan Charge)
+                    _isBossCharging = true;
+                    _bossChargeDir = dir;
+                    _bossChargeTimer = 0.7f;
+                    _controller.TelegraphAttack();
+                    break;
+
+                case 1:
+                    // Skill 2: Bão Đạn Hư Vô 360 Độ (Spiral Void Barrage)
+                    CastSpiralVoidBarrage();
+                    _bossSkillCooldown = 2.4f;
+                    break;
+
+                case 2:
+                    // Skill 3: Tia Pháo Năng Lượng Thần Tốc (Piercing Beam Blast)
+                    CastPiercingBeamBlast(dir);
+                    _bossSkillCooldown = 2.2f;
+                    break;
+
+                case 3:
+                    // Skill 4: Triệu Hồi Đàn Hộ Vệ & Nổ Gai Axit (Summon Minions & Toxic Acid Nova)
+                    SummonMinions();
+                    CastAcidThornNova(dir);
+                    _bossSkillCooldown = 2.8f;
+                    break;
+            }
+        }
+
+        private void TriggerShockwaveStomp()
+        {
+            if (projectilePrefab == null)
+            {
+                projectilePrefab = Resources.Load<GameObject>("Prefabs/EnemyProjectile") ?? Resources.Load<GameObject>("Prefabs/PlayerProjectile");
+            }
+            if (projectilePrefab == null) return;
+
+            var pulseSprite = Resources.Load<Sprite>("Sprites/projectile_pulse") ?? Resources.Load<Sprite>("Sprites/projectile_slash");
+            int ringCount = 8;
+            for (int i = 0; i < ringCount; i++)
+            {
+                float ang = i * (360f / ringCount) * Mathf.Deg2Rad;
+                Vector2 shockDir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                var pObj = Instantiate(projectilePrefab, transform.position, Quaternion.identity);
+                var proj = pObj.GetComponent<Projectile2D>();
+                if (proj != null)
+                {
+                    proj.Initialize(shockDir, 8.5f, Mathf.RoundToInt(_controller.contactDamage * 0.9f), false, 0, 15f, false);
+                    proj.SetVisual(pulseSprite, new Color(1f, 0.6f, 0.1f), new Vector3(1.3f, 1.3f, 1f));
+                }
+            }
+        }
+
+        private void CastSpiralVoidBarrage()
+        {
+            if (projectilePrefab == null)
+            {
+                projectilePrefab = Resources.Load<GameObject>("Prefabs/EnemyProjectile") ?? Resources.Load<GameObject>("Prefabs/PlayerProjectile");
+            }
+            if (projectilePrefab == null) return;
+
+            var skullSprite = Resources.Load<Sprite>("Sprites/projectile_dark_skull");
+            int count = 10;
+            for (int i = 0; i < count; i++)
+            {
+                float ang = (i * (360f / count)) * Mathf.Deg2Rad;
+                Vector2 fireDir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                var pObj = Instantiate(projectilePrefab, transform.position, Quaternion.identity);
+                var proj = pObj.GetComponent<Projectile2D>();
+                if (proj != null)
+                {
+                    proj.Initialize(fireDir, 8.0f, Mathf.RoundToInt(_controller.contactDamage * 0.85f), false, 0, 10f, false);
+                    proj.SetVisual(skullSprite, new Color(0.9f, 0.4f, 1f), new Vector3(1.2f, 1.2f, 1f));
+                }
+            }
+        }
+
+        private void CastPiercingBeamBlast(Vector2 targetDir)
+        {
+            if (projectilePrefab == null)
+            {
+                projectilePrefab = Resources.Load<GameObject>("Prefabs/EnemyProjectile") ?? Resources.Load<GameObject>("Prefabs/PlayerProjectile");
+            }
+            if (projectilePrefab == null) return;
+
+            var magicSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
+            float baseAng = Mathf.Atan2(targetDir.y, targetDir.x) * Mathf.Rad2Deg;
+
+            // Bắn chùm 3 tia đạn xuyên thấu tốc độ cao
+            for (int i = -1; i <= 1; i++)
+            {
+                float ang = (baseAng + i * 12f) * Mathf.Deg2Rad;
+                Vector2 beamDir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                var pObj = Instantiate(projectilePrefab, transform.position, Quaternion.identity);
+                var proj = pObj.GetComponent<Projectile2D>();
+                if (proj != null)
+                {
+                    proj.Initialize(beamDir, 14.5f, Mathf.RoundToInt(_controller.contactDamage * 1.15f), false, 1, 12f, false);
+                    proj.SetVisual(magicSprite, new Color(0.3f, 0.95f, 1f), new Vector3(1.35f, 1.35f, 1f));
+                }
+            }
+        }
+
+        private void CastAcidThornNova(Vector2 targetDir)
+        {
+            if (projectilePrefab == null)
+            {
+                projectilePrefab = Resources.Load<GameObject>("Prefabs/EnemyProjectile") ?? Resources.Load<GameObject>("Prefabs/PlayerProjectile");
+            }
+            if (projectilePrefab == null) return;
+
+            var acidSprite = Resources.Load<Sprite>("Sprites/projectile_acid_dart");
+            float baseAng = Mathf.Atan2(targetDir.y, targetDir.x) * Mathf.Rad2Deg;
+
+            // Bắn tỏa 6 gai độc hình nan quạt
+            int thornCount = 6;
+            float spread = 75f;
+            for (int i = 0; i < thornCount; i++)
+            {
+                float offset = -spread * 0.5f + (i * (spread / (thornCount - 1)));
+                float ang = (baseAng + offset) * Mathf.Deg2Rad;
+                Vector2 thornDir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                var pObj = Instantiate(projectilePrefab, transform.position, Quaternion.identity);
+                var proj = pObj.GetComponent<Projectile2D>();
+                if (proj != null)
+                {
+                    proj.Initialize(thornDir, 9.8f, Mathf.RoundToInt(_controller.contactDamage * 0.8f), false, 0, 8f, false);
+                    proj.SetVisual(acidSprite, new Color(0.8f, 1f, 0.4f), new Vector3(1.15f, 1.15f, 1f));
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 920" width="100%" height="100%" style="background-color: #ffffff; font-family: 'Segoe UI', Arial, sans-serif;">
+  <defs>
+    <marker id="arr-solid-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0284C7"/>
+    </marker>
+    <marker id="arr-solid-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#4338CA"/>
+    </marker>
+    <marker id="arr-solid-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+    <marker id="arr-solid-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arr-solid-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <marker id="arr-open-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9" fill="none" stroke="#64748B" stroke-width="1.8"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="2" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <!-- Title Top -->
+  <text x="740" y="32" font-size="18" font-weight="bold" fill="#0F172A" text-anchor="middle">BIỂU ĐỒ TUẦN TỰ (SEQUENCE DIAGRAM): LUỒNG TÁC CHIẾN &amp; THI TRIỂN KỸ NĂNG VŨ KHÍ (UC_01)</text>
+
+  <!-- ================= LIFELINE HEADERS ================= -->
+  <!-- 1. Player -->
+  <rect x="60" y="55" width="120" height="40" rx="6" fill="#E0E7FF" stroke="#4338CA" stroke-width="2" filter="url(#shadow)"/>
+  <text x="120" y="80" font-size="12" font-weight="bold" fill="#312E81" text-anchor="middle">Người chơi (Player)</text>
+  <line x1="120" y1="95" x2="120" y2="860" stroke="#4338CA" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- 2. PlayerController2D -->
+  <rect x="250" y="55" width="145" height="40" rx="6" fill="#E0F2FE" stroke="#0284C7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="322" y="80" font-size="12" font-weight="bold" fill="#0369A1" text-anchor="middle">:PlayerController2D</text>
+  <line x1="322" y1="95" x2="322" y2="860" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- 3. WeaponDatabase -->
+  <rect x="450" y="55" width="135" height="40" rx="6" fill="#E0F2FE" stroke="#0284C7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="517" y="80" font-size="12" font-weight="bold" fill="#0369A1" text-anchor="middle">:WeaponDatabase</text>
+  <line x1="517" y1="95" x2="517" y2="860" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- 4. Projectile2D / ObjectPool -->
+  <rect x="640" y="55" width="135" height="40" rx="6" fill="#E0F2FE" stroke="#0284C7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="707" y="74" font-size="11.5" font-weight="bold" fill="#0369A1" text-anchor="middle">:Projectile2D</text>
+  <text x="707" y="88" font-size="10.5" fill="#0369A1" text-anchor="middle">(ObjectPool)</text>
+  <line x1="707" y1="95" x2="707" y2="860" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- 5. EnemyController2D -->
+  <rect x="830" y="55" width="145" height="40" rx="6" fill="#FEE2E2" stroke="#DC2626" stroke-width="2" filter="url(#shadow)"/>
+  <text x="902" y="80" font-size="12" font-weight="bold" fill="#991B1B" text-anchor="middle">:EnemyController2D</text>
+  <line x1="902" y1="95" x2="902" y2="860" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- 6. DamageCalculator -->
+  <rect x="1030" y="55" width="140" height="40" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1100" y="80" font-size="12" font-weight="bold" fill="#92400E" text-anchor="middle">:DamageCalculator</text>
+  <line x1="1100" y1="95" x2="1100" y2="860" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- 7. HUDManager -->
+  <rect x="1230" y="55" width="130" height="40" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1295" y="80" font-size="12" font-weight="bold" fill="#065F46" text-anchor="middle">:HUDManager</text>
+  <line x1="1295" y1="95" x2="1295" y2="860" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- ================= MESSAGES ================= -->
+  <!-- 1. Player -> PC (Aim 360) -->
+  <line x1="120" y1="130" x2="318" y2="130" stroke="#4338CA" stroke-width="1.8" marker-end="url(#arr-solid-purple)"/>
+  <text x="215" y="122" font-size="11" font-weight="bold" fill="#312E81" text-anchor="middle">1: Di chuyển chuột (Aim 360°)</text>
+
+  <!-- 2. PC self-call (Rotate) -->
+  <path d="M 322 145 L 355 145 L 355 165 L 325 165" fill="none" stroke="#0284C7" stroke-width="1.8" marker-end="url(#arr-solid-blue)"/>
+  <text x="445" y="158" font-size="10.5" fill="#0369A1">2: UpdateAimRotation(mousePos)</text>
+
+  <!-- 3. Player -> PC (Attack) -->
+  <line x1="120" y1="195" x2="318" y2="195" stroke="#4338CA" stroke-width="1.8" marker-end="url(#arr-solid-purple)"/>
+  <text x="215" y="187" font-size="11" font-weight="bold" fill="#312E81" text-anchor="middle">3: Nhấp chuột trái (Attack)</text>
+
+  <!-- 4. PC -> Wpn (CanAttack) -->
+  <line x1="322" y1="220" x2="513" y2="220" stroke="#0284C7" stroke-width="1.8" marker-end="url(#arr-solid-blue)"/>
+  <text x="415" y="212" font-size="11" fill="#0369A1" text-anchor="middle">4: CheckAttackCooldown()</text>
+
+  <!-- 5. Wpn -> PC (Return True) -->
+  <line x1="517" y1="245" x2="326" y2="245" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-open-dash)"/>
+  <text x="415" y="238" font-size="10.5" font-style="italic" fill="#475569" text-anchor="middle">5: return true (Ready)</text>
+
+  <!-- 6. PC -> Proj (Spawn) -->
+  <line x1="322" y1="275" x2="703" y2="275" stroke="#0284C7" stroke-width="1.8" marker-end="url(#arr-solid-blue)"/>
+  <text x="515" y="267" font-size="11" font-weight="bold" fill="#0369A1" text-anchor="middle">6: SpawnProjectile(origin, dir, stats)</text>
+
+  <!-- 7. Proj self-call (Init) -->
+  <path d="M 707 290 L 740 290 L 740 310 L 710 310" fill="none" stroke="#0284C7" stroke-width="1.8" marker-end="url(#arr-solid-blue)"/>
+  <text x="825" y="303" font-size="10.5" fill="#0369A1">7: Initialize(speed, pierce, element)</text>
+
+  <!-- 8. Proj -> Enemy (Hit Trigger) -->
+  <line x1="707" y1="340" x2="898" y2="340" stroke="#DC2626" stroke-width="1.8" marker-end="url(#arr-solid-red)"/>
+  <text x="800" y="332" font-size="11" font-weight="bold" fill="#991B1B" text-anchor="middle">8: OnTriggerEnter2D(hitCollider)</text>
+
+  <!-- 9. Enemy -> Calc (Calculate Damage) -->
+  <line x1="902" y1="370" x2="1096" y2="370" stroke="#D97706" stroke-width="1.8" marker-end="url(#arr-solid-amber)"/>
+  <text x="1000" y="362" font-size="11" fill="#92400E" text-anchor="middle">9: CalculateDamage(baseAtk, def, elem)</text>
+
+  <!-- 10. Calc -> Enemy (Return damage) -->
+  <line x1="1100" y1="395" x2="906" y2="395" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-open-dash)"/>
+  <text x="1000" y="388" font-size="10.5" font-style="italic" fill="#475569" text-anchor="middle">10: return finalDamage, isCrit</text>
+
+  <!-- 11. Enemy self-call (Take damage & flash) -->
+  <path d="M 902 415 L 935 415 L 935 435 L 905 435" fill="none" stroke="#DC2626" stroke-width="1.8" marker-end="url(#arr-solid-red)"/>
+  <text x="1025" y="428" font-size="10.5" fill="#991B1B">11: ApplyDamage(dmg), TriggerHitFlash()</text>
+
+  <!-- 12. Enemy -> HUD (Show floating text) -->
+  <line x1="902" y1="465" x2="1291" y2="465" stroke="#059669" stroke-width="1.8" marker-end="url(#arr-solid-green)"/>
+  <text x="1090" y="457" font-size="11" font-weight="bold" fill="#065F46" text-anchor="middle">12: ShowFloatingDamage(dmg, isCrit, pos)</text>
+
+  <!-- 13. Enemy -> Proj (Recycle) -->
+  <line x1="902" y1="495" x2="711" y2="495" stroke="#0284C7" stroke-width="1.8" marker-end="url(#arr-solid-blue)"/>
+  <text x="800" y="487" font-size="11" fill="#0369A1" text-anchor="middle">13: RecycleToPool()</text>
+
+  <!-- ================= ALT FRAME: SKILL EXECUTION ================= -->
+  <rect x="50" y="535" width="1330" height="270" rx="4" fill="#F8FAFC" fill-opacity="0.6" stroke="#4338CA" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <rect x="50" y="535" width="260" height="24" fill="#E0E7FF" stroke="#4338CA" stroke-width="1"/>
+  <text x="180" y="551" font-size="11" font-weight="bold" fill="#312E81" text-anchor="middle">alt: [Thi triển kỹ năng vũ khí đặc biệt]</text>
+
+  <!-- 14. Player -> PC (Right click) -->
+  <line x1="120" y1="585" x2="318" y2="585" stroke="#4338CA" stroke-width="1.8" marker-end="url(#arr-solid-purple)"/>
+  <text x="215" y="577" font-size="11" font-weight="bold" fill="#312E81" text-anchor="middle">14: Nhấn Chuột phải (Cast Skill)</text>
+
+  <!-- 15. PC self-call (Check mana) -->
+  <path d="M 322 600 L 355 600 L 355 620 L 325 620" fill="none" stroke="#0284C7" stroke-width="1.8" marker-end="url(#arr-solid-blue)"/>
+  <text x="430" y="613" font-size="10.5" fill="#0369A1">15: CheckMana(manaCost)</text>
+
+  <!-- 16. PC -> HUD (Deduct mana & update bar) -->
+  <line x1="322" y1="645" x2="1291" y2="645" stroke="#059669" stroke-width="1.8" marker-end="url(#arr-solid-green)"/>
+  <text x="800" y="637" font-size="11" font-weight="bold" fill="#065F46" text-anchor="middle">16: DeductMana(manaCost), UpdateManaBar()</text>
+
+  <!-- 17. PC -> Enemy (AoE effect) -->
+  <line x1="322" y1="685" x2="898" y2="685" stroke="#DC2626" stroke-width="1.8" marker-end="url(#arr-solid-red)"/>
+  <text x="610" y="677" font-size="11" font-weight="bold" fill="#991B1B" text-anchor="middle">17: TriggerSkillEffect(AoE / Nova / Chain Lightning)</text>
+
+  <!-- 18. Enemy -> Player (Screen feedback) -->
+  <line x1="902" y1="730" x2="124" y2="730" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-open-dash)"/>
+  <text x="510" y="722" font-size="11" font-style="italic" fill="#475569" text-anchor="middle">18: TriggerScreenShake(), PlaySkillVFX() &amp; Sound</text>
+
+  <!-- Caption Underneath -->
+  <text x="740" y="895" font-size="14.5" font-style="italic" font-weight="bold" fill="#1E293B" text-anchor="middle">Hình 2.4. Biểu đồ tuần tự (Sequence Diagram) - Luồng Tác chiến và Thi triển kỹ năng vũ khí</text>
+</svg>

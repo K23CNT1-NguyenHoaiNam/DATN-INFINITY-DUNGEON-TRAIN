@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-11-06T03:53:25.711Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="seq-diagram" name="Sequence Diagram - Combat and LevelUp">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="BIỂU ĐỒ TUẦN TỰ (SEQUENCE DIAGRAM): LUỒNG TÁC CHIẾN &amp; THI TRIỂN KỸ NĂNG VŨ KHÍ (UC_01)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="250" y="20" width="900" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- LIFELINES -->
+        <!-- 1. Player Actor -->
+        <mxCell id="ll_player" value="Người chơi&#xa;(Player)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E0E7FF;strokeColor=#4338CA;strokeWidth=2;fontStyle=1;fontColor=#312E81;size=40;" vertex="1" parent="1">
+          <mxGeometry x="80" y="70" width="100" height="740" as="geometry" />
+        </mxCell>
+
+        <!-- 2. PlayerController2D -->
+        <mxCell id="ll_pc" value=":PlayerController2D" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=2;fontStyle=1;fontColor=#0369A1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="260" y="70" width="140" height="740" as="geometry" />
+        </mxCell>
+
+        <!-- 3. WeaponDatabase / WeaponInstance -->
+        <mxCell id="ll_wpn" value=":WeaponDatabase" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=2;fontStyle=1;fontColor=#0369A1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="460" y="70" width="130" height="740" as="geometry" />
+        </mxCell>
+
+        <!-- 4. Projectile2D / ObjectPool -->
+        <mxCell id="ll_proj" value=":Projectile2D&#xa;(ObjectPool)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=2;fontStyle=1;fontColor=#0369A1;size=40;" vertex="1" parent="1">
+          <mxGeometry x="650" y="70" width="120" height="740" as="geometry" />
+        </mxCell>
+
+        <!-- 5. EnemyController2D -->
+        <mxCell id="ll_enemy" value=":EnemyController2D" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#FEE2E2;strokeColor=#DC2626;strokeWidth=2;fontStyle=1;fontColor=#991B1B;size=40;" vertex="1" parent="1">
+          <mxGeometry x="830" y="70" width="130" height="740" as="geometry" />
+        </mxCell>
+
+        <!-- 6. DamageCalculator -->
+        <mxCell id="ll_calc" value=":DamageCalculator" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontStyle=1;fontColor=#92400E;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="70" width="130" height="740" as="geometry" />
+        </mxCell>
+
+        <!-- 7. FloatingText / HUDManager -->
+        <mxCell id="ll_hud" value=":HUDManager" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2;fontStyle=1;fontColor=#065F46;size=40;" vertex="1" parent="1">
+          <mxGeometry x="1210" y="70" width="110" height="740" as="geometry" />
+        </mxCell>
+
+        <!-- MESSAGES -->
+        <!-- 1. Player aims -->
+        <mxCell id="msg1" value="1: Di chuyển chuột (Aim 360°)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#4338CA;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_player" target="ll_pc">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="130" as="offset" />
+            <Array as="points">
+              <mxPoint x="200" y="140" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 2. UpdateRotation -->
+        <mxCell id="msg2" value="2: UpdateAimRotation(mousePos)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_pc" target="ll_pc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380" y="160" />
+              <mxPoint x="380" y="180" />
+            </Array>
+            <mxPoint x="335" y="160" as="sourcePoint" />
+            <mxPoint x="335" y="180" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 3. Player clicks attack -->
+        <mxCell id="msg3" value="3: Nhấp chuột trái (Attack)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#4338CA;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_player" target="ll_pc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="210" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 4. CanAttack check -->
+        <mxCell id="msg4" value="4: CheckAttackCooldown()" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_pc" target="ll_wpn">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 5. Return canAttack -->
+        <mxCell id="msg5" value="5: return true (Ready)" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_wpn" target="ll_pc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="400" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 6. Spawn Projectile from Pool -->
+        <mxCell id="msg6" value="6: SpawnProjectile(origin, dir, stats)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_pc" target="ll_proj">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="500" y="280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 7. Projectile activates -->
+        <mxCell id="msg7" value="7: Initialize(speed, pierce, element)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_proj" target="ll_proj">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="760" y="300" />
+              <mxPoint x="760" y="320" />
+            </Array>
+            <mxPoint x="715" y="300" as="sourcePoint" />
+            <mxPoint x="715" y="320" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 8. Projectile hits enemy -->
+        <mxCell id="msg8" value="8: OnTriggerEnter2D(hitCollider)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#DC2626;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_proj" target="ll_enemy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 9. Enemy calls DamageCalculator -->
+        <mxCell id="msg9" value="9: CalculateDamage(baseAtk, def, element)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#D97706;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_enemy" target="ll_calc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="375" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 10. Damage calculated return -->
+        <mxCell id="msg10" value="10: return finalDamage, isCrit" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;strokeColor=#D97706;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_calc" target="ll_enemy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 11. Enemy applies damage -->
+        <mxCell id="msg11" value="11: ApplyDamage(dmg), TriggerHitFlash()" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#DC2626;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_enemy" target="ll_enemy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="945" y="420" />
+              <mxPoint x="945" y="440" />
+            </Array>
+            <mxPoint x="900" y="420" as="sourcePoint" />
+            <mxPoint x="900" y="440" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 12. Display Floating Text & Update HP -->
+        <mxCell id="msg12" value="12: ShowFloatingDamage(dmg, isCrit, pos)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#059669;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_enemy" target="ll_hud">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1050" y="465" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 13. Recycle projectile -->
+        <mxCell id="msg13" value="13: RecycleToPool()" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_enemy" target="ll_proj">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="495" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ALT FRAGMENT: Skill Execution (Right Click / Key Q) -->
+        <mxCell id="alt_box" value="alt: [Thi triển kỹ năng vũ khí đặc biệt]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=240;height=25;fillColor=none;strokeColor=#4338CA;strokeWidth=1.5;fontSize=11;fontStyle=1;fontColor=#4338CA;" vertex="1" parent="1">
+          <mxGeometry x="60" y="525" width="1280" height="240" as="geometry" />
+        </mxCell>
+
+        <!-- 14. Player right clicks -->
+        <mxCell id="msg14" value="14: Nhấn Chuột phải (Cast Skill)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#4338CA;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_player" target="ll_pc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="565" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 15. Check Mana -->
+        <mxCell id="msg15" value="15: CheckMana(manaCost)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#0284C7;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_pc" target="ll_pc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380" y="585" />
+              <mxPoint x="380" y="605" />
+            </Array>
+            <mxPoint x="335" y="585" as="sourcePoint" />
+            <mxPoint x="335" y="605" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 16. Deduct Mana -->
+        <mxCell id="msg16" value="16: DeductMana(manaCost), UpdateManaBar()" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#059669;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_pc" target="ll_hud">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="750" y="630" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 17. Execute AoE Skill -->
+        <mxCell id="msg17" value="17: TriggerSkillEffect(AoE / Nova / Tornado)" style="html=1;verticalAlign=bottom;endArrow=block;strokeColor=#DC2626;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_pc" target="ll_enemy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="600" y="665" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 18. Screen feedback -->
+        <mxCell id="msg18" value="18: TriggerScreenShake(), PlaySkillVFX()" style="html=1;verticalAlign=bottom;endArrow=open;dashed=1;strokeColor=#059669;strokeWidth=1.5;fontSize=11;" edge="1" parent="1" source="ll_enemy" target="ll_player">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="500" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

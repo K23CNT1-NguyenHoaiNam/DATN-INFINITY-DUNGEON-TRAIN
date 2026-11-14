@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    background: #ffffff;
+    width: 1700px;
+    height: 870px;
+    padding: 16px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Chevron Header (6 Giai đoạn quy trình) */
+  .header-row {
+    display: flex;
+    margin-left: 145px;
+    height: 50px;
+    margin-bottom: 3px;
+  }
+  .chevron {
+    flex: 1;
+    background: #d9eaf7;
+    color: #0c3c60;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-weight: 700;
+    font-size: 13.5px;
+    line-height: 1.25;
+    position: relative;
+    padding: 0 16px 0 24px;
+    clip-path: polygon(0% 0%, calc(100% - 16px) 0%, 100% 50%, calc(100% - 16px) 100%, 0% 100%, 16px 50%);
+    margin-right: -10px;
+    border: 1px solid #7eaed3;
+    border-right: none;
+  }
+  .chevron:first-child {
+    clip-path: polygon(0% 0%, calc(100% - 16px) 0%, 100% 50%, calc(100% - 16px) 100%, 0% 100%);
+    padding-left: 14px;
+  }
+  .chevron:last-child {
+    clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 16px 50%);
+    margin-right: 0;
+  }
+  .chevron-sub {
+    font-weight: 400;
+    font-size: 11.5px;
+    color: #1a4f78;
+    margin-top: 1px;
+  }
+
+  /* Main Grid */
+  .grid-container {
+    display: flex;
+    position: relative;
+    height: 705px;
+    border: 1.5px solid #b8cde0;
+  }
+
+  /* Left Swimlanes */
+  .lanes-sidebar {
+    width: 145px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1.5px solid #b8cde0;
+    z-index: 2;
+  }
+  .lane-header {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px 8px;
+    border-bottom: 1px solid #cadbeb;
+    font-weight: 700;
+    font-size: 14px;
+    color: #0f172a;
+  }
+  .lane-header:last-child { border-bottom: none; }
+  .lane-1 { background-color: #fde9d9; } /* Level Designer - Peach/Orange */
+  .lane-2 { background-color: #dcebf8; } /* Programmer - Light Blue */
+  .lane-3 { background-color: #ebf1de; } /* Gamer - Light Green */
+  .lane-4 { background-color: #e4dfec; } /* QA / Tester - Light Purple */
+
+  .lane-icon {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 6px;
+  }
+
+  /* Grid Content */
+  .grid-content {
+    flex: 1;
+    position: relative;
+    background: #ffffff;
+  }
+
+  /* Grid columns background lines */
+  .grid-columns {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    pointer-events: none;
+  }
+  .grid-col {
+    flex: 1;
+    border-right: 1px dashed #e2e8f0;
+    height: 100%;
+  }
+  .grid-col:last-child { border-right: none; }
+
+  /* Grid rows background lines */
+  .grid-rows {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+  }
+  .grid-row-line {
+    flex: 1;
+    border-bottom: 1px solid #e7eff6;
+    width: 100%;
+  }
+  .grid-row-line:last-child { border-bottom: none; }
+
+  /* Process Cards */
+  .card {
+    position: absolute;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 12px;
+    line-height: 1.35;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    z-index: 5;
+  }
+  .card-blue {
+    background-color: #edf5fd;
+    border: 1.5px solid #9cc2e6;
+    color: #0b375b;
+  }
+  .card-pink {
+    background-color: #fde8e8;
+    border: 1.5px solid #f69898;
+    color: #7b1818;
+  }
+
+  .card-text b {
+    font-weight: 700;
+    display: block;
+    margin-bottom: 3px;
+    font-size: 12px;
+  }
+  .card-text span {
+    font-size: 11px;
+    display: block;
+  }
+
+  .card-icons {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    align-items: center;
+    justify-content: center;
+  }
+  .app-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* SVG layer for connecting arrows */
+  .svg-layer {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* Legend Container */
+  .footer-row {
+    display: flex;
+    align-items: center;
+    margin-top: 10px;
+    margin-left: 6px;
+  }
+  .legend-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    border: 1.5px dashed #94a3b8;
+    border-radius: 6px;
+    padding: 7px 18px;
+    font-size: 12.5px;
+    color: #1e293b;
+    background: #f8fafc;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .legend-sample {
+    width: 40px;
+    height: 22px;
+    border-radius: 4px;
+  }
+  .sample-blue {
+    background-color: #edf5fd;
+    border: 1.5px solid #9cc2e6;
+  }
+  .sample-pink {
+    background-color: #fde8e8;
+    border: 1.5px solid #f69898;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 1. Header Chevrons (6 Giai đoạn) -->
+  <div class="header-row">
+    <div class="chevron">
+      1. Thiết kế phòng mẫu
+      <span class="chevron-sub">(Chuẩn bị phòng tĩnh)</span>
+    </div>
+    <div class="chevron">
+      2. Ghép nối bản đồ
+      <span class="chevron-sub">(Sinh mê cung ngẫu nhiên)</span>
+    </div>
+    <div class="chevron">
+      3. Bố trí thực thể
+      <span class="chevron-sub">(Rải quái & vật phẩm)</span>
+    </div>
+    <div class="chevron">
+      4. Vận hành & tải cảnh
+      <span class="chevron-sub">(Chuyển phòng ngắt quãng)</span>
+    </div>
+    <div class="chevron">
+      5. Trải nghiệm người chơi
+      <span class="chevron-sub">(Di chuyển & giao tranh)</span>
+    </div>
+    <div class="chevron">
+      6. Kiểm thử & sửa lỗi
+      <span class="chevron-sub">(Dò tìm lỗi góc & kẹt đường)</span>
+    </div>
+  </div>
+
+  <!-- 2. Grid Container with Swimlanes & Content -->
+  <div class="grid-container">
+    
+    <!-- Sidebar Lanes -->
+    <div class="lanes-sidebar">
+      <div class="lane-header lane-1">
+        <svg class="lane-icon" viewBox="0 0 24 24" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 10 10 0 0 0 9-6 4.5 4.5 0 0 0-4.5-4.5H15a2 2 0 0 1-2-2V7a5 5 0 0 0-1-5z"></path>
+        </svg>
+        <span>Level Designer<br><span style="font-size:11.5px; font-weight:normal; color:#7c2d12;">(Thiết kế màn chơi)</span></span>
+      </div>
+
+      <div class="lane-header lane-2">
+        <svg class="lane-icon" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+          <polyline points="7 8 4 10 7 12"></polyline>
+          <polyline points="17 8 20 10 17 12"></polyline>
+        </svg>
+        <span>Game Programmer<br><span style="font-size:11.5px; font-weight:normal; color:#1e3a8a;">(Lập trình viên / Engine)</span></span>
+      </div>
+
+      <div class="lane-header lane-3">
+        <svg class="lane-icon" viewBox="0 0 24 24" fill="none" stroke="#276749" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="6" width="20" height="12" rx="4"></rect>
+          <line x1="6" y1="12" x2="10" y2="12"></line>
+          <line x1="8" y1="10" x2="8" y2="14"></line>
+          <circle cx="15" cy="11" r="1.5" fill="#276749"></circle>
+          <circle cx="18" cy="13" r="1.5" fill="#276749"></circle>
+        </svg>
+        <span>Người chơi<br><span style="font-size:11.5px; font-weight:normal; color:#22543d;">(Gamer)</span></span>
+      </div>
+
+      <div class="lane-header lane-4">
+        <svg class="lane-icon" viewBox="0 0 24 24" fill="none" stroke="#5b21b6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+          <path d="M12 11v6"></path>
+          <path d="M8 15h8"></path>
+        </svg>
+        <span>QA / Tester<br><span style="font-size:11.5px; font-weight:normal; color:#4c1d95;">(Kiểm thử viên)</span></span>
+      </div>
+    </div>
+
+    <!-- Grid Content Area -->
+    <div class="grid-content">
+      <!-- Background Guides -->
+      <div class="grid-columns">
+        <div class="grid-col"></div>
+        <div class="grid-col"></div>
+        <div class="grid-col"></div>
+        <div class="grid-col"></div>
+        <div class="grid-col"></div>
+        <div class="grid-col"></div>
+      </div>
+      <div class="grid-rows">
+        <div class="grid-row-line"></div>
+        <div class="grid-row-line"></div>
+        <div class="grid-row-line"></div>
+        <div class="grid-row-line"></div>
+      </div>
+
+      <!-- SVG Connectors -->
+      <svg class="svg-layer">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#334155"/>
+          </marker>
+        </defs>
+
+        <!-- 1. Box 1 -> Box 2 (Horizontal in Lane 1, Col 1) -->
+        <path d="M 125 90 L 138 90" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 2. Box 2 -> Box 3 (Col 1 to Col 2, Lane 1 down to Lane 2) -->
+        <path d="M 245 90 L 268 90 L 268 262 L 285 262" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 3. Box 3 -> Box 4 (Horizontal in Lane 2, Col 2) -->
+        <path d="M 395 262 L 413 262" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 4. Box 4 -> Box 5 (Col 2 Lane 2 to Col 3 Lane 1) -->
+        <path d="M 525 262 L 550 262 L 550 90 L 568 90" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 5. Box 5 -> Box 6 (Col 3 Lane 1 down to Lane 2) -->
+        <path d="M 635 137 L 635 214" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 6. Box 6 -> Box 7 (Col 3 Lane 2 to Col 4 Lane 2) -->
+        <path d="M 700 262 L 788 262" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 7. Box 7 -> Box 8 (Horizontal in Lane 2, Col 4) -->
+        <path d="M 885 262 L 903 262" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 8. Box 8 -> Box 9 (Col 4 Lane 2 down to Col 5 Lane 3) -->
+        <path d="M 960 309 L 960 437 L 1048 437" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 9. Box 9 -> Box 10 (Horizontal in Lane 3, Col 5) -->
+        <path d="M 1162 437 L 1180 437" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 10. Box 10 -> Box 11 (Col 5 Lane 3 down to Col 6 Lane 4) -->
+        <path d="M 1290 437 L 1318 437 L 1318 612 L 1333 612" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+
+        <!-- 11. Box 11 -> Box 12 (Col 6 Lane 4 up to Lane 1) -->
+        <path d="M 1405 565 L 1405 142" stroke="#334155" stroke-width="1.8" fill="none" marker-end="url(#arrow)" />
+      </svg>
+
+      <!-- CARDS CONTENT -->
+
+      <!-- GIAI ĐOẠN 1 (Col 1: 0 - 259px) -->
+      <!-- Box 1 (Lane 1): Vẽ phòng tĩnh thủ công -->
+      <div class="card card-pink" style="top: 45px; left: 18px; width: 107px; height: 92px;">
+        <div class="card-text">
+          <b>Vẽ phòng tĩnh thủ công</b>
+          <span>Ghép từng viên gạch (tile) bản đồ phòng</span>
+        </div>
+        <div class="card-icons">
+          <!-- Tiled Icon -->
+          <svg class="app-icon" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#4d7c3d"/><path d="M4 12h16M12 4v16" stroke="#fff" stroke-width="2"/></svg>
+          <!-- Photoshop/Art Icon -->
+          <svg class="app-icon" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#001e36"/><text x="4" y="16" fill="#38a9ff" font-size="12" font-weight="bold">Ps</text></svg>
+        </div>
+      </div>
+
+      <!-- Box 2 (Lane 1): Xuất ma trận phòng -->
+      <div class="card card-blue" style="top: 45px; left: 140px; width: 105px; height: 92px;">
+        <div class="card-text">
+          <b>Xuất ma trận phòng mẫu</b>
+          <span>Lưu cấu trúc ma trận phòng (JSON/CSV)</span>
+        </div>
+        <div class="card-icons">
+          <!-- Excel Icon -->
+          <svg class="app-icon" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#107c41"/><text x="6" y="17" fill="#fff" font-size="13" font-weight="bold">X</text></svg>
+        </div>
+      </div>
+
+
+      <!-- GIAI ĐOẠN 2 (Col 2: 259 - 518px) -->
+      <!-- Box 3 (Lane 2): Nạp thuật toán ghép phòng -->
+      <div class="card card-blue" style="top: 216px; left: 287px; width: 108px; height: 93px;">
+        <div class="card-text">
+          <b>Lập trình thuật toán ghép</b>
+          <span>Cài đặt thuật toán sinh mê cung (BSP / Maze)</span>
+        </div>
+        <div class="card-icons">
+          <!-- C# Icon -->
+          <svg class="app-icon" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#68217a"/><text x="4" y="16" fill="#fff" font-size="10" font-weight="bold">C#</text></svg>
+        </div>
+      </div>
+
+      <!-- Box 4 (Lane 2): Ghép mê cung ngẫu nhiên -->
+      <div class="card card-pink" style="top: 216px; left: 415px; width: 110px; height: 93px;">
+        <div class="card-text">
+          <b>Ghép mê cung ngẫu nhiên</b>
+          <span>Phòng rải rác, dễ phát sinh ngõ cụt & kẹt</span>
+        </div>
+        <div class="card-icons">
+          <!-- Unity Icon -->
+          <svg class="app-icon" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#222c37"/><path d="M12 4l7 4v8l-7 4-7-4V8z" fill="#fff"/></svg>
+        </div>
+      </div>
+
+
+      <!-- GIAI ĐOẠN 3 (Col 3: 518 - 777px) -->
+      <!-- Box 5 (Lane 1): Nhập tay tọa độ quái & vật phẩm -->
+      <div class="card card-pink" style="top: 45px; left: 570px; width: 130px; height: 92px;">
+        <div class="card-text">
+          <b>Nhập tay tọa độ quái & vật phẩm</b>
+          <span>Ghi tọa độ spawn thủ công vào bảng tính</span>
+        </div>
+        <div class="card-icons">
+          <!-- Excel Icon -->
+          <svg class="app-icon" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#107c41"/><text x="6" y="17" fill="#fff" font-size="13" font-weight="bold">X</text></svg>
+        </div>
+      </div>
+
+      <!-- Box 6 (Lane 2): Tải quái và vật phẩm vào màn -->
+      <div class="card card-blue" style="top: 216px; left: 575px; width: 125px; height: 93px;">
+        <div class="card-text">
+          <b>Rải quái vật & hòm đồ</b>
+          <span>Nạp vị trí kẻ địch, bẫy & vật phẩm vào phòng</span>
+        </div>
+        <div class="card-icons">
+          <!-- Unity Icon -->
+          <svg class="app-icon" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#222c37"/><path d="M12 4l7 4v8l-7 4-7-4V8z" fill="#fff"/></svg>
+        </div>
+      </div>
+
+
+      <!-- GIAI ĐOẠN 4 (Col 4: 777 - 1036px) -->
+      <!-- Box 7 (Lane 2): Khởi tạo phòng chơi -->
+      <div class="card card-blue" style="top: 216px; left: 790px; width: 95px; height: 93px;">
+        <div class="card-text">
+          <b>Khởi tạo phòng chơi</b>
+          <span>Kích hoạt quái & bẫy vật lý trong phòng</span>
+        </div>
+        <div class="card-icons">
+          <svg class="app-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#2563eb"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>
+        </div>
+      </div>
+
+      <!-- Box 8 (Lane 2): Màn hình chờ tải cảnh -->
+      <div class="card card-pink" style="top: 216px; left: 905px; width: 110px; height: 93px;">
+        <div class="card-text">
+          <b>Màn hình chờ tải cảnh (Load)</b>
+          <span>Đứt gãy cảm xúc khi tải lại Scene phòng</span>
+        </div>
+        <div class="card-icons">
+          <svg class="app-icon" viewBox="0 0 24 24" fill="#dc2626"><circle cx="12" cy="12" r="9" stroke="#dc2626" stroke-width="2" fill="none"/><path d="M12 7v5l3 3" stroke="#dc2626" stroke-width="2"/></svg>
+        </div>
+      </div>
+
+
+      <!-- GIAI ĐOẠN 5 (Col 5: 1036 - 1295px) -->
+      <!-- Box 9 (Lane 3): Người chơi di chuyển trong mê cung -->
+      <div class="card card-pink" style="top: 391px; left: 1050px; width: 112px; height: 93px;">
+        <div class="card-text">
+          <b>Người chơi di chuyển</b>
+          <span>Dễ lạc đường trong mê cung, loãng nhịp độ</span>
+        </div>
+        <div class="card-icons">
+          <svg class="app-icon" viewBox="0 0 24 24" fill="#15803d"><rect x="3" y="6" width="18" height="12" rx="4" stroke="#15803d" stroke-width="2" fill="none"/><circle cx="8" cy="12" r="2" fill="#15803d"/></svg>
+        </div>
+      </div>
+
+      <!-- Box 10 (Lane 3): Tiêu diệt quái và qua cửa -->
+      <div class="card card-blue" style="top: 391px; left: 1182px; width: 108px; height: 93px;">
+        <div class="card-text">
+          <b>Giao tranh & qua cửa</b>
+          <span>Tiêu diệt quái và di chuyển sang cửa tiếp</span>
+        </div>
+        <div class="card-icons">
+          <svg class="app-icon" viewBox="0 0 24 24" stroke="#0284c7" fill="none" stroke-width="2"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><circle cx="18" cy="6" r="3" fill="#0284c7"/></svg>
+        </div>
+      </div>
+
+
+      <!-- GIAI ĐOẠN 6 (Col 6: 1295 - 1554px) -->
+      <!-- Box 11 (Lane 4): QA kiểm thử & tìm lỗi kẹt góc -->
+      <div class="card card-pink" style="top: 566px; left: 1335px; width: 140px; height: 92px;">
+        <div class="card-text">
+          <b>Kiểm thử & tìm lỗi kẹt góc (Bug)</b>
+          <span>Dò tìm đường cụt, kẹt collider thủ công</span>
+        </div>
+        <div class="card-icons">
+          <svg class="app-icon" viewBox="0 0 24 24" fill="#dc2626"><circle cx="12" cy="12" r="6"/><line x1="12" y1="3" x2="12" y2="6"/><line x1="6" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="18" y2="12"/></svg>
+        </div>
+      </div>
+
+      <!-- Box 12 (Lane 1): Sửa thủ công lỗi góc và nạp lại -->
+      <div class="card card-pink" style="top: 45px; left: 1335px; width: 140px; height: 92px;">
+        <div class="card-text">
+          <b>Sửa lỗi góc thủ công & lặp lại</b>
+          <span>Chỉnh lại từng viên tile, sửa code & nạp lại</span>
+        </div>
+        <div class="card-icons">
+          <svg class="app-icon" viewBox="0 0 24 24" fill="none" stroke="#ea580c" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 3. Footer Legend (Chú thích) -->
+  <div class="footer-row">
+    <div class="legend-box">
+      <span style="font-weight:700;">Chú thích:</span>
+      <div class="legend-item">
+        <div class="legend-sample sample-blue"></div>
+        <span>Bước thực hiện (tiêu chuẩn / tự động hóa)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-sample sample-pink"></div>
+        <span>Bước làm thủ công / Điểm nghẽn (dễ phát sinh lỗi kẹt góc, tốn thời gian, đứt gãy trải nghiệm)</span>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

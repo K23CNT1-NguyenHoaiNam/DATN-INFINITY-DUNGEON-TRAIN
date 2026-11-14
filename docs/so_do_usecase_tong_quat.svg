@@ -1,0 +1,269 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1020" width="100%" height="100%" style="background-color: #ffffff; font-family: 'Segoe UI', Arial, sans-serif;">
+  <defs>
+    <!-- Arrowhead markers -->
+    <marker id="arrow-include" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9" fill="none" stroke="#0284C7" stroke-width="1.8"/>
+    </marker>
+    <marker id="arrow-include-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9" fill="none" stroke="#EA580C" stroke-width="1.8"/>
+    </marker>
+    <marker id="arrow-extend-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9" fill="none" stroke="#D97706" stroke-width="1.8"/>
+    </marker>
+    <marker id="arrow-gen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <polygon points="1,1 11,6 1,11" fill="#ffffff" stroke="#DC2626" stroke-width="1.8"/>
+    </marker>
+    <!-- Drop Shadow Filter -->
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="2" dy="3" stdDeviation="3" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <!-- Title Top -->
+  <text x="740" y="32" font-size="20" font-weight="bold" fill="#0F172A" text-anchor="middle">SƠ ĐỒ USE CASE TỔNG QUÁT HỆ THỐNG GAME INFINITY DUNGEON TRAIN</text>
+
+  <!-- ================= SYSTEM BOUNDARY ================= -->
+  <rect x="250" y="55" width="940" height="910" rx="8" fill="#F0F9FF" stroke="#0284C7" stroke-width="2.5" filter="url(#shadow)"/>
+  <rect x="250" y="55" width="940" height="36" rx="8" fill="#BAE6FD" stroke="#0284C7" stroke-width="1"/>
+  <text x="720" y="80" font-size="16" font-weight="bold" fill="#0369A1" text-anchor="middle">Hệ thống Game Infinity Dungeon Train</text>
+
+  <!-- ================= ACTORS ================= -->
+  <!-- ACTOR: Người chơi (Left) -->
+  <g transform="translate(60, 440)">
+    <circle cx="45" cy="22" r="16" fill="#E0E7FF" stroke="#4338CA" stroke-width="2.5"/>
+    <line x1="45" y1="38" x2="45" y2="78" stroke="#4338CA" stroke-width="2.5"/>
+    <line x1="15" y1="52" x2="75" y2="52" stroke="#4338CA" stroke-width="2.5"/>
+    <line x1="45" y1="78" x2="25" y2="115" stroke="#4338CA" stroke-width="2.5"/>
+    <line x1="45" y1="78" x2="65" y2="115" stroke="#4338CA" stroke-width="2.5"/>
+    <text x="45" y="140" font-size="14" font-weight="bold" fill="#312E81" text-anchor="middle">Người chơi</text>
+    <text x="45" y="158" font-size="12" fill="#4338CA" text-anchor="middle">(Player)</text>
+  </g>
+
+  <!-- ACTOR: Kẻ địch tổng quát (Right Center) -->
+  <g transform="translate(1310, 440)">
+    <circle cx="45" cy="22" r="16" fill="#FEE2E2" stroke="#DC2626" stroke-width="2.5"/>
+    <line x1="45" y1="38" x2="45" y2="78" stroke="#DC2626" stroke-width="2.5"/>
+    <line x1="15" y1="52" x2="75" y2="52" stroke="#DC2626" stroke-width="2.5"/>
+    <line x1="45" y1="78" x2="25" y2="115" stroke="#DC2626" stroke-width="2.5"/>
+    <line x1="45" y1="78" x2="65" y2="115" stroke="#DC2626" stroke-width="2.5"/>
+    <text x="45" y="140" font-size="14" font-weight="bold" fill="#991B1B" text-anchor="middle">Kẻ địch</text>
+    <text x="45" y="158" font-size="12" fill="#DC2626" text-anchor="middle">(Enemy AI)</text>
+  </g>
+
+  <!-- ACTOR: Quái nhỏ (Right Top) -->
+  <g transform="translate(1310, 190)">
+    <circle cx="45" cy="18" r="14" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+    <line x1="45" y1="32" x2="45" y2="68" stroke="#EA580C" stroke-width="2"/>
+    <line x1="20" y1="44" x2="70" y2="44" stroke="#EA580C" stroke-width="2"/>
+    <line x1="45" y1="68" x2="28" y2="100" stroke="#EA580C" stroke-width="2"/>
+    <line x1="45" y1="68" x2="62" y2="100" stroke="#EA580C" stroke-width="2"/>
+    <text x="45" y="122" font-size="13" font-weight="bold" fill="#9A3412" text-anchor="middle">Quái nhỏ</text>
+    <text x="45" y="138" font-size="11" fill="#EA580C" text-anchor="middle">(Minions &amp; Elites)</text>
+  </g>
+
+  <!-- ACTOR: Boss (Right Bottom) -->
+  <g transform="translate(1310, 690)">
+    <circle cx="45" cy="18" r="14" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+    <line x1="45" y1="32" x2="45" y2="68" stroke="#D97706" stroke-width="2"/>
+    <line x1="20" y1="44" x2="70" y2="44" stroke="#D97706" stroke-width="2"/>
+    <line x1="45" y1="68" x2="28" y2="100" stroke="#D97706" stroke-width="2"/>
+    <line x1="45" y1="68" x2="62" y2="100" stroke="#D97706" stroke-width="2"/>
+    <text x="45" y="122" font-size="13" font-weight="bold" fill="#92400E" text-anchor="middle">Thủ lĩnh</text>
+    <text x="45" y="138" font-size="11" fill="#D97706" text-anchor="middle">(Boss Toa tàu)</text>
+  </g>
+
+  <!-- Actor Inheritance (Generalization lines) -->
+  <line x1="1355" y1="335" x2="1355" y2="436" stroke="#DC2626" stroke-width="2" marker-end="url(#arrow-gen)"/>
+  <line x1="1355" y1="685" x2="1355" y2="600" stroke="#DC2626" stroke-width="2" marker-end="url(#arrow-gen)"/>
+
+  <!-- ================= USE CASES ================= -->
+  <!-- UC01: Khởi tạo ván chơi -->
+  <g filter="url(#shadow)">
+    <ellipse cx="380" cy="135" rx="95" ry="30" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="380" y="132" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">Khởi tạo ván chơi &amp;</text>
+    <text x="380" y="148" font-size="12" fill="#0F172A" text-anchor="middle">Chọn vũ khí ban đầu</text>
+  </g>
+
+  <!-- UC02: Di chuyển & Dash -->
+  <g filter="url(#shadow)">
+    <ellipse cx="380" cy="225" rx="95" ry="30" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="380" y="222" font-size="12" fill="#0F172A" text-anchor="middle">Điều khiển di chuyển &amp;</text>
+    <text x="380" y="238" font-size="12" fill="#0F172A" text-anchor="middle">Lướt né đòn (Dash)</text>
+  </g>
+
+  <!-- UC03: Chiến đấu & Kỹ năng vũ khí -->
+  <g filter="url(#shadow)">
+    <ellipse cx="615" cy="225" rx="98" ry="30" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+    <text x="615" y="222" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">Tấn công &amp; Thi triển</text>
+    <text x="615" y="238" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">kỹ năng vũ khí</text>
+  </g>
+
+  <!-- UC08: Dược phẩm hồi phục -->
+  <g filter="url(#shadow)">
+    <ellipse cx="615" cy="135" rx="95" ry="30" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="615" y="132" font-size="12" fill="#0F172A" text-anchor="middle">Sử dụng dược phẩm</text>
+    <text x="615" y="148" font-size="12" fill="#0F172A" text-anchor="middle">hồi phục (Máu/Mana)</text>
+  </g>
+
+  <!-- UC04: Quản lý hành trang & Trang bị (Có Extension Point) -->
+  <g filter="url(#shadow)">
+    <ellipse cx="380" cy="350" rx="100" ry="42" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+    <text x="380" y="334" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">Quản lý hành trang &amp; Đồ</text>
+    <line x1="295" y1="344" x2="465" y2="344" stroke="#0284C7" stroke-width="1" stroke-dasharray="3,2"/>
+    <text x="380" y="358" font-size="10" font-style="italic" fill="#64748B" text-anchor="middle">extension points:</text>
+    <text x="380" y="372" font-size="10" fill="#0369A1" text-anchor="middle">Đủ 3 món cùng phẩm cấp</text>
+  </g>
+
+  <!-- UC05: Dung hợp trang bị -->
+  <g filter="url(#shadow)">
+    <ellipse cx="625" cy="350" rx="92" ry="30" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="625" y="347" font-size="12" fill="#0F172A" text-anchor="middle">Dung hợp nâng cấp</text>
+    <text x="625" y="363" font-size="12" fill="#0F172A" text-anchor="middle">trang bị (Lò rèn)</text>
+  </g>
+
+  <!-- UC06: Thu thập EXP & Lên cấp -->
+  <g filter="url(#shadow)">
+    <ellipse cx="380" cy="485" rx="95" ry="30" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
+    <text x="380" y="482" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">Thu thập điểm EXP &amp;</text>
+    <text x="380" y="498" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">Nâng cấp độ nhân vật</text>
+  </g>
+
+  <!-- UC07: Chọn thẻ nâng cấp Perks -->
+  <g filter="url(#shadow)">
+    <ellipse cx="625" cy="485" rx="92" ry="30" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="625" y="482" font-size="12" fill="#0F172A" text-anchor="middle">Lựa chọn 1 trong 3</text>
+    <text x="625" y="498" font-size="12" fill="#0F172A" text-anchor="middle">thẻ nâng cấp (Perks)</text>
+  </g>
+
+  <!-- UC09: Tương tác môi trường & Mở rương -->
+  <g filter="url(#shadow)">
+    <ellipse cx="380" cy="600" rx="95" ry="30" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="380" y="597" font-size="12" fill="#0F172A" text-anchor="middle">Tương tác môi trường &amp;</text>
+    <text x="380" y="613" font-size="12" fill="#0F172A" text-anchor="middle">Mở hòm rương báu</text>
+  </g>
+
+  <!-- UC10: Sinh quái theo đợt -->
+  <g filter="url(#shadow)">
+    <ellipse cx="1020" cy="145" rx="95" ry="30" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.8"/>
+    <text x="1020" y="142" font-size="12" fill="#0F172A" text-anchor="middle">Sinh quái theo đợt &amp;</text>
+    <text x="1020" y="158" font-size="12" fill="#0F172A" text-anchor="middle">Tăng tiến độ khó toa tàu</text>
+  </g>
+
+  <!-- UC11: Dò đường & Truy đuổi AI -->
+  <g filter="url(#shadow)">
+    <ellipse cx="1020" cy="245" rx="92" ry="30" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.8"/>
+    <text x="1020" y="242" font-size="12" fill="#0F172A" text-anchor="middle">Dò đường &amp; Truy đuổi</text>
+    <text x="1020" y="258" font-size="12" fill="#0F172A" text-anchor="middle">(AI Pathfinding)</text>
+  </g>
+
+  <!-- UC12: Tấn công cảnh báo Telegraph -->
+  <g filter="url(#shadow)">
+    <ellipse cx="835" cy="245" rx="92" ry="30" fill="#FFFFFF" stroke="#EA580C" stroke-width="2"/>
+    <text x="835" y="242" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">Tấn công cảnh báo</text>
+    <text x="835" y="258" font-size="12" fill="#0F172A" text-anchor="middle">(Telegraph nhấp nháy đỏ)</text>
+  </g>
+
+  <!-- UC13: Rơi hạt EXP & Vật phẩm -->
+  <g filter="url(#shadow)">
+    <ellipse cx="945" cy="380" rx="98" ry="30" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.8"/>
+    <text x="945" y="377" font-size="12" fill="#0F172A" text-anchor="middle">Rơi hạt kinh nghiệm (EXP)</text>
+    <text x="945" y="393" font-size="12" fill="#0F172A" text-anchor="middle">&amp; Dược phẩm / Trang bị</text>
+  </g>
+
+  <!-- UC14: Phong tỏa toa tàu & Boss Bar -->
+  <g filter="url(#shadow)">
+    <ellipse cx="1020" cy="620" rx="95" ry="30" fill="#FFFFFF" stroke="#D97706" stroke-width="1.8"/>
+    <text x="1020" y="617" font-size="12" fill="#0F172A" text-anchor="middle">Phong tỏa toa tàu &amp;</text>
+    <text x="1020" y="633" font-size="12" fill="#0F172A" text-anchor="middle">Hiển thị Boss Health Bar</text>
+  </g>
+
+  <!-- UC15: Chiêu thức AoE & Mưa đạn (Có Extension Points) -->
+  <g filter="url(#shadow)">
+    <ellipse cx="1020" cy="735" rx="108" ry="45" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>
+    <text x="1020" y="718" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">Thi triển chiêu thức AoE &amp; Đạn</text>
+    <line x1="925" y1="728" x2="1115" y2="728" stroke="#D97706" stroke-width="1" stroke-dasharray="3,2"/>
+    <text x="1020" y="742" font-size="10" font-style="italic" fill="#64748B" text-anchor="middle">extension points:</text>
+    <text x="1020" y="756" font-size="10" fill="#B45309" text-anchor="middle">Máu Boss &le; 50% / Gọi viện binh</text>
+  </g>
+
+  <!-- UC16: Cuồng nộ (Enrage) -->
+  <g filter="url(#shadow)">
+    <ellipse cx="735" cy="735" rx="90" ry="30" fill="#FFFFFF" stroke="#D97706" stroke-width="1.8"/>
+    <text x="735" y="732" font-size="12" fill="#0F172A" text-anchor="middle">Kích hoạt trạng thái</text>
+    <text x="735" y="748" font-size="12" fill="#0F172A" text-anchor="middle">Cuồng nộ (Enrage Phase)</text>
+  </g>
+
+  <!-- UC17: Triệu hồi quái đệ -->
+  <g filter="url(#shadow)">
+    <ellipse cx="735" cy="835" rx="95" ry="30" fill="#FFFFFF" stroke="#D97706" stroke-width="1.8"/>
+    <text x="735" y="832" font-size="12" fill="#0F172A" text-anchor="middle">Triệu hồi quái nhỏ trợ chiến</text>
+    <text x="735" y="848" font-size="12" fill="#0F172A" text-anchor="middle">(Summon Minion Adds)</text>
+  </g>
+
+  <!-- UC18: Mở khóa toa & Rương Hoàng Kim -->
+  <g filter="url(#shadow)">
+    <ellipse cx="1020" cy="880" rx="105" ry="32" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>
+    <text x="1020" y="877" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">Mở khóa toa tiếp theo &amp;</text>
+    <text x="1020" y="893" font-size="12" font-weight="bold" fill="#0F172A" text-anchor="middle">Trao thưởng Rương Hoàng Kim</text>
+  </g>
+
+  <!-- ================= ACTOR ASSOCIATIONS (SOLID LINES) ================= -->
+  <!-- Player -> Use cases -->
+  <line x1="125" y1="460" x2="285" y2="145" stroke="#4338CA" stroke-width="1.6"/>
+  <line x1="135" y1="475" x2="285" y2="230" stroke="#4338CA" stroke-width="1.6"/>
+  <line x1="140" y1="490" x2="520" y2="235" stroke="#4338CA" stroke-width="1.6"/>
+  <line x1="140" y1="505" x2="280" y2="350" stroke="#4338CA" stroke-width="1.6"/>
+  <line x1="140" y1="520" x2="285" y2="485" stroke="#4338CA" stroke-width="1.6"/>
+  <line x1="135" y1="540" x2="288" y2="595" stroke="#4338CA" stroke-width="1.6"/>
+
+  <!-- Quái nhỏ -> Use cases -->
+  <line x1="1310" y1="210" x2="1115" y2="150" stroke="#EA580C" stroke-width="1.6"/>
+  <line x1="1310" y1="230" x2="1112" y2="245" stroke="#EA580C" stroke-width="1.6"/>
+  <line x1="1310" y1="250" x2="927" y2="250" stroke="#EA580C" stroke-width="1.6"/>
+  <line x1="1310" y1="270" x2="1040" y2="370" stroke="#EA580C" stroke-width="1.6"/>
+
+  <!-- Boss -> Use cases -->
+  <line x1="1310" y1="710" x2="1115" y2="630" stroke="#D97706" stroke-width="1.6"/>
+  <line x1="1310" y1="735" x2="1128" y2="735" stroke="#D97706" stroke-width="1.6"/>
+  <line x1="1310" y1="765" x2="1120" y2="870" stroke="#D97706" stroke-width="1.6"/>
+
+  <!-- ================= RELATIONSHIPS (<<include>> and <<extend>>) ================= -->
+  <!-- 1. Combat <<include>> Move/Dash -->
+  <line x1="517" y1="225" x2="483" y2="225" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-include)"/>
+  <text x="500" y="215" font-size="11" font-weight="bold" fill="#0284C7" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+
+  <!-- 2. Potion <<extend>> Combat -->
+  <line x1="615" y1="165" x2="615" y2="187" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-include)"/>
+  <text x="662" y="180" font-size="11" font-weight="bold" fill="#0284C7" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+
+  <!-- 3. Fuse <<extend>> Inventory -->
+  <line x1="533" y1="350" x2="488" y2="350" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-include)"/>
+  <text x="508" y="340" font-size="11" font-weight="bold" fill="#0284C7" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+
+  <!-- 4. EXP <<include>> Select Perk -->
+  <line x1="475" y1="485" x2="525" y2="485" stroke="#0284C7" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-include)"/>
+  <text x="502" y="475" font-size="11" font-weight="bold" fill="#0284C7" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+
+  <!-- 5. Drop <<include>> EXP -->
+  <line x1="847" y1="385" x2="475" y2="480" stroke="#EA580C" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-include-orange)"/>
+  <text x="660" y="420" font-size="11" font-weight="bold" fill="#EA580C" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+
+  <!-- 6. Telegraph attack interacts with Combat -->
+  <line x1="743" y1="240" x2="721" y2="235" stroke="#EA580C" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-include-orange)"/>
+  <text x="732" y="222" font-size="11" font-weight="bold" fill="#EA580C" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+
+  <!-- 7. Enrage <<extend>> Boss AoE Skill -->
+  <line x1="825" y1="735" x2="904" y2="735" stroke="#D97706" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-extend-gold)"/>
+  <text x="865" y="725" font-size="11" font-weight="bold" fill="#D97706" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+
+  <!-- 8. Summon Adds <<extend>> Boss AoE Skill -->
+  <line x1="830" y1="830" x2="930" y2="775" stroke="#D97706" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-extend-gold)"/>
+  <text x="888" y="815" font-size="11" font-weight="bold" fill="#D97706" text-anchor="middle">&lt;&lt;extend&gt;&gt;</text>
+
+  <!-- 9. Boss Reward <<include>> Interact Chest -->
+  <line x1="915" y1="875" x2="472" y2="620" stroke="#D97706" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-extend-gold)"/>
+  <text x="690" y="700" font-size="11" font-weight="bold" fill="#D97706" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+
+  <!-- Caption Underneath -->
+  <text x="720" y="995" font-size="15" font-style="italic" font-weight="bold" fill="#1E293B" text-anchor="middle">Hình 2.1. Sơ đồ use case Tổng quát</text>
+</svg>
