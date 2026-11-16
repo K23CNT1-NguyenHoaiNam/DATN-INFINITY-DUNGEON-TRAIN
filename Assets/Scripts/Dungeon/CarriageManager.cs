@@ -22,6 +22,8 @@ namespace InfiniteDungeon.Dungeon
         public int currentWave = 1;
         public int totalWaves = 3;
         public bool isBossCarriage = false;
+        public bool isRestCarriage = false;
+        private bool _hasVisitedRestCarriage = false;
 
         public GameObject enemyPrefab;
         public GameObject chestPrefab;
@@ -297,8 +299,79 @@ namespace InfiniteDungeon.Dungeon
                 player.Run.carriagesCleared++;
             }
 
+            // Kích hoạt TOA NGHỈ DƯỠNG ĐẶC BIỆT giữa Toa 5 và Toa 6
+            if (currentCarriage == 5 && !_hasVisitedRestCarriage)
+            {
+                _hasVisitedRestCarriage = true;
+                StartRestCarriage();
+                return;
+            }
+
+            if (isRestCarriage)
+            {
+                isRestCarriage = false;
+                StartCarriage(6);
+                return;
+            }
+
             // Generate next endless carriage!
             StartCarriage(currentCarriage + 1);
+        }
+
+        public void StartRestCarriage()
+        {
+            CancelInvoke(nameof(SpawnNextWave));
+            _isCarriageCleared = true;
+            _isWaveTransitioning = false;
+            _isSpawningWave = false;
+            isRestCarriage = true;
+            isBossCarriage = false;
+
+            CleanupCarriageDrops();
+
+            if (generator == null)
+            {
+                generator = GetComponent<CarriageGenerator2D>() ?? FindObjectOfType<CarriageGenerator2D>() ?? gameObject.AddComponent<CarriageGenerator2D>();
+            }
+
+            var template = RoomDatabase.SelectRoomTemplate(currentCarriage, _rng);
+            _cachedSpawnPositions = generator.BuildCarriage(template, currentCarriage);
+
+            if (generator.ExitDoorTrigger != null)
+            {
+                exitDoor = generator.ExitDoorTrigger.gameObject;
+                generator.ExitDoorTrigger.SetDoorOpen(true);
+            }
+
+            var player = PlayerController2D.Instance;
+            if (player != null)
+            {
+                player.transform.position = generator.CurrentEntryPosition;
+            }
+
+            // Sinh 3 căn phòng / trạm dịch vụ tại Toa Nghỉ:
+            // 1. Cửa Hàng Thương Nhân (Merchant Shop)
+            var shopObj = new GameObject("Station_MerchantShop", typeof(BoxCollider2D), typeof(SpriteRenderer), typeof(MerchantShopStation2D));
+            shopObj.transform.position = new Vector3(-3.5f, 3.0f, 0f);
+            var shopCol = shopObj.GetComponent<BoxCollider2D>();
+            if (shopCol != null) { shopCol.isTrigger = true; shopCol.size = new Vector2(2.5f, 2.5f); }
+
+            // 2. Hồ Nước Nguyện Ước (Wishing Well - 1 Đồng Vàng / lượt)
+            var wellObj = new GameObject("Station_WishingWell", typeof(CircleCollider2D), typeof(SpriteRenderer), typeof(WishingWellStation2D));
+            wellObj.transform.position = new Vector3(0f, 3.5f, 0f);
+            var wellCol = wellObj.GetComponent<CircleCollider2D>();
+            if (wellCol != null) { wellCol.isTrigger = true; wellCol.radius = 1.5f; }
+
+            // 3. Lò Rèn Người Lùn (Dwarf's Forge)
+            var forgeObj = new GameObject("Station_DwarfForge", typeof(BoxCollider2D), typeof(SpriteRenderer), typeof(DwarfForgeStation2D));
+            forgeObj.transform.position = new Vector3(3.5f, 3.0f, 0f);
+            var forgeCol = forgeObj.GetComponent<BoxCollider2D>();
+            if (forgeCol != null) { forgeCol.isTrigger = true; forgeCol.size = new Vector2(2.5f, 2.5f); }
+
+            if (HUDManager.Instance != null)
+            {
+                HUDManager.Instance.ShowWaveBanner("TOA NGHỈ DƯỠNG (GIỮA TOA 5 VÀ 6)\n<color=#FCD34D>CỬA HÀNG - HỒ CẦU NGUYỆN (1 VÀNG) - LÒ RÈN NGƯỜI LÙN</color>");
+            }
         }
 
         public void CleanupCarriageDrops()

@@ -1004,72 +1004,11 @@ namespace InfiniteDungeon.UI
                 }
             }
 
-            // 3. Ghép vũ khí giống nhau (Weapon Fusion)
-            if (srcItem.kind == ItemKind.WEAPON && dstItem != null && dstItem.kind == ItemKind.WEAPON)
+            // 3. Ghép vũ khí hoặc trang bị -> Chuyển sang chức năng chuyên biệt tại LÒ RÈN NGƯỜI LÙN
+            if ((srcItem.kind == ItemKind.WEAPON && dstItem != null && dstItem.kind == ItemKind.WEAPON) ||
+                (srcItem.kind == ItemKind.GEAR && dstItem != null && dstItem.kind == ItemKind.GEAR))
             {
-                if (WeaponDatabase.CanFuseWeapons(srcItem.weapon, dstItem.weapon))
-                {
-                    var fusion = WeaponDatabase.FuseWeapons(srcItem.weapon, dstItem.weapon);
-                    if (fusion != null)
-                    {
-                        RemoveItemFromSlot(src);
-                        if (dst.isEquipmentSlot && dst.equipmentSlot == EquipmentSlot.WEAPON)
-                        {
-                            run.SetWeapon(fusion.newWeapon);
-                        }
-                        else if (dst.slotIndex >= 0 && dst.slotIndex < run.inventory.Count)
-                        {
-                            run.inventory[dst.slotIndex] = InventoryItemInstance.CreateWeapon(fusion.newWeapon);
-                        }
-                        dst.SetItem(InventoryItemInstance.CreateWeapon(fusion.newWeapon));
-
-                        foreach (var leftover in fusion.leftoverRunes)
-                        {
-                            var rInst = InventoryItemInstance.CreateRune(leftover);
-                            if (!run.AddToInventory(rInst) && PlayerController2D.Instance != null)
-                            {
-                                LootDropManager.Instance?.SpawnFloorItem(PlayerController2D.Instance.transform.position, rInst);
-                            }
-                        }
-                        HUDManager.Instance?.ShowWaveBanner($"NÂNG CẤP VŨ KHÍ THÀNH CÔNG: {fusion.newWeapon.weaponName} [{fusion.newWeapon.rarity}]!");
-                        RefreshUI();
-                        return;
-                    }
-                }
-            }
-
-            // 3b. Ghép trang bị giống nhau (Equipment Fusion)
-            if (srcItem.kind == ItemKind.GEAR && dstItem != null && dstItem.kind == ItemKind.GEAR)
-            {
-                if (EquipmentDatabase.CanFuseEquipment(srcItem.gear, dstItem.gear))
-                {
-                    var fusion = EquipmentDatabase.FuseEquipment(srcItem.gear, dstItem.gear);
-                    if (fusion != null)
-                    {
-                        RemoveItemFromSlot(src);
-                        if (dst.isEquipmentSlot && dst.equipmentSlot == fusion.newGear.slot)
-                        {
-                            run.EquipGear(fusion.newGear);
-                        }
-                        else if (dst.slotIndex >= 0 && dst.slotIndex < run.inventory.Count)
-                        {
-                            run.inventory[dst.slotIndex] = InventoryItemInstance.CreateGear(fusion.newGear);
-                        }
-                        dst.SetItem(InventoryItemInstance.CreateGear(fusion.newGear));
-
-                        foreach (var leftover in fusion.leftoverRunes)
-                        {
-                            var rInst = InventoryItemInstance.CreateRune(leftover);
-                            if (!run.AddToInventory(rInst) && PlayerController2D.Instance != null)
-                            {
-                                LootDropManager.Instance?.SpawnFloorItem(PlayerController2D.Instance.transform.position, rInst);
-                            }
-                        }
-                        HUDManager.Instance?.ShowWaveBanner($"NÂNG CẤP TRANG BỊ THÀNH CÔNG: {fusion.newGear.equipmentName} [{fusion.newGear.rarity}]!");
-                        RefreshUI();
-                        return;
-                    }
-                }
+                HUDManager.Instance?.ShowWaveBanner("<color=#F59E0B>HÃY ĐẾN LÒ RÈN NGƯỜI LÙN (TOA NGHỈ) ĐỂ DUNG HỢP & RÈN TRANG BỊ!</color>");
             }
 
             // 4. Ghép Pet giống nhau (Pet Fusion)

@@ -130,8 +130,13 @@ namespace InfiniteDungeon.Data.Database
             float dmgMultiplier = (1f + Math.Max(0, carriage - 1) * 0.10f + Math.Max(0, wave - 1) * 0.03f) * 1.10f;
             float hpMultiplier = 1f + Math.Max(0, carriage - 1) * 0.18f + Math.Max(0, wave - 1) * 0.06f;
 
+            // Cân bằng mới: Giảm sát thương quái thường đi 30% (vẫn giữ nguyên sự tăng tiến chỉ số theo toa tàu)
+            if (!baseStats.isBoss)
+            {
+                dmgMultiplier *= 0.70f;
+            }
             // Cân bằng: Giảm sát thương từ Boss đi 70% (giữ lại 30% sát thương để trận đấu cân bằng)
-            if (baseStats.isBoss)
+            else
             {
                 dmgMultiplier *= 0.30f;
             }

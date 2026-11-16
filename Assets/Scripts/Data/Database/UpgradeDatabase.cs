@@ -22,6 +22,7 @@ namespace InfiniteDungeon.Data.Database
             public float bonusLifeSteal;
             public int bonusProjectiles;
             public int bonusPiercing;
+            public int bonusArmor;
         }
 
         // =========================================================================
@@ -41,6 +42,40 @@ namespace InfiniteDungeon.Data.Database
                 maxStacks = 2,
                 bonusProjectiles = 1,
                 bonusAttackSpeed = 0.10f
+            },
+            new UpgradeDefinition
+            {
+                id = "archero_iron_armor",
+                name = "Thiết Giáp Bảo Hộ",
+                description = "+3 Giáp bảo hộ, giảm trừ trực tiếp sát thương nhận vào",
+                theme = "ARCHERO",
+                themeColor = "#22C55E",
+                iconSprite = "Sprites/gear_chest",
+                maxStacks = 4,
+                bonusArmor = 3
+            },
+            new UpgradeDefinition
+            {
+                id = "sk_shield_buff",
+                name = "Thánh Khiên Hộ Thể",
+                description = "+4 Giáp bảo hộ, +15 Máu tối đa",
+                theme = "SOUL KNIGHT",
+                themeColor = "#3B82F6",
+                iconSprite = "Sprites/gear_chest",
+                maxStacks = 3,
+                bonusArmor = 4,
+                bonusMaxHp = 15
+            },
+            new UpgradeDefinition
+            {
+                id = "dc_armored_skin",
+                name = "Lớp Da Bọc Thép",
+                description = "+5 Giáp bảo hộ, giảm thiểu thương vong cận chiến",
+                theme = "DEAD CELLS",
+                themeColor = "#EF4444",
+                iconSprite = "Sprites/gear_chest",
+                maxStacks = 3,
+                bonusArmor = 5
             },
             new UpgradeDefinition
             {

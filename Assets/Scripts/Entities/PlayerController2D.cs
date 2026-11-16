@@ -837,6 +837,17 @@ namespace InfiniteDungeon.Entities
                 }
             }
 
+            // Cơ chế Giảm trừ sát thương từ Giáp (Armor Mitigation)
+            if (_runState != null && _runState.playerStats.armor > 0)
+            {
+                int armorMitigation = Mathf.Min(amount - 1, _runState.playerStats.armor);
+                if (armorMitigation > 0)
+                {
+                    amount -= armorMitigation;
+                    FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.35f, $"CHẮN GIÁP (-{armorMitigation})", new Color(0.38f, 0.65f, 1f));
+                }
+            }
+
             _playerFlinchTimer = 0.16f;
             _runState.TakeDamage(amount);
             FloatingTextManager2D.Instance?.SpawnDamageText(transform.position, amount, false);

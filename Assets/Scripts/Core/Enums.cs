@@ -80,7 +80,8 @@ namespace InfiniteDungeon.Core
         ELITE,
         BOSS,
         TREASURE,
-        SHOP
+        SHOP,
+        REST_SANCTUARY // Toa nghỉ ngơi đặc biệt giữa toa 5 và 6
     }
 
     public enum RuneType
@@ -134,7 +135,8 @@ namespace InfiniteDungeon.Core
         BAG,
         RUNE,
         PET,
-        PET_FOOD
+        PET_FOOD,
+        CRAFT_MATERIAL
     }
 
     public enum BiomeTheme

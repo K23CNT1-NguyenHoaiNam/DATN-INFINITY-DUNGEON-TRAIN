@@ -22,9 +22,10 @@ namespace InfiniteDungeon.UI
             private set => _instance = value;
         }
 
-        [Header("Player HP")]
+        [Header("Player HP & Armor")]
         public Slider hpSlider;
         public TextMeshProUGUI hpText;
+        public TextMeshProUGUI armorText;
 
         [Header("Level & XP")]
         public TextMeshProUGUI levelText;
@@ -102,6 +103,29 @@ namespace InfiniteDungeon.UI
                     img.color = Color.white;
                     img.preserveAspect = true;
                     img.raycastTarget = false;
+                }
+
+                // 4b. Huy hiệu Giáp (Armor Badge) bên dưới thanh máu
+                var armorTr = hpSlider.transform.Find("HUD_ArmorBadgeText");
+                if (armorTr == null)
+                {
+                    var armorGo = new GameObject("HUD_ArmorBadgeText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    armorGo.transform.SetParent(hpSlider.transform, false);
+                    var art = armorGo.GetComponent<RectTransform>();
+                    art.anchorMin = new Vector2(0f, 0f);
+                    art.anchorMax = new Vector2(1f, 0f);
+                    art.pivot = new Vector2(0f, 1f);
+                    art.anchoredPosition = new Vector2(0f, -6f);
+                    art.sizeDelta = new Vector2(0f, 20f);
+                    armorText = armorGo.GetComponent<TextMeshProUGUI>();
+                    if (GameFontManager.VietnameseFont != null) armorText.font = GameFontManager.VietnameseFont;
+                    armorText.fontSize = 13f;
+                    armorText.alignment = TextAlignmentOptions.Left;
+                    armorText.raycastTarget = false;
+                }
+                else
+                {
+                    armorText = armorTr.GetComponent<TextMeshProUGUI>();
                 }
 
                 // Ensure HP fill is bright ruby crimson
@@ -401,6 +425,10 @@ namespace InfiniteDungeon.UI
             {
                 hpText.fontSize = UIFontConfig.HUD_HP_FONT_SIZE;
                 hpText.text = $"<color=#FF4466><b>{Mathf.CeilToInt(stats.currentHp)}</b></color> / <color=#FFFFFF>{stats.maxHp}</color> <size=14><color=#FFAAAA>HP</color></size>";
+            }
+            if (armorText != null)
+            {
+                armorText.text = $"<color=#60A5FA><b>🛡️ GIÁP:</b></color> <color=#93C5FD><b>{stats.armor}</b></color>";
             }
 
             // Level & XP Bar with smooth interpolation

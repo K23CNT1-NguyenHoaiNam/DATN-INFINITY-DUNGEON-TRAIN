@@ -189,6 +189,14 @@ namespace InfiniteDungeon.Dungeon
                 currentDropped++;
             }
 
+            // 4b. Rơi Đồng Vàng từ rương báu: ~10, 15 đồng / 50% tỉ lệ ra
+            if (Random.value < 0.50f)
+            {
+                int chestGold = Random.Range(10, 16); // 10 đến 15 đồng vàng
+                Vector2 goldOffset = new Vector2(Random.Range(-0.8f, 0.8f), -0.6f);
+                LootDropManager.Instance?.SpawnGold((Vector2)transform.position + goldOffset, chestGold);
+            }
+
             // 5. Rơi Thức ăn cho Pet
             if (currentDropped < maxChestItems && Random.value < 0.60f)
             {

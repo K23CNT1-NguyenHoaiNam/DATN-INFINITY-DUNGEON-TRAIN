@@ -259,6 +259,184 @@ namespace InfiniteDungeon.Data.Database
                 description = "+40 Max HP, +14% Hút máu, +10% Sát thương",
                 modifiers = new EquipmentModifier { modMaxHp = 40, modLifeSteal = 0.14f, modDamage = 0.10f }
             }
+,
+            // ==========================================
+            // [ADVENTURE TIME THEME EQUIPMENTS]
+            // ==========================================
+            ["jake_shield"] = new EquipmentTemplate
+            {
+                id = "jake_shield", name = "Khiên Sống Jake (Jake Living Shield)", slot = EquipmentSlot.ACCESSORY,
+                description = "+35 Max HP, +5 Giáp bảo hộ, phản hồi 20% sát thương va chạm",
+                modifiers = new EquipmentModifier { modMaxHp = 35, modArmor = 5 }
+            },
+            ["ice_king_crown"] = new EquipmentTemplate
+            {
+                id = "ice_king_crown", name = "Vương Miện Băng Giá Vua Băng", slot = EquipmentSlot.HEAD,
+                description = "+40 Max HP, +4 Giáp, làm chậm 30% tốc độ quái vật xung quanh",
+                modifiers = new EquipmentModifier { modMaxHp = 40, modArmor = 4, modSpeed = 5f }
+            },
+            ["marceline_sun_hat"] = new EquipmentTemplate
+            {
+                id = "marceline_sun_hat", name = "Mũ Rơm Che Nắng Marceline", slot = EquipmentSlot.HEAD,
+                description = "+30 Max HP, +12% Tốc độ di chuyển, +8% Hút máu",
+                modifiers = new EquipmentModifier { modMaxHp = 30, modSpeed = 16f, modLifeSteal = 0.08f }
+            },
+            ["flame_princess_tiara"] = new EquipmentTemplate
+            {
+                id = "flame_princess_tiara", name = "Vương Miện Công Chúa Lửa", slot = EquipmentSlot.HEAD,
+                description = "+25 Max HP, +15% Sát thương hỏa thiêu đốt kẻ thù",
+                modifiers = new EquipmentModifier { modMaxHp = 25, modDamage = 0.15f }
+            },
+            ["bmo_battery_charm"] = new EquipmentTemplate
+            {
+                id = "bmo_battery_charm", name = "Pin Năng Lượng BMO", slot = EquipmentSlot.ACCESSORY,
+                description = "+30 Max HP, +15% Tốc độ đánh, giảm 15% hồi chiêu",
+                modifiers = new EquipmentModifier { modMaxHp = 30, modAttackSpeed = 0.15f }
+            },
+            ["enchiridion_amulet"] = new EquipmentTemplate
+            {
+                id = "enchiridion_amulet", name = "Bùa Hộ Mệnh Cổ Đại Enchiridion", slot = EquipmentSlot.ACCESSORY,
+                description = "+45 Max HP, +8% Chí mạng, +3 Giáp bảo hộ",
+                modifiers = new EquipmentModifier { modMaxHp = 45, modCritChance = 0.08f, modArmor = 3 }
+            },
+
+            // ==========================================
+            // [DEAD CELLS THEME EQUIPMENTS]
+            // ==========================================
+            ["dc_rampart_shield"] = new EquipmentTemplate
+            {
+                id = "dc_rampart_shield", name = "Khiên Thành Trì Rampart", slot = EquipmentSlot.ACCESSORY,
+                description = "+55 Max HP, +8 Giáp bảo hộ vững chắc",
+                modifiers = new EquipmentModifier { modMaxHp = 55, modArmor = 8 }
+            },
+            ["dc_bloodthirsty_shield"] = new EquipmentTemplate
+            {
+                id = "dc_bloodthirsty_shield", name = "Khiên Khát Máu (Bloodthirsty Shield)", slot = EquipmentSlot.ACCESSORY,
+                description = "+40 Max HP, +5 Giáp, +10% Hút máu khi chiến đấu",
+                modifiers = new EquipmentModifier { modMaxHp = 40, modArmor = 5, modLifeSteal = 0.10f }
+            },
+            ["dc_executioner_armor"] = new EquipmentTemplate
+            {
+                id = "dc_executioner_armor", name = "Thiết Giáp Đao Phủ (Executioner Armor)", slot = EquipmentSlot.CHEST,
+                description = "+65 Max HP, +7 Giáp, +12% Sát thương cận chiến",
+                modifiers = new EquipmentModifier { modMaxHp = 65, modArmor = 7, modDamage = 0.12f }
+            },
+            ["dc_serenade_cloak"] = new EquipmentTemplate
+            {
+                id = "dc_serenade_cloak", name = "Áo Choàng Tình Ca (Serenade Cloak)", slot = EquipmentSlot.CHEST,
+                description = "+45 Max HP, +4 Giáp, +15% Tốc độ di chuyển linh hoạt",
+                modifiers = new EquipmentModifier { modMaxHp = 45, modArmor = 4, modSpeed = 18f }
+            },
+            ["dc_giant_whistle"] = new EquipmentTemplate
+            {
+                id = "dc_giant_whistle", name = "Còi Hiệu Khổng Lồ (Giant's Whistle)", slot = EquipmentSlot.ACCESSORY,
+                description = "+50 Max HP, +15% Sát thương bạo kích, +3 Giáp",
+                modifiers = new EquipmentModifier { modMaxHp = 50, modDamage = 0.15f, modArmor = 3 }
+            },
+
+            // ==========================================
+            // [SOUL KNIGHT THEME EQUIPMENTS]
+            // ==========================================
+            ["sk_knight_helm"] = new EquipmentTemplate
+            {
+                id = "sk_knight_helm", name = "Mũ Chiến Binh Hiệp Sĩ", slot = EquipmentSlot.HEAD,
+                description = "+40 Max HP, +5 Giáp bảo hộ, +10% Tốc đánh",
+                modifiers = new EquipmentModifier { modMaxHp = 40, modArmor = 5, modAttackSpeed = 0.10f }
+            },
+            ["sk_paladin_shield"] = new EquipmentTemplate
+            {
+                id = "sk_paladin_shield", name = "Thánh Khiên Hộ Quốc Paladin", slot = EquipmentSlot.ACCESSORY,
+                description = "+60 Max HP, +9 Giáp bảo hộ tối thượng",
+                modifiers = new EquipmentModifier { modMaxHp = 60, modArmor = 9 }
+            },
+            ["sk_alchemist_flask"] = new EquipmentTemplate
+            {
+                id = "sk_alchemist_flask", name = "Bình Độc Giả Kim Thuật", slot = EquipmentSlot.ACCESSORY,
+                description = "+35 Max HP, đòn đánh tẩm độc làm suy kiệt kẻ thù",
+                modifiers = new EquipmentModifier { modMaxHp = 35, modDamage = 0.10f }
+            },
+            ["sk_vampire_chalice"] = new EquipmentTemplate
+            {
+                id = "sk_vampire_chalice", name = "Chén Thánh Ma Cà Rồng", slot = EquipmentSlot.ACCESSORY,
+                description = "+30 Max HP, +14% Hút máu, tăng khả năng hồi phục",
+                modifiers = new EquipmentModifier { modMaxHp = 30, modLifeSteal = 0.14f }
+            },
+            ["sk_engineer_goggles"] = new EquipmentTemplate
+            {
+                id = "sk_engineer_goggles", name = "Kính Bảo Hộ Kỹ Sư Cơ Khí", slot = EquipmentSlot.HEAD,
+                description = "+30 Max HP, +20% Sát thương tầm xa và đạn nổ",
+                modifiers = new EquipmentModifier { modMaxHp = 30, modDamage = 0.20f }
+            },
+            ["sk_berserker_boots"] = new EquipmentTemplate
+            {
+                id = "sk_berserker_boots", name = "Chiến Hài Cuồng Chiến Binh", slot = EquipmentSlot.BOOTS,
+                description = "+35 Max HP, +20% Tốc chạy, +3 Giáp bảo hộ",
+                modifiers = new EquipmentModifier { modMaxHp = 35, modSpeed = 22f, modArmor = 3 }
+            },
+
+            // ==========================================
+            // [ARCHERO THEME EQUIPMENTS]
+            // ==========================================
+            ["arch_golden_chestplate"] = new EquipmentTemplate
+            {
+                id = "arch_golden_chestplate", name = "Hoàng Kim Chiến Giáp (Golden Chestplate)", slot = EquipmentSlot.CHEST,
+                description = "+75 Max HP, +8 Giáp bảo hộ, giảm 15% mọi sát thương nhận vào",
+                modifiers = new EquipmentModifier { modMaxHp = 75, modArmor = 8 }
+            },
+            ["arch_vest_dexterity"] = new EquipmentTemplate
+            {
+                id = "arch_vest_dexterity", name = "Áo Giáp Nhanh Nhẹn (Vest of Dexterity)", slot = EquipmentSlot.CHEST,
+                description = "+45 Max HP, +4 Giáp, +15% Tốc chạy và né tránh",
+                modifiers = new EquipmentModifier { modMaxHp = 45, modArmor = 4, modSpeed = 18f }
+            },
+            ["arch_phantom_cloak"] = new EquipmentTemplate
+            {
+                id = "arch_phantom_cloak", name = "Áo Choàng Huyễn Ảnh (Phantom Cloak)", slot = EquipmentSlot.CHEST,
+                description = "+50 Max HP, +5 Giáp, làm lạnh kẻ địch tấn công mình",
+                modifiers = new EquipmentModifier { modMaxHp = 50, modArmor = 5 }
+            },
+            ["arch_void_robe"] = new EquipmentTemplate
+            {
+                id = "arch_void_robe", name = "Trường Bào Hư Không (Void Robe)", slot = EquipmentSlot.CHEST,
+                description = "+55 Max HP, +4 Giáp, đầu độc toàn bộ quái vật",
+                modifiers = new EquipmentModifier { modMaxHp = 55, modArmor = 4, modDamage = 0.08f }
+            },
+            ["arch_lion_ring"] = new EquipmentTemplate
+            {
+                id = "arch_lion_ring", name = "Nhẫn Sư Tử Chiến Ý (Lion Ring)", slot = EquipmentSlot.ACCESSORY,
+                description = "+25 Max HP, +15% Sát thương lên Boss, +8% Chí mạng",
+                modifiers = new EquipmentModifier { modMaxHp = 25, modDamage = 0.15f, modCritChance = 0.08f }
+            },
+            ["arch_bull_ring"] = new EquipmentTemplate
+            {
+                id = "arch_bull_ring", name = "Nhẫn Kim Ngưu Thiết Bích (Bull Ring)", slot = EquipmentSlot.ACCESSORY,
+                description = "+35 Max HP, +6 Giáp bảo hộ, giảm sát thương quái nhỏ",
+                modifiers = new EquipmentModifier { modMaxHp = 35, modArmor = 6 }
+            },
+            ["arch_serpent_ring"] = new EquipmentTemplate
+            {
+                id = "arch_serpent_ring", name = "Nhẫn Lam Xà Né Tránh (Serpent Ring)", slot = EquipmentSlot.ACCESSORY,
+                description = "+20 Max HP, +12% Tốc chạy, +8% Né đòn",
+                modifiers = new EquipmentModifier { modMaxHp = 20, modSpeed = 15f }
+            },
+            ["arch_agile_locket"] = new EquipmentTemplate
+            {
+                id = "arch_agile_locket", name = "Dây Chuyền Linh Hoạt (Agile Locket)", slot = EquipmentSlot.ACCESSORY,
+                description = "+30 Max HP, +3 Giáp, tăng né tránh khi máu yếu",
+                modifiers = new EquipmentModifier { modMaxHp = 30, modArmor = 3 }
+            },
+            ["arch_angel_locket"] = new EquipmentTemplate
+            {
+                id = "arch_angel_locket", name = "Dây Chuyền Thiên Sứ Hộ Mệnh", slot = EquipmentSlot.ACCESSORY,
+                description = "+40 Max HP, +4 Giáp, tăng tỷ lệ sinh tồn",
+                modifiers = new EquipmentModifier { modMaxHp = 40, modArmor = 4 }
+            },
+            ["arch_iron_boots"] = new EquipmentTemplate
+            {
+                id = "arch_iron_boots", name = "Chiến Hài Thiết Bích (Iron Boots)", slot = EquipmentSlot.BOOTS,
+                description = "+40 Max HP, +4 Giáp bảo hộ, +16% Tốc chạy",
+                modifiers = new EquipmentModifier { modMaxHp = 40, modArmor = 4, modSpeed = 16f }
+            }
         };
 
         public static readonly Dictionary<string, BagData> Bags = new Dictionary<string, BagData>

@@ -133,6 +133,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5db604766393e7d4297a21db7bce8623, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  healAmount: 25
+  healAmount: 15
   magnetRadius: 2.5
   magnetSpeed: 10

@@ -225,6 +225,233 @@ namespace InfiniteDungeon.Data.Database
                 activeSkill = new ActiveSkillData { id = "venomous_dash", name = "Ám Dạ Độc Vũ", description = "Lướt qua bóng tối đâm trúng mục tiêu và phủ độc cực mạnh", cooldown = 6500f },
                 passiveSkill = new PassiveSkillData { id = "lingering_toxin", name = "Nọc Độc Ác Mộng", description = "Mục tiêu trúng đòn chịu 8 sát thương độc mỗi giây trong 4s" }
             }
+,
+            // ==========================================
+            // [ADVENTURE TIME THEME WEAPONS]
+            // ==========================================
+            ["finn_sword"] = new WeaponTemplate
+            {
+                id = "finn_sword", name = "Bảo Kiếm Finn (Finn Sword)", kind = WeaponKind.SWORD,
+                description = "Thanh bảo kiếm tinh khiết mang linh hồn của người anh hùng Finn xứ Ooo, tốc độ chém bão táp.",
+                baseDamage = 22, cooldown = 320f, range = 78f, critChance = 0.18f, piercingCount = 1, knockback = 55f,
+                activeSkill = new ActiveSkillData { id = "hero_slash", name = "Nhát Chém Anh Hùng", description = "Vung kiếm phóng ra sóng kiếm khí hoàng kim chém tan hàng ngũ địch", cooldown = 6500f, radius = 90f },
+                passiveSkill = new PassiveSkillData { id = "finn_courage", name = "Dũng Khí Ooo", description = "Mỗi khi tiêu diệt quái vật tăng 10% tốc chạy trong 3s" }
+            },
+            ["demon_blood_sword"] = new WeaponTemplate
+            {
+                id = "demon_blood_sword", name = "Huyết Kiếm Ma Tộc (Demon Blood Sword)", kind = WeaponKind.SWORD,
+                description = "Rèn từ máu quỷ Kee-Oth, lưỡi kiếm đỏ rực nuốt chửng sinh lực kẻ thù theo từng đòn chém.",
+                baseDamage = 28, cooldown = 450f, range = 82f, critChance = 0.20f, piercingCount = 2, knockback = 65f,
+                activeSkill = new ActiveSkillData { id = "demon_inferno", name = "Ma Hỏa Liệt Trảm", description = "Giải phóng ngọn lửa địa ngục thiêu rụi khu vực xung quanh", cooldown = 8000f, radius = 100f },
+                passiveSkill = new PassiveSkillData { id = "blood_drain", name = "Hút Máu Ma Quỷ", description = "Hồi phục 5% lượng sát thương gây ra thành máu cho bản thân" }
+            },
+            ["grass_sword"] = new WeaponTemplate
+            {
+                id = "grass_sword", name = "Kiếm Cỏ Nguyền Rủa (Grass Sword)", kind = WeaponKind.SWORD,
+                description = "Lưỡi kiếm cỏ ma thuật tự quấn lấy cổ tay chủ nhân, tốc độ vung chém nhanh như gió lốc.",
+                baseDamage = 16, cooldown = 180f, range = 65f, critChance = 0.22f, piercingCount = 1, knockback = 30f,
+                activeSkill = new ActiveSkillData { id = "grass_whip", name = "Roi Cỏ Bão Táp", description = "Quất roi cỏ liên hoàn 6 nhát cực nhanh làm choáng mục tiêu", cooldown = 5000f, radius = 75f },
+                passiveSkill = new PassiveSkillData { id = "living_blade", name = "Lưỡi Cỏ Sinh Tồn", description = "30% cơ hội mỗi nhát chém tung thêm một tia cỏ phụ trợ" }
+            },
+            ["scarlet_golden_sword"] = new WeaponTemplate
+            {
+                id = "scarlet_golden_sword", name = "Hoàng Kim Kiếm Scarlet", kind = WeaponKind.SWORD,
+                description = "Thanh kiếm cổ lỗ sứt mẻ đầu tiên của Finn, mộc mạc nhưng ẩn chứa sức mạnh đập tan mọi giáp trụ.",
+                baseDamage = 24, cooldown = 380f, range = 72f, critChance = 0.12f, piercingCount = 1, knockback = 70f,
+                activeSkill = new ActiveSkillData { id = "scarlet_strike", name = "Cú Bổ Hoàng Kim", description = "Bổ thẳng xuống đất tạo chấn động làm ngã toàn bộ quái vật", cooldown = 7000f, radius = 80f }
+            },
+            ["night_sword"] = new WeaponTemplate
+            {
+                id = "night_sword", name = "Dạ Kiếm Hư Không (Night Sword)", kind = WeaponKind.SWORD,
+                description = "Được rèn từ bóng đêm của Thế Giới Đêm, hấp thu linh hồn và tăng tiến sát thương trong bóng tối.",
+                baseDamage = 26, cooldown = 400f, range = 80f, critChance = 0.25f, piercingCount = 2, knockback = 50f,
+                activeSkill = new ActiveSkillData { id = "night_pulse", name = "Xung Lực Màn Đêm", description = "Phóng luồng bóng tối làm mù và suy yếu 40% công kích của quái", cooldown = 7500f, radius = 95f }
+            },
+            ["marceline_bass_axe"] = new WeaponTemplate
+            {
+                id = "marceline_bass_axe", name = "Rìu Chiến Đàn Bass Của Marceline", kind = WeaponKind.AXE,
+                description = "Vũ khí kết hợp giữa cây đàn bass gia truyền và lưỡi rìu chiến khát máu của Nữ Hoàng Ma Cà Rồng.",
+                baseDamage = 34, cooldown = 620f, range = 90f, critChance = 0.15f, piercingCount = 3, knockback = 95f,
+                activeSkill = new ActiveSkillData { id = "sonic_shriek", name = "Sóng Âm Gào Thét", description = "Gảy hợp âm hủy diệt đẩy lùi và làm choáng toàn bộ kẻ thù trong toa", cooldown = 9000f, radius = 120f },
+                passiveSkill = new PassiveSkillData { id = "vampire_melody", name = "Giai Điệu Ma Cà Rồng", description = "Tiêu diệt kẻ địch hồi lại 8 điểm sinh lực" }
+            },
+
+            // ==========================================
+            // [DEAD CELLS THEME WEAPONS]
+            // ==========================================
+            ["dc_vorpan"] = new WeaponTemplate
+            {
+                id = "dc_vorpan", name = "Chảo Chiên Thần Thánh (Vorpan)", kind = WeaponKind.MACE,
+                description = "Chiếc chảo chiên trứng huyền thoại trong Dead Cells, đập trực diện vào mặt luôn luôn bạo kích!",
+                baseDamage = 20, cooldown = 260f, range = 60f, critChance = 0.35f, piercingCount = 0, knockback = 45f,
+                activeSkill = new ActiveSkillData { id = "sizzling_clack", name = "Tiếng Đập Cháy Khét", description = "Gõ chảo vang dội làm choáng váng quái vật trong 2 giây", cooldown = 5500f, radius = 65f },
+                passiveSkill = new PassiveSkillData { id = "front_crit", name = "Bạo Kích Trực Diện", description = "Đòn đánh từ phía trước luôn gây 150% sát thương chí mạng" }
+            },
+            ["dc_panchaku"] = new WeaponTemplate
+            {
+                id = "dc_panchaku", name = "Nhị Khúc Côn Chảo (Panchaku)", kind = WeaponKind.MACE,
+                description = "Hai chiếc chảo nối với nhau bằng dây xích, vung múa liên hoàn tạo cơn bão kim loại.",
+                baseDamage = 17, cooldown = 200f, range = 65f, critChance = 0.24f, piercingCount = 1, knockback = 40f,
+                activeSkill = new ActiveSkillData { id = "pan_barrage", name = "Bão Chảo Cuồng Nộ", description = "Múa nhị khúc côn chảo đánh liên tục 8 nhịp làm bay đạn quái", cooldown = 6000f, radius = 70f }
+            },
+            ["dc_broadsword"] = new WeaponTemplate
+            {
+                id = "dc_broadsword", name = "Cự Kiếm Trảm Sát (Broadsword)", kind = WeaponKind.SWORD,
+                description = "Thanh kiếm khổng lồ nặng nề, combo nhịp 3 giáng xuống với sức mạnh nghiền nát giáp trụ.",
+                baseDamage = 38, cooldown = 720f, range = 95f, critChance = 0.16f, piercingCount = 4, knockback = 110f,
+                activeSkill = new ActiveSkillData { id = "cleave_finisher", name = "Nhát Chém Đoạt Mạng", description = "Bổ kiếm sấm sét gây 400% sát thương diện rộng", cooldown = 9500f, radius = 100f }
+            },
+            ["dc_assassin_dagger"] = new WeaponTemplate
+            {
+                id = "dc_assassin_dagger", name = "Đoản Kiếm Sát Thủ (Assassin's Dagger)", kind = WeaponKind.DAGGER,
+                description = "Lưỡi dao găm sắc bén của sát thủ ngục tối, gây chí mạng chết người khi đâm sau lưng kẻ thù.",
+                baseDamage = 13, cooldown = 190f, range = 50f, critChance = 0.40f, piercingCount = 0, knockback = 15f,
+                activeSkill = new ActiveSkillData { id = "blink_strike", name = "Dịch Chuyển Ám Sát", description = "Lập tức lướt ra sau lưng mục tiêu và đâm nhát chí mạng", cooldown = 4500f }
+            },
+            ["dc_cursed_sword"] = new WeaponTemplate
+            {
+                id = "dc_cursed_sword", name = "Tử Thần Ma Kiếm (Cursed Sword)", kind = WeaponKind.SWORD,
+                description = "Lưỡi kiếm mang lời nguyền tử vong, sát thương gấp 3 lần bình thường nhưng đòi hỏi né tránh hoàn hảo.",
+                baseDamage = 65, cooldown = 350f, range = 85f, critChance = 0.30f, piercingCount = 2, knockback = 75f,
+                activeSkill = new ActiveSkillData { id = "curse_blade_dance", name = "Vũ Điệu Tuyệt Mạng", description = "Giải phóng toàn bộ kiếm khí hủy diệt mọi mục tiêu trước mặt", cooldown = 8000f, radius = 110f }
+            },
+            ["dc_spartan_sandals"] = new WeaponTemplate
+            {
+                id = "dc_spartan_sandals", name = "Dép Thần Spartan (Spartan Sandals)", kind = WeaponKind.DAGGER,
+                description = "Đôi dép chiến binh giáng cú đạp uy lực cực mạnh, đá văng quái vật đập vào tường gây nổ sát thương.",
+                baseDamage = 19, cooldown = 280f, range = 55f, critChance = 0.15f, piercingCount = 1, knockback = 140f,
+                activeSkill = new ActiveSkillData { id = "spartan_kick", name = "Cú Đạp Spartan", description = "Đá văng mục tiêu bay xa 10 mét, va vào tường chịu thêm 300% sát thương", cooldown = 4000f }
+            },
+            ["dc_hayabusa_boots"] = new WeaponTemplate
+            {
+                id = "dc_hayabusa_boots", name = "Chiến Hài Hayabusa (Hayabusa Boots)", kind = WeaponKind.DAGGER,
+                description = "Giày võ thuật cho phép tung ra chuỗi liên hoàn cước nhanh như chớp giật.",
+                baseDamage = 16, cooldown = 170f, range = 58f, critChance = 0.28f, piercingCount = 1, knockback = 35f,
+                activeSkill = new ActiveSkillData { id = "thousand_kicks", name = "Thiên Toái Cước", description = "Đá liên hoàn 10 đòn trong 1 giây đẩy lùi mọi kẻ địch", cooldown = 5500f, radius = 60f }
+            },
+
+            // ==========================================
+            // [SOUL KNIGHT THEME WEAPONS]
+            // ==========================================
+            ["sk_bad_pistol"] = new WeaponTemplate
+            {
+                id = "sk_bad_pistol", name = "Súng Lục Cùi Bắp (Bad Pistol)", kind = WeaponKind.WAND,
+                description = "Khẩu súng khởi đầu huyền thoại của Hiệp Sĩ trong Soul Knight, đơn giản, bắn liên thanh đều đặn.",
+                baseDamage = 12, cooldown = 240f, range = 180f, critChance = 0.15f, piercingCount = 0, knockback = 20f,
+                activeSkill = new ActiveSkillData { id = "dual_wield", name = "Song Thủ Cuồng Hỏa", description = "Nhân đôi nòng súng bắn gấp đôi số đạn trong 4 giây", cooldown = 7000f }
+            },
+            ["sk_magic_bow"] = new WeaponTemplate
+            {
+                id = "sk_magic_bow", name = "Cung Tên Ma Thuật (Magic Bow)", kind = WeaponKind.BOW,
+                description = "Cung thần bắn ra 3 mũi tên ma pháp tự động uốn lượn bám đuổi (Homing) mục tiêu.",
+                baseDamage = 22, cooldown = 480f, range = 240f, critChance = 0.25f, piercingCount = 2, knockback = 40f,
+                activeSkill = new ActiveSkillData { id = "magic_arrow_barrage", name = "Mưa Tiễn Tầm Nhiệt", description = "Phóng 7 mũi tên ma thuật tự tìm diệt quái vật khắp màn chơi", cooldown = 8500f, radius = 150f }
+            },
+            ["sk_caliburn"] = new WeaponTemplate
+            {
+                id = "sk_caliburn", name = "Thánh Kiếm Caliburn", kind = WeaponKind.SWORD,
+                description = "Vũ khí hoàng gia tối thượng, tụ lực chém ra vệt sóng kiếm khí xanh biếc xuyên thủng mọi hàng phòng ngự.",
+                baseDamage = 45, cooldown = 750f, range = 110f, critChance = 0.20f, piercingCount = 6, knockback = 90f,
+                activeSkill = new ActiveSkillData { id = "holy_blade_wave", name = "Sóng Kiếm Khổng Lồ", description = "Tụ lực quét một vệt kiếm khí khổng lồ bay xuyên toàn bộ toa tàu", cooldown = 10000f, radius = 180f }
+            },
+            ["sk_meat"] = new WeaponTemplate
+            {
+                id = "sk_meat", name = "Tảng Thịt Phòng Ngự (Meat)", kind = WeaponKind.MACE,
+                description = "Miếng thịt tươi có tốc độ vung chém nhanh nhất game, vừa tấn công vừa đập tan đạn quái vật.",
+                baseDamage = 11, cooldown = 110f, range = 50f, critChance = 0.10f, piercingCount = 1, knockback = 20f,
+                activeSkill = new ActiveSkillData { id = "meat_shield", name = "Khiên Thịt Bất Hoại", description = "Xoay tít tảng thịt phản hồi toàn bộ đạn bắn của kẻ thù trong 2.5s", cooldown = 5000f, radius = 60f }
+            },
+            ["sk_laser_fish"] = new WeaponTemplate
+            {
+                id = "sk_laser_fish", name = "Cá Bắn Laser (Laser Fish)", kind = WeaponKind.WAND,
+                description = "Chú cá biển ngộ nghĩnh phát ra tia laser lạnh buốt đóng băng kẻ thù liên tục.",
+                baseDamage = 8, cooldown = 90f, range = 160f, critChance = 0.18f, piercingCount = 3, knockback = 10f,
+                activeSkill = new ActiveSkillData { id = "arctic_freeze_beam", name = "Tia Băng Hàn Tuyệt", description = "Bắn chùm tia cực đại đóng băng toàn bộ kẻ địch trên đường thẳng", cooldown = 6500f }
+            },
+            ["sk_illusion"] = new WeaponTemplate
+            {
+                id = "sk_illusion", name = "Pháp Trượng Ảo Ảnh (Illusion)", kind = WeaponKind.STAFF,
+                description = "Phóng ra chùm tia laser liên tục, duy trì bắn càng lâu sát thương tăng dần theo cấp số nhân.",
+                baseDamage = 14, cooldown = 120f, range = 170f, critChance = 0.22f, piercingCount = 2, knockback = 15f,
+                activeSkill = new ActiveSkillData { id = "hyper_beam", name = "Chùm Tia Cực Hạn", description = "Tia laser bùng nổ độ rộng gấp ba quét sạch chướng ngại vật", cooldown = 7500f }
+            },
+            ["sk_groundwater"] = new WeaponTemplate
+            {
+                id = "sk_groundwater", name = "Súng Nước Ngầm (Groundwater)", kind = WeaponKind.WAND,
+                description = "Khẩu súng đắt giá nhất Soul Knight! Tốc độ xả đạn phụ thuộc hoàn toàn vào tốc độ nhấp chuột của bạn.",
+                baseDamage = 10, cooldown = 80f, range = 190f, critChance = 0.12f, piercingCount = 0, knockback = 15f,
+                activeSkill = new ActiveSkillData { id = "full_auto", name = "Xả Đạn Tối Đa", description = "Tự động bắn 20 viên đạn trong 1.5 giây", cooldown = 6000f }
+            },
+            ["sk_one_punch"] = new WeaponTemplate
+            {
+                id = "sk_one_punch", name = "Găng Đấm Phát Chết Luôn (One Punch)", kind = WeaponKind.MACE,
+                description = "Chiếc găng tay màu đỏ tụ lực cực hạn, tung ra cú đấm 999 sát thương quét sạch mọi sinh vật.",
+                baseDamage = 999, cooldown = 3000f, range = 70f, critChance = 1.0f, piercingCount = 10, knockback = 300f,
+                activeSkill = new ActiveSkillData { id = "serious_punch", name = "Cú Đấm Nghiêm Túc", description = "Phóng ra luồng khí áp hủy diệt thổi bay mọi vật thể trên màn hình", cooldown = 30000f, radius = 250f }
+            },
+            ["sk_thunder_sword"] = new WeaponTemplate
+            {
+                id = "sk_thunder_sword", name = "Lôi Hỏa Thần Kiếm (Thunder Sword)", kind = WeaponKind.SWORD,
+                description = "Bảo kiếm dung hợp sấm sét và lửa đỏ, mỗi nhát vung phóng ra sấm sét giật lan 8 mục tiêu.",
+                baseDamage = 35, cooldown = 520f, range = 90f, critChance = 0.28f, piercingCount = 4, knockback = 80f,
+                activeSkill = new ActiveSkillData { id = "chain_thunder_storm", name = "Bão Sấm Gián Thần", description = "Gọi thiên lôi giáng xuống giật điện liên hoàn toàn bộ quái vật", cooldown = 8500f, radius = 140f },
+                passiveSkill = new PassiveSkillData { id = "shock_stun", name = "Điện Giật Tê Liệt", description = "Đòn đánh có 35% tỉ lệ làm tê liệt quái vật trong 1.5 giây" }
+            },
+
+            // ==========================================
+            // [ARCHERO THEME WEAPONS]
+            // ==========================================
+            ["arch_brave_bow"] = new WeaponTemplate
+            {
+                id = "arch_brave_bow", name = "Dũng Giả Chi Cung (Brave Bow)", kind = WeaponKind.BOW,
+                description = "Cung tên kinh điển của Archero, tốc độ bắn cân bằng và tăng vọt sát thương chí mạng.",
+                baseDamage = 18, cooldown = 320f, range = 210f, critChance = 0.25f, piercingCount = 0, knockback = 25f,
+                activeSkill = new ActiveSkillData { id = "piercing_shot", name = "Mũi Tên Xuyên Phá", description = "Bắn mũi tên cực đại xuyên qua toàn bộ kẻ thù trên đường thẳng", cooldown = 6000f },
+                passiveSkill = new PassiveSkillData { id = "crit_boost", name = "Tập Trung Bạo Kích", description = "Tăng thêm +50% sát thương khi đòn đánh nổ chí mạng" }
+            },
+            ["arch_saw_blade"] = new WeaponTemplate
+            {
+                id = "arch_saw_blade", name = "Phi Đao Lưỡi Cưa (Saw Blade)", kind = WeaponKind.DAGGER,
+                description = "Phi đao có tốc độ phóng cực nhanh, khi bước vào toa tàu mới lập tức tăng 50% tốc đánh.",
+                baseDamage = 12, cooldown = 140f, range = 180f, critChance = 0.18f, piercingCount = 0, knockback = 12f,
+                activeSkill = new ActiveSkillData { id = "blade_frenzy", name = "Cơn Điên Phi Đao", description = "Phóng liên tiếp 8 phi đao theo hình nón quạt phía trước", cooldown = 5000f, radius = 80f }
+            },
+            ["arch_tornado"] = new WeaponTemplate
+            {
+                id = "arch_tornado", name = "Phiến Phong Boomerang (Tornado)", kind = WeaponKind.CROSSBOW,
+                description = "Vũ khí boomerang bay xuyên qua kẻ địch và gây thêm sát thương khi quay trở về tay.",
+                baseDamage = 19, cooldown = 360f, range = 200f, critChance = 0.16f, piercingCount = 5, knockback = 20f,
+                activeSkill = new ActiveSkillData { id = "whirlwind_recall", name = "Thu Hồi Lốc Xoáy", description = "Hút quái vật về trung tâm luồng gió boomerang", cooldown = 6500f, radius = 75f }
+            },
+            ["arch_brightspear"] = new WeaponTemplate
+            {
+                id = "arch_brightspear", name = "Quang Minh Thần Thương (Brightspear)", kind = WeaponKind.SPEAR,
+                description = "Phóng ra tia thương ánh sáng gần như không có độ trễ đường đạn, bách phát bách trúng.",
+                baseDamage = 25, cooldown = 380f, range = 230f, critChance = 0.20f, piercingCount = 1, knockback = 30f,
+                activeSkill = new ActiveSkillData { id = "light_ray_barrage", name = "Tia Sáng Trùng Điệp", description = "Bắn chùm 3 tia sáng cực mạnh quét qua màn hình", cooldown = 7000f }
+            },
+            ["arch_death_scythe"] = new WeaponTemplate
+            {
+                id = "arch_death_scythe", name = "Tử Thần Chi Liềm (Death Scythe)", kind = WeaponKind.SCYTHE,
+                description = "Lưỡi hái tử thần có lực đẩy lùi cực mạnh, có tỷ lệ xử tử trực tiếp quái vật dưới 30% máu.",
+                baseDamage = 34, cooldown = 560f, range = 190f, critChance = 0.22f, piercingCount = 1, knockback = 90f,
+                activeSkill = new ActiveSkillData { id = "headhunter", name = "Trảm Sát Trực Tiếp", description = "Xoay lưỡi hái quét bán kính rộng, quái dưới 30% máu lập tức bị tiêu diệt", cooldown = 9000f, radius = 85f }
+            },
+            ["arch_stalker_staff"] = new WeaponTemplate
+            {
+                id = "arch_stalker_staff", name = "Pháp Trượng Tầm Nhiệt (Stalker Staff)", kind = WeaponKind.STAFF,
+                description = "Phóng ra các quả cầu năng lượng tự động bẻ cong quỹ đạo lao vào mục tiêu gần nhất.",
+                baseDamage = 20, cooldown = 420f, range = 220f, critChance = 0.24f, piercingCount = 1, knockback = 25f,
+                activeSkill = new ActiveSkillData { id = "orbital_orbs", name = "Cầu Năng Lượng Quanh Thân", description = "Tạo 4 quả cầu bay vòng quanh bảo vệ và tấn công kẻ áp sát", cooldown = 7500f, radius = 70f }
+            },
+            ["arch_demon_blade"] = new WeaponTemplate
+            {
+                id = "arch_demon_blade", name = "Ma Nhận Thần Vũ (Demon Blade Rain)", kind = WeaponKind.SWORD,
+                description = "Bảo kiếm đa năng: Phóng kiếm khí khi ở tầm xa và tự chuyển sang chém cận chiến uy lực khi áp sát.",
+                baseDamage = 30, cooldown = 300f, range = 130f, critChance = 0.32f, piercingCount = 2, knockback = 60f,
+                activeSkill = new ActiveSkillData { id = "demon_slash_storm", name = "Ma Nhận Bão Táp", description = "Lướt tới chém liên hoàn 5 nhát cực mạnh xung quanh", cooldown = 6500f, radius = 95f },
+                passiveSkill = new PassiveSkillData { id = "melee_range_adapt", name = "Thích Ứng Cận Tầm", description = "Chém cận chiến dưới 1.5m được tăng thêm 50% sát thương" }
+            }
         };
 
         public static WeaponItemInstance CreateWeaponItem(string templateId, Rarity rarity = Rarity.COMMON)

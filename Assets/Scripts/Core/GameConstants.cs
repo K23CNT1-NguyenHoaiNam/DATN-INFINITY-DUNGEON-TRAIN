@@ -23,6 +23,7 @@ namespace InfiniteDungeon.Core
         public const float ITEM_FLOOR_DESPAWN_TIME = 100f; // Vật phẩm trên sàn tồn tại 100 giây
         public const int MAX_PET_FOOD_STACK = 10; // Đồ ăn pet stack tối đa 10
         public const int MAX_RUNE_STACK = 10; // Rune giống nhau stack tối đa 10
+        public const int MAX_CRAFT_MATERIAL_STACK = 10; // Nguyên liệu rèn quái rơi stack tối đa 10
         public const int MAX_EQUIPPED_PETS = 3; // Tối đa 3 pet đồng thời
 
         // Weapon Durability by Rarity

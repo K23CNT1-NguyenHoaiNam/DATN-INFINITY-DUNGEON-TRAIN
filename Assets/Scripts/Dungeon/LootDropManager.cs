@@ -12,6 +12,7 @@ namespace InfiniteDungeon.Dungeon
         public GameObject pickupItemPrefab;
         public GameObject xpPickupPrefab;
         public GameObject healthPickupPrefab;
+        public GameObject goldPickupPrefab;
 
         private void Awake()
         {
@@ -19,6 +20,7 @@ namespace InfiniteDungeon.Dungeon
             if (pickupItemPrefab == null) pickupItemPrefab = Resources.Load<GameObject>("Prefabs/FloorItemPickup");
             if (xpPickupPrefab == null) xpPickupPrefab = Resources.Load<GameObject>("Prefabs/XPPickup");
             if (healthPickupPrefab == null) healthPickupPrefab = Resources.Load<GameObject>("Prefabs/HealthPickup");
+            if (goldPickupPrefab == null) goldPickupPrefab = Resources.Load<GameObject>("Prefabs/GoldPickup");
         }
 
         public void DropEnemyLoot(Vector2 position, int xpValue, bool isBoss)
@@ -45,6 +47,32 @@ namespace InfiniteDungeon.Dungeon
                 }
                 Destroy(xpObj, GameConstants.ITEM_FLOOR_DESPAWN_TIME);
                 droppedCount++;
+            }
+
+            // 1b. Tiền tệ Đồng Vàng: Quái thường rơi ~1, 2 đồng / 50% tỉ lệ ra
+            if (Random.value < 0.50f)
+            {
+                int goldAmount = Random.Range(1, 3); // 1 hoặc 2 đồng vàng
+                SpawnGold(position + new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(-0.3f, 0.3f)), goldAmount);
+            }
+
+            // 1c. Vật phẩm nguyên liệu rèn Lò rèn Người Lùn (stack max 10): 25% tỉ lệ rơi
+            if (Random.value < 0.25f)
+            {
+                Vector2 matOffset = new Vector2(Random.Range(-0.4f, 0.4f), Random.Range(-0.4f, 0.4f));
+                float rollMat = Random.value;
+                if (rollMat < 0.60f)
+                {
+                    SpawnCraftMaterial(position + matOffset, "iron_scrap", "Mảnh Sắt Rèn", "Nguyên liệu chế tạo từ quái vật, dùng để rèn trang bị tại Lò rèn Người Lùn.", Rarity.COMMON);
+                }
+                else if (rollMat < 0.88f)
+                {
+                    SpawnCraftMaterial(position + matOffset, "aether_core", "Lõi Tinh Thể Aether", "Khối tinh thể ma thuật dùng để kết hợp và nâng cấp trang bị cao cấp.", Rarity.RARE);
+                }
+                else
+                {
+                    SpawnCraftMaterial(position + matOffset, "forge_rune", "Đá Cổ Ngữ Lò Rèn", "Đá cổ ngữ huyền bí giúp cường hóa vũ khí lên bậc Sử Thi.", Rarity.EPIC);
+                }
             }
 
             // 2. Bình máu (Health Pickup) - tỷ lệ rơi từ quái thường giảm xuống còn 3.5% (trước đây 8%)
@@ -90,6 +118,13 @@ namespace InfiniteDungeon.Dungeon
         {
             var rng = new System.Random();
             int carriage = CarriageManager.Instance != null ? CarriageManager.Instance.currentCarriage : 1;
+
+            // [TIỀN TỆ ĐỒNG VÀNG BOSS] 100% rơi 50 Đồng Vàng
+            SpawnGold(position + new Vector2(0f, -0.6f), 50);
+
+            // [NGUYÊN LIỆU RÈN NGƯỜI LÙN BOSS] 100% rơi 2-3 nguyên liệu cao cấp
+            SpawnCraftMaterial(position + new Vector2(-1.2f, 0.4f), "aether_core", "Lõi Tinh Thể Aether", "Khối tinh thể ma thuật dùng để kết hợp và nâng cấp trang bị cao cấp.", Rarity.RARE);
+            SpawnCraftMaterial(position + new Vector2(1.2f, 0.4f), "forge_rune", "Đá Cổ Ngữ Lò Rèn", "Đá cổ ngữ huyền bí giúp cường hóa vũ khí lên bậc Sử Thi.", Rarity.EPIC);
 
             // [VẬT PHẨM 1] 90% RA VŨ KHÍ HOẶC TRANG BỊ VÀNG, 10% RA ĐỒ CẤP KHÁC (TÍM / LAM)
             Vector2 primaryOffset = new Vector2(0f, 0.6f);
@@ -175,6 +210,47 @@ namespace InfiniteDungeon.Dungeon
                 }
                 Destroy(obj, GameConstants.ITEM_FLOOR_DESPAWN_TIME);
             }
+        }
+
+        public void SpawnGold(Vector2 position, int amount)
+        {
+            if (amount <= 0) return;
+            GameObject goldObj;
+            if (goldPickupPrefab != null)
+            {
+                goldObj = Instantiate(goldPickupPrefab, position, Quaternion.identity);
+            }
+            else
+            {
+                goldObj = new GameObject("GoldPickup", typeof(CircleCollider2D), typeof(SpriteRenderer), typeof(GoldPickup2D));
+                goldObj.transform.position = position;
+                var col = goldObj.GetComponent<CircleCollider2D>();
+                if (col != null)
+                {
+                    col.isTrigger = true;
+                    col.radius = 0.4f;
+                }
+            }
+
+            var gp = goldObj.GetComponent<GoldPickup2D>();
+            if (gp != null)
+            {
+                gp.goldAmount = amount;
+            }
+            Destroy(goldObj, GameConstants.ITEM_FLOOR_DESPAWN_TIME);
+        }
+
+        public void SpawnCraftMaterial(Vector2 position, string id, string name, string desc, Rarity rarity)
+        {
+            var mat = new CraftMaterialItemInstance
+            {
+                id = id,
+                materialName = name,
+                description = desc,
+                count = 1,
+                rarity = rarity
+            };
+            SpawnFloorItem(position, InventoryItemInstance.CreateCraftMaterial(mat));
         }
     }
 }

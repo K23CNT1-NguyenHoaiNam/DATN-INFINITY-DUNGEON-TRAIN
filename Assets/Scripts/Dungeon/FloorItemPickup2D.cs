@@ -102,6 +102,9 @@ namespace InfiniteDungeon.Dungeon
                 case ItemKind.BAG:
                     itemSprite = Resources.Load<Sprite>("Sprites/chest_closed");
                     break;
+                case ItemKind.CRAFT_MATERIAL:
+                    itemSprite = Resources.Load<Sprite>("Sprites/pickup_xp") ?? Resources.Load<Sprite>("Sprites/pickup_item");
+                    break;
                 default:
                     itemSprite = Resources.Load<Sprite>("Sprites/pickup_item");
                     break;

@@ -242,6 +242,7 @@ namespace InfiniteDungeon.Systems
                     playerStats.lifeSteal += stacks * def.Value.bonusLifeSteal;
                     playerStats.projectileCount += stacks * def.Value.bonusProjectiles;
                     playerStats.piercingCount += stacks * def.Value.bonusPiercing;
+                    playerStats.armor += stacks * def.Value.bonusArmor;
                 }
             }
 
@@ -395,6 +396,25 @@ namespace InfiniteDungeon.Systems
             }
         }
 
+        public void AddGold(int amount)
+        {
+            if (amount <= 0) return;
+            gold += amount;
+            OnStatsChanged?.Invoke();
+        }
+
+        public bool SpendGold(int amount)
+        {
+            if (amount <= 0) return true;
+            if (gold >= amount)
+            {
+                gold -= amount;
+                OnStatsChanged?.Invoke();
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Thêm vật phẩm vào túi đồ:
         /// - Tự động cộng dồn tối đa 10 đối với Rune giống nhau.
@@ -471,6 +491,41 @@ namespace InfiniteDungeon.Systems
                     var newRune = item.rune.Clone();
                     newRune.count = add;
                     inventory[emptyIdx] = InventoryItemInstance.CreateRune(newRune);
+                    remaining -= add;
+                }
+                return true;
+            }
+
+            // Xử lý cộng dồn Nguyên liệu rèn (Craft Material) tối đa 10
+            if (item.kind == ItemKind.CRAFT_MATERIAL && item.craftMaterial != null)
+            {
+                int remaining = item.craftMaterial.count;
+                for (int i = 0; i < inventory.Count; i++)
+                {
+                    var slot = inventory[i];
+                    if (slot != null && slot.kind == ItemKind.CRAFT_MATERIAL && slot.craftMaterial != null && slot.craftMaterial.id == item.craftMaterial.id)
+                    {
+                        int space = GameConstants.MAX_CRAFT_MATERIAL_STACK - slot.craftMaterial.count;
+                        if (space > 0)
+                        {
+                            int add = Math.Min(space, remaining);
+                            slot.craftMaterial.count += add;
+                            remaining -= add;
+                            if (remaining <= 0) return true;
+                        }
+                    }
+                }
+
+                while (remaining > 0)
+                {
+                    int emptyIdx = inventory.FindIndex(s => s == null);
+                    if (emptyIdx == -1) return false;
+
+                    int add = Math.Min(GameConstants.MAX_CRAFT_MATERIAL_STACK, remaining);
+                    if (add <= 0) break;
+                    var newMat = item.craftMaterial.Clone();
+                    newMat.count = add;
+                    inventory[emptyIdx] = InventoryItemInstance.CreateCraftMaterial(newMat);
                     remaining -= add;
                 }
                 return true;

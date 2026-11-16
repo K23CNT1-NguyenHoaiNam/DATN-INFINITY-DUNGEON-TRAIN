@@ -14,6 +14,7 @@ namespace InfiniteDungeon.Data.Instances
         public RuneItemInstance rune;
         public PetItemInstance pet;
         public PetFoodItemInstance petFood;
+        public CraftMaterialItemInstance craftMaterial;
 
         private static readonly Regex RarityTagRegex = new Regex(@"\s*\[(Common|Uncommon|Rare|Epic|Legendary|Trắng|Xanh lá|Xanh lam|Tím|Vàng)\]", RegexOptions.IgnoreCase);
 
@@ -37,6 +38,7 @@ namespace InfiniteDungeon.Data.Instances
         public static InventoryItemInstance CreateRune(RuneItemInstance r) => new InventoryItemInstance { kind = ItemKind.RUNE, rune = r };
         public static InventoryItemInstance CreatePet(PetItemInstance p) => new InventoryItemInstance { kind = ItemKind.PET, pet = p };
         public static InventoryItemInstance CreatePetFood(PetFoodItemInstance f) => new InventoryItemInstance { kind = ItemKind.PET_FOOD, petFood = f };
+        public static InventoryItemInstance CreateCraftMaterial(CraftMaterialItemInstance m) => new InventoryItemInstance { kind = ItemKind.CRAFT_MATERIAL, craftMaterial = m };
 
         public string GetName()
         {
@@ -48,6 +50,7 @@ namespace InfiniteDungeon.Data.Instances
                 case ItemKind.RUNE: return StripRarityTags(rune?.runeName) ?? "Rune";
                 case ItemKind.PET: return StripRarityTags(pet?.petName) ?? "Pet";
                 case ItemKind.PET_FOOD: return StripRarityTags(petFood?.foodName) ?? "Pet Food";
+                case ItemKind.CRAFT_MATERIAL: return StripRarityTags(craftMaterial?.materialName) ?? "Nguyên Liệu Rèn";
                 default: return "Item";
             }
         }
@@ -61,6 +64,7 @@ namespace InfiniteDungeon.Data.Instances
                 case ItemKind.BAG: return bag?.rarity ?? Rarity.COMMON;
                 case ItemKind.RUNE: return rune?.rarity ?? Rarity.COMMON;
                 case ItemKind.PET: return pet?.rarity ?? Rarity.COMMON;
+                case ItemKind.CRAFT_MATERIAL: return craftMaterial?.rarity ?? Rarity.COMMON;
                 default: return Rarity.COMMON;
             }
         }
@@ -69,6 +73,7 @@ namespace InfiniteDungeon.Data.Instances
         {
             if (kind == ItemKind.RUNE && rune != null) return rune.count;
             if (kind == ItemKind.PET_FOOD && petFood != null) return petFood.count;
+            if (kind == ItemKind.CRAFT_MATERIAL && craftMaterial != null) return craftMaterial.count;
             return 1;
         }
     }
