@@ -9,6 +9,12 @@ namespace InfiniteDungeon.Core
     {
         public int maxHp = 100;
         public float currentHp = 100f;
+        public int maxArmor = 100;                 // 100 giáp khởi đầu
+        public float currentArmor = 100f;          // Bắt đầu đầy 100 giáp
+        public float armorRegenInterval = 5.0f;    // Mỗi 5s hồi giáp
+        public int armorRegenAmount = 2;           // Hồi 2 giáp mỗi lần
+        public float armorRegenReduction = 0f;     // Giảm thời gian hồi giáp từ buff
+        public int armor = 100;                    // Đồng bộ với currentArmor để tương thích
         public float damage = 1.0f;           // Damage multiplier
         public float attackSpeed = 1.0f;      // Attack speed multiplier
         public float speed = 140f;            // Movement speed
@@ -17,7 +23,6 @@ namespace InfiniteDungeon.Core
         public float lifeSteal = 0f;          // 0%
         public int projectileCount = 1;
         public int piercingCount = 0;
-        public int armor = 0;
 
         public PlayerStats Clone()
         {
@@ -51,6 +56,8 @@ namespace InfiniteDungeon.Core
         public float modCritChance = 0f;
         public float modLifeSteal = 0f;
         public int modArmor = 0;
+        public float modArmorRegenReduction = 0f; // Buff giảm thời gian hồi giáp
+        public int modArmorRegenAmount = 0;       // Buff tăng lượng giáp hồi
 
         public EquipmentModifier Clone()
         {

@@ -268,6 +268,7 @@ namespace InfiniteDungeon.UI
                 {
                     gridHeader.fontSize = UIFontConfig.INV_HEADER_FONT_SIZE;
                     if (GameFontManager.VietnameseFont != null) gridHeader.font = GameFontManager.VietnameseFont;
+                    gridHeader.text = $"KHO ĐỒ BA LÔ   <color=#FCD34D><b>🪙 {run.gold} VÀNG</b></color>";
                 }
             }
 
@@ -283,10 +284,14 @@ namespace InfiniteDungeon.UI
                 statsText.lineSpacing = 3f;
                 if (GameFontManager.VietnameseFont != null) statsText.font = GameFontManager.VietnameseFont;
                 string durStr = run.equippedWeapon != null ? $"{run.equippedWeapon.durability}/{run.equippedWeapon.maxDurability}" : "Không";
+                float effectiveArmorRegenInterval = Mathf.Max(1.0f, s.armorRegenInterval - s.armorRegenReduction);
                 statsText.text =
                     $"<color=#55DDFF><b>THÔNG SỐ NHÂN VẬT</b></color>\n\n" +
                     $"<color=#BBBBBB>Cấp độ:</color> <color=#FFDD55><b>{run.level}</b></color> <color=#888888>(Toa {run.currentCarriage})</color>\n" +
                     $"<color=#BBBBBB>Máu (HP):</color> <color=#FF5566><b>{Mathf.CeilToInt(s.currentHp)}</b></color> / <color=#DDDDDD>{s.maxHp}</color>\n" +
+                    $"<color=#BBBBBB>Giáp:</color> <color=#38BDF8><b>{Mathf.CeilToInt(s.currentArmor)}</b></color> / <color=#BAE6FD>{s.maxArmor}</color>\n" +
+                    $"<color=#BBBBBB>Hồi giáp:</color> <color=#7DD3FC><b>+{s.armorRegenAmount}</b>/{effectiveArmorRegenInterval:0.#}s</color>\n" +
+                    $"<color=#BBBBBB>Tiền vàng:</color> <color=#FCD34D><b>{run.gold}</b></color> <color=#FDE68A>Vàng</color>\n" +
                     $"<color=#BBBBBB>Sát thương:</color> <color=#FFAA33><b>x{s.damage:F2}</b> ({hitDmg} dmg)</color>\n" +
                     $"<color=#BBBBBB>Tốc độ đánh:</color> <color=#66FFBB><b>{atksSec:F2}/s</b></color>\n" +
                     $"<color=#BBBBBB>Tốc di chuyển:</color> <color=#66DDFF><b>{Mathf.RoundToInt(s.speed)}</b></color>\n" +

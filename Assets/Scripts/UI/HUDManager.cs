@@ -25,6 +25,7 @@ namespace InfiniteDungeon.UI
         [Header("Player HP & Armor")]
         public Slider hpSlider;
         public TextMeshProUGUI hpText;
+        public Slider armorSlider;
         public TextMeshProUGUI armorText;
 
         [Header("Level & XP")]
@@ -84,6 +85,16 @@ namespace InfiniteDungeon.UI
             // 4. Thanh Máu HP Bar có Icon Trái Tim và viền nền tối
             if (hpSlider != null)
             {
+                var hprt = hpSlider.GetComponent<RectTransform>();
+                if (hprt != null)
+                {
+                    hprt.anchorMin = new Vector2(0f, 1f);
+                    hprt.anchorMax = new Vector2(0f, 1f);
+                    hprt.pivot = new Vector2(0f, 1f);
+                    hprt.anchoredPosition = new Vector2(30f, -22f);
+                    hprt.sizeDelta = new Vector2(320f, 26f);
+                }
+
                 var hpBg = hpSlider.GetComponent<Image>();
                 if (hpBg != null) hpBg.color = new Color(0.06f, 0.08f, 0.13f, 0.95f);
 
@@ -105,29 +116,6 @@ namespace InfiniteDungeon.UI
                     img.raycastTarget = false;
                 }
 
-                // 4b. Huy hiệu Giáp (Armor Badge) bên dưới thanh máu
-                var armorTr = hpSlider.transform.Find("HUD_ArmorBadgeText");
-                if (armorTr == null)
-                {
-                    var armorGo = new GameObject("HUD_ArmorBadgeText", typeof(RectTransform), typeof(TextMeshProUGUI));
-                    armorGo.transform.SetParent(hpSlider.transform, false);
-                    var art = armorGo.GetComponent<RectTransform>();
-                    art.anchorMin = new Vector2(0f, 0f);
-                    art.anchorMax = new Vector2(1f, 0f);
-                    art.pivot = new Vector2(0f, 1f);
-                    art.anchoredPosition = new Vector2(0f, -6f);
-                    art.sizeDelta = new Vector2(0f, 20f);
-                    armorText = armorGo.GetComponent<TextMeshProUGUI>();
-                    if (GameFontManager.VietnameseFont != null) armorText.font = GameFontManager.VietnameseFont;
-                    armorText.fontSize = 13f;
-                    armorText.alignment = TextAlignmentOptions.Left;
-                    armorText.raycastTarget = false;
-                }
-                else
-                {
-                    armorText = armorTr.GetComponent<TextMeshProUGUI>();
-                }
-
                 // Ensure HP fill is bright ruby crimson
                 if (hpSlider.fillRect != null)
                 {
@@ -136,9 +124,22 @@ namespace InfiniteDungeon.UI
                 }
             }
 
-            // 5. Thanh XP Bar có Icon Tinh thể Ngọc Lục Bảo
+            // 5. Thanh Giáp (Armor Bar) bên dưới thanh máu
+            EnsureArmorBar(hudCanvasTr);
+
+            // 6. Thanh XP Bar có Icon Tinh thể Ngọc Lục Bảo
             if (xpSlider != null)
             {
+                var xprt = xpSlider.GetComponent<RectTransform>();
+                if (xprt != null)
+                {
+                    xprt.anchorMin = new Vector2(0f, 1f);
+                    xprt.anchorMax = new Vector2(0f, 1f);
+                    xprt.pivot = new Vector2(0f, 1f);
+                    xprt.anchoredPosition = new Vector2(30f, -80f);
+                    xprt.sizeDelta = new Vector2(320f, 14f);
+                }
+
                 var xpBg = xpSlider.GetComponent<Image>();
                 if (xpBg != null) xpBg.color = new Color(0.06f, 0.08f, 0.13f, 0.95f);
 
@@ -239,6 +240,124 @@ namespace InfiniteDungeon.UI
             }
         }
 
+        private void EnsureArmorBar(Transform hudCanvasTr)
+        {
+            Transform armorBarTr = hudCanvasTr.Find("HUD_Armor_Bar");
+            GameObject armorBarGo;
+            if (armorBarTr == null)
+            {
+                armorBarGo = new GameObject("HUD_Armor_Bar", typeof(RectTransform), typeof(Image));
+                armorBarGo.transform.SetParent(hudCanvasTr, false);
+            }
+            else
+            {
+                armorBarGo = armorBarTr.gameObject;
+            }
+
+            var art = armorBarGo.GetComponent<RectTransform>();
+            art.anchorMin = new Vector2(0f, 1f);
+            art.anchorMax = new Vector2(0f, 1f);
+            art.pivot = new Vector2(0f, 1f);
+            art.anchoredPosition = new Vector2(30f, -52f);
+            art.sizeDelta = new Vector2(320f, 22f);
+
+            var bgImg = armorBarGo.GetComponent<Image>();
+            bgImg.color = new Color(0.06f, 0.08f, 0.14f, 0.95f);
+            bgImg.raycastTarget = false;
+
+            // Fill Area
+            Transform fillAreaTr = armorBarGo.transform.Find("Fill Area");
+            GameObject fillAreaGo;
+            if (fillAreaTr == null)
+            {
+                fillAreaGo = new GameObject("Fill Area", typeof(RectTransform));
+                fillAreaGo.transform.SetParent(armorBarGo.transform, false);
+            }
+            else
+            {
+                fillAreaGo = fillAreaTr.gameObject;
+            }
+            var faRt = fillAreaGo.GetComponent<RectTransform>();
+            faRt.anchorMin = Vector2.zero;
+            faRt.anchorMax = Vector2.one;
+            faRt.offsetMin = Vector2.zero;
+            faRt.offsetMax = Vector2.zero;
+
+            // Fill
+            Transform fillTr = fillAreaGo.transform.Find("Fill");
+            GameObject fillGo;
+            if (fillTr == null)
+            {
+                fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+                fillGo.transform.SetParent(fillAreaGo.transform, false);
+            }
+            else
+            {
+                fillGo = fillTr.gameObject;
+            }
+            var fillRt = fillGo.GetComponent<RectTransform>();
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = Vector2.one;
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+
+            var fillImg = fillGo.GetComponent<Image>();
+            fillImg.color = new Color(0.22f, 0.74f, 0.98f, 1f); // Radiant shield cyan
+            fillImg.raycastTarget = false;
+
+            // Slider
+            var slider = armorBarGo.GetComponent<Slider>();
+            if (slider == null) slider = armorBarGo.AddComponent<Slider>();
+            slider.fillRect = fillRt;
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.interactable = false;
+            slider.transition = Selectable.Transition.None;
+            armorSlider = slider;
+
+            // Shield Icon on left
+            Transform shieldTr = armorBarGo.transform.Find("ArmorIconShield");
+            if (shieldTr == null)
+            {
+                var shieldGo = new GameObject("ArmorIconShield", typeof(RectTransform), typeof(Image));
+                shieldGo.transform.SetParent(armorBarGo.transform, false);
+                var srt = shieldGo.GetComponent<RectTransform>();
+                srt.anchorMin = new Vector2(0f, 0.5f);
+                srt.anchorMax = new Vector2(0f, 0.5f);
+                srt.pivot = new Vector2(1f, 0.5f);
+                srt.anchoredPosition = new Vector2(-6f, 0f);
+                srt.sizeDelta = new Vector2(22f, 22f);
+                var sImg = shieldGo.GetComponent<Image>();
+                sImg.sprite = Resources.Load<Sprite>("Sprites/gear_chest") ?? Resources.Load<Sprite>("Sprites/pickup_item");
+                sImg.color = new Color(0.38f, 0.82f, 1f);
+                sImg.preserveAspect = true;
+                sImg.raycastTarget = false;
+            }
+
+            // Armor Text
+            Transform textTr = armorBarGo.transform.Find("ArmorText");
+            GameObject textGo;
+            if (textTr == null)
+            {
+                textGo = new GameObject("ArmorText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                textGo.transform.SetParent(armorBarGo.transform, false);
+            }
+            else
+            {
+                textGo = textTr.gameObject;
+            }
+            var trt = textGo.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = Vector2.zero;
+            trt.offsetMax = Vector2.zero;
+            armorText = textGo.GetComponent<TextMeshProUGUI>();
+            if (GameFontManager.VietnameseFont != null) armorText.font = GameFontManager.VietnameseFont;
+            armorText.fontSize = UIFontConfig.HUD_HP_FONT_SIZE - 2f;
+            armorText.alignment = TextAlignmentOptions.Center;
+            armorText.raycastTarget = false;
+        }
+
         private void EnsureLevelBadge(Transform hudCanvasTr)
         {
             if (levelText == null) return;
@@ -259,8 +378,8 @@ namespace InfiniteDungeon.UI
             brt.anchorMin = new Vector2(0f, 1f);
             brt.anchorMax = new Vector2(0f, 1f);
             brt.pivot = new Vector2(0f, 1f);
-            brt.anchoredPosition = new Vector2(360f, -25f);
-            brt.sizeDelta = new Vector2(130f, 32f);
+            brt.anchoredPosition = new Vector2(360f, -22f);
+            brt.sizeDelta = new Vector2(140f, 32f);
 
             var bImg = badgeGo.GetComponent<Image>();
             bImg.color = new Color(0.06f, 0.08f, 0.16f, 0.92f);
@@ -282,8 +401,6 @@ namespace InfiniteDungeon.UI
 
         private void EnsureGoldBadge(Transform hudCanvasTr)
         {
-            if (goldText == null) return;
-
             Transform badgeTr = hudCanvasTr.Find("HUD_GoldBadgeFrame");
             GameObject badgeGo;
             if (badgeTr == null)
@@ -300,25 +417,80 @@ namespace InfiniteDungeon.UI
             brt.anchorMin = new Vector2(0f, 1f);
             brt.anchorMax = new Vector2(0f, 1f);
             brt.pivot = new Vector2(0f, 1f);
-            brt.anchoredPosition = new Vector2(360f, -62f);
-            brt.sizeDelta = new Vector2(130f, 30f);
+            brt.anchoredPosition = new Vector2(360f, -56f);
+            brt.sizeDelta = new Vector2(140f, 32f);
 
             var bImg = badgeGo.GetComponent<Image>();
             bImg.color = new Color(0.06f, 0.08f, 0.16f, 0.92f);
             bImg.raycastTarget = false;
 
-            if (goldText.transform.parent != badgeGo.transform)
+            // Gold Coin Icon on left
+            Transform coinTr = badgeGo.transform.Find("GoldIconCoin");
+            if (coinTr == null)
             {
-                goldText.transform.SetParent(badgeGo.transform, false);
+                var coinGo = new GameObject("GoldIconCoin", typeof(RectTransform), typeof(Image));
+                coinGo.transform.SetParent(badgeGo.transform, false);
+                var crt = coinGo.GetComponent<RectTransform>();
+                crt.anchorMin = new Vector2(0f, 0.5f);
+                crt.anchorMax = new Vector2(0f, 0.5f);
+                crt.pivot = new Vector2(0f, 0.5f);
+                crt.anchoredPosition = new Vector2(8f, 0f);
+                crt.sizeDelta = new Vector2(22f, 22f);
+                var cImg = coinGo.GetComponent<Image>();
+                cImg.sprite = Resources.Load<Sprite>("Sprites/pickup_gold") ?? Resources.Load<Sprite>("Sprites/pickup_coin");
+                if (cImg.sprite == null)
+                {
+                    Texture2D tex = new Texture2D(16, 16);
+                    for (int y = 0; y < 16; y++)
+                    {
+                        for (int x = 0; x < 16; x++)
+                        {
+                            float d = Vector2.Distance(new Vector2(x, y), new Vector2(7.5f, 7.5f));
+                            tex.SetPixel(x, y, d <= 7f ? new Color(1f, 0.85f, 0.1f) : Color.clear);
+                        }
+                    }
+                    tex.Apply();
+                    cImg.sprite = Sprite.Create(tex, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0.5f), 16f);
+                }
+                cImg.color = Color.white;
+                cImg.preserveAspect = true;
+                cImg.raycastTarget = false;
             }
-            var grt = goldText.GetComponent<RectTransform>();
-            grt.anchorMin = Vector2.zero;
-            grt.anchorMax = Vector2.one;
-            grt.pivot = new Vector2(0.5f, 0.5f);
-            grt.offsetMin = Vector2.zero;
-            grt.offsetMax = Vector2.zero;
-            goldText.alignment = TextAlignmentOptions.Center;
-            goldText.fontSize = UIFontConfig.HUD_GOLD_FONT_SIZE;
+
+            // Gold Text
+            if (goldText == null)
+            {
+                Transform textTr = badgeGo.transform.Find("HUD_GoldText");
+                GameObject textGo;
+                if (textTr == null)
+                {
+                    textGo = new GameObject("HUD_GoldText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    textGo.transform.SetParent(badgeGo.transform, false);
+                }
+                else
+                {
+                    textGo = textTr.gameObject;
+                }
+                goldText = textGo.GetComponent<TextMeshProUGUI>();
+            }
+
+            if (goldText != null)
+            {
+                if (goldText.transform.parent != badgeGo.transform)
+                {
+                    goldText.transform.SetParent(badgeGo.transform, false);
+                }
+                var grt = goldText.GetComponent<RectTransform>();
+                grt.anchorMin = Vector2.zero;
+                grt.anchorMax = Vector2.one;
+                grt.pivot = new Vector2(0.5f, 0.5f);
+                grt.offsetMin = new Vector2(34f, 0f);
+                grt.offsetMax = Vector2.zero;
+                if (GameFontManager.VietnameseFont != null) goldText.font = GameFontManager.VietnameseFont;
+                goldText.alignment = TextAlignmentOptions.Left;
+                goldText.fontSize = UIFontConfig.HUD_GOLD_FONT_SIZE;
+                goldText.raycastTarget = false;
+            }
         }
 
         private void EnsureBannerFrame()
@@ -424,11 +596,18 @@ namespace InfiniteDungeon.UI
             if (hpText != null)
             {
                 hpText.fontSize = UIFontConfig.HUD_HP_FONT_SIZE;
-                hpText.text = $"<color=#FF4466><b>{Mathf.CeilToInt(stats.currentHp)}</b></color> / <color=#FFFFFF>{stats.maxHp}</color> <size=14><color=#FFAAAA>HP</color></size>";
+                hpText.text = $"<color=#FF4466><b>{Mathf.CeilToInt(stats.currentHp)}</b></color> / <color=#FFFFFF>{stats.maxHp}</color> <size=13><color=#FFAAAA>HP</color></size>";
+            }
+
+            // Armor Bar with smooth interpolation
+            float targetArmorRatio = (stats.maxArmor > 0) ? Mathf.Clamp01(stats.currentArmor / (float)stats.maxArmor) : 0f;
+            if (armorSlider != null)
+            {
+                armorSlider.value = Mathf.Lerp(armorSlider.value, targetArmorRatio, Time.deltaTime * 12f);
             }
             if (armorText != null)
             {
-                armorText.text = $"<color=#60A5FA><b>🛡️ GIÁP:</b></color> <color=#93C5FD><b>{stats.armor}</b></color>";
+                armorText.text = $"<color=#E0F2FE><b>{Mathf.CeilToInt(stats.currentArmor)}</b></color> / <color=#BAE6FD>{stats.maxArmor}</color> <size=11><color=#7DD3FC>GIÁP</color></size>";
             }
 
             // Level & XP Bar with smooth interpolation
@@ -445,7 +624,7 @@ namespace InfiniteDungeon.UI
             if (goldText != null)
             {
                 goldText.fontSize = UIFontConfig.HUD_GOLD_FONT_SIZE;
-                goldText.text = $"<color=#FCD34D><b>{run.gold}</b></color> <size=13><color=#FDE68A>VÀNG</color></size>";
+                goldText.text = $"<color=#FCD34D><b>{run.gold}</b></color> <size=12><color=#FDE68A>VÀNG</color></size>";
             }
 
             // Carriage & Wave

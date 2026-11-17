@@ -120,8 +120,8 @@ namespace InfiniteDungeon.Data.Database
             ["paladin_mantle"] = new EquipmentTemplate
             {
                 id = "paladin_mantle", name = "Áo Choàng Thánh Hiệp Sĩ", slot = EquipmentSlot.CHEST, rarity = Rarity.LEGENDARY,
-                description = "+120 Max HP, +3 Giáp. [BỊ ĐỘNG]: Hào Quang Thánh Giáp. [ACTIVE 2]: Khiên Thánh Vực Thẳm",
-                modifiers = new EquipmentModifier { modMaxHp = 120, modArmor = 3 },
+                description = "+120 Max HP, +40 Giáp, -1.0s Thời gian hồi giáp. [BỊ ĐỘNG]: Hào Quang Thánh Giáp. [ACTIVE 2]: Khiên Thánh Vực Thẳm",
+                modifiers = new EquipmentModifier { modMaxHp = 120, modArmor = 40, modArmorRegenReduction = 1.0f, modArmorRegenAmount = 1 },
                 activeSkill = new ActiveSkillData { id = "sacred_barrier", name = "Khiên Thánh Vực Thẳm", description = "Tạo kết giới hấp thụ 200 sát thương trong 5s", cooldown = 20000f, duration = 5000f },
                 passiveSkill = new PassiveSkillData { id = "holy_aura", name = "Hào Quang Thánh Giáp", description = "Mỗi 4 giây tự động hồi phục 4 HP và giảm 25% sát thương hiệu ứng xấu" }
             },
@@ -266,14 +266,14 @@ namespace InfiniteDungeon.Data.Database
             ["jake_shield"] = new EquipmentTemplate
             {
                 id = "jake_shield", name = "Khiên Sống Jake (Jake Living Shield)", slot = EquipmentSlot.ACCESSORY,
-                description = "+35 Max HP, +5 Giáp bảo hộ, phản hồi 20% sát thương va chạm",
-                modifiers = new EquipmentModifier { modMaxHp = 35, modArmor = 5 }
+                description = "+35 Max HP, +25 Giáp bảo hộ, -0.8s Hồi giáp",
+                modifiers = new EquipmentModifier { modMaxHp = 35, modArmor = 25, modArmorRegenReduction = 0.8f, modArmorRegenAmount = 1 }
             },
             ["ice_king_crown"] = new EquipmentTemplate
             {
                 id = "ice_king_crown", name = "Vương Miện Băng Giá Vua Băng", slot = EquipmentSlot.HEAD,
-                description = "+40 Max HP, +4 Giáp, làm chậm 30% tốc độ quái vật xung quanh",
-                modifiers = new EquipmentModifier { modMaxHp = 40, modArmor = 4, modSpeed = 5f }
+                description = "+40 Max HP, +20 Giáp, -0.5s Hồi giáp, làm chậm quái xung quanh",
+                modifiers = new EquipmentModifier { modMaxHp = 40, modArmor = 20, modSpeed = 5f, modArmorRegenReduction = 0.5f }
             },
             ["marceline_sun_hat"] = new EquipmentTemplate
             {
@@ -296,8 +296,8 @@ namespace InfiniteDungeon.Data.Database
             ["enchiridion_amulet"] = new EquipmentTemplate
             {
                 id = "enchiridion_amulet", name = "Bùa Hộ Mệnh Cổ Đại Enchiridion", slot = EquipmentSlot.ACCESSORY,
-                description = "+45 Max HP, +8% Chí mạng, +3 Giáp bảo hộ",
-                modifiers = new EquipmentModifier { modMaxHp = 45, modCritChance = 0.08f, modArmor = 3 }
+                description = "+45 Max HP, +8% Chí mạng, +15 Giáp, -0.6s Hồi giáp",
+                modifiers = new EquipmentModifier { modMaxHp = 45, modCritChance = 0.08f, modArmor = 15, modArmorRegenReduction = 0.6f }
             },
 
             // ==========================================
@@ -306,8 +306,8 @@ namespace InfiniteDungeon.Data.Database
             ["dc_rampart_shield"] = new EquipmentTemplate
             {
                 id = "dc_rampart_shield", name = "Khiên Thành Trì Rampart", slot = EquipmentSlot.ACCESSORY,
-                description = "+55 Max HP, +8 Giáp bảo hộ vững chắc",
-                modifiers = new EquipmentModifier { modMaxHp = 55, modArmor = 8 }
+                description = "+55 Max HP, +35 Giáp bảo hộ, -1.2s Hồi giáp, +2 Giáp hồi mỗi chu kỳ",
+                modifiers = new EquipmentModifier { modMaxHp = 55, modArmor = 35, modArmorRegenReduction = 1.2f, modArmorRegenAmount = 2 }
             },
             ["dc_bloodthirsty_shield"] = new EquipmentTemplate
             {
@@ -346,8 +346,8 @@ namespace InfiniteDungeon.Data.Database
             ["sk_paladin_shield"] = new EquipmentTemplate
             {
                 id = "sk_paladin_shield", name = "Thánh Khiên Hộ Quốc Paladin", slot = EquipmentSlot.ACCESSORY,
-                description = "+60 Max HP, +9 Giáp bảo hộ tối thượng",
-                modifiers = new EquipmentModifier { modMaxHp = 60, modArmor = 9 }
+                description = "+60 Max HP, +40 Giáp bảo hộ tối thượng, -1.2s Hồi giáp",
+                modifiers = new EquipmentModifier { modMaxHp = 60, modArmor = 40, modArmorRegenReduction = 1.2f, modArmorRegenAmount = 1 }
             },
             ["sk_alchemist_flask"] = new EquipmentTemplate
             {
@@ -370,8 +370,8 @@ namespace InfiniteDungeon.Data.Database
             ["sk_berserker_boots"] = new EquipmentTemplate
             {
                 id = "sk_berserker_boots", name = "Chiến Hài Cuồng Chiến Binh", slot = EquipmentSlot.BOOTS,
-                description = "+35 Max HP, +20% Tốc chạy, +3 Giáp bảo hộ",
-                modifiers = new EquipmentModifier { modMaxHp = 35, modSpeed = 22f, modArmor = 3 }
+                description = "+35 Max HP, +20% Tốc chạy, +15 Giáp bảo hộ",
+                modifiers = new EquipmentModifier { modMaxHp = 35, modSpeed = 22f, modArmor = 15 }
             },
 
             // ==========================================
@@ -380,20 +380,20 @@ namespace InfiniteDungeon.Data.Database
             ["arch_golden_chestplate"] = new EquipmentTemplate
             {
                 id = "arch_golden_chestplate", name = "Hoàng Kim Chiến Giáp (Golden Chestplate)", slot = EquipmentSlot.CHEST,
-                description = "+75 Max HP, +8 Giáp bảo hộ, giảm 15% mọi sát thương nhận vào",
-                modifiers = new EquipmentModifier { modMaxHp = 75, modArmor = 8 }
+                description = "+75 Max HP, +35 Giáp bảo hộ, -0.8s Hồi giáp",
+                modifiers = new EquipmentModifier { modMaxHp = 75, modArmor = 35, modArmorRegenReduction = 0.8f }
             },
             ["arch_vest_dexterity"] = new EquipmentTemplate
             {
                 id = "arch_vest_dexterity", name = "Áo Giáp Nhanh Nhẹn (Vest of Dexterity)", slot = EquipmentSlot.CHEST,
-                description = "+45 Max HP, +4 Giáp, +15% Tốc chạy và né tránh",
-                modifiers = new EquipmentModifier { modMaxHp = 45, modArmor = 4, modSpeed = 18f }
+                description = "+45 Max HP, +20 Giáp, -0.6s Hồi giáp, +15% Tốc chạy",
+                modifiers = new EquipmentModifier { modMaxHp = 45, modArmor = 20, modSpeed = 18f, modArmorRegenReduction = 0.6f }
             },
             ["arch_phantom_cloak"] = new EquipmentTemplate
             {
                 id = "arch_phantom_cloak", name = "Áo Choàng Huyễn Ảnh (Phantom Cloak)", slot = EquipmentSlot.CHEST,
-                description = "+50 Max HP, +5 Giáp, làm lạnh kẻ địch tấn công mình",
-                modifiers = new EquipmentModifier { modMaxHp = 50, modArmor = 5 }
+                description = "+50 Max HP, +25 Giáp, -0.8s Hồi giáp, làm lạnh kẻ địch",
+                modifiers = new EquipmentModifier { modMaxHp = 50, modArmor = 25, modArmorRegenReduction = 0.8f }
             },
             ["arch_void_robe"] = new EquipmentTemplate
             {

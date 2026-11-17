@@ -123,6 +123,7 @@ namespace InfiniteDungeon.Entities
             // Hotkeys 1-4: Gear Active Skills
             UpdateSkillCooldowns();
             UpdateThemedUpgrades();
+            UpdateArmorRegen();
             if (Input.GetKeyDown(KeyCode.Alpha1)) TriggerGearSkill(EquipmentSlot.HEAD, 1, ref _cdSkill1);
             if (Input.GetKeyDown(KeyCode.Alpha2)) TriggerGearSkill(EquipmentSlot.CHEST, 2, ref _cdSkill2);
             if (Input.GetKeyDown(KeyCode.Alpha3)) TriggerGearSkill(EquipmentSlot.BOOTS, 3, ref _cdSkill3);
@@ -774,6 +775,39 @@ namespace InfiniteDungeon.Entities
             }
         }
 
+        private float _armorRegenTimer = 0f;
+
+        private void UpdateArmorRegen()
+        {
+            if (!IsAlive || _runState == null) return;
+
+            var stats = _runState.playerStats;
+            if (stats.currentArmor >= stats.maxArmor)
+            {
+                _armorRegenTimer = 0f;
+                return;
+            }
+
+            // Mỗi 5s hồi lại 2 giáp (thời gian hồi được giảm bởi các nguồn buff từ trang bị và thẻ nâng cấp, tối thiểu 1.0s)
+            float effectiveInterval = Mathf.Max(1.0f, stats.armorRegenInterval - stats.armorRegenReduction);
+
+            _armorRegenTimer += Time.deltaTime;
+            if (_armorRegenTimer >= effectiveInterval)
+            {
+                _armorRegenTimer = 0f;
+                int regenAmount = Mathf.Max(1, stats.armorRegenAmount);
+                float oldArmor = stats.currentArmor;
+                stats.currentArmor = Mathf.Min(stats.maxArmor, stats.currentArmor + regenAmount);
+                stats.armor = Mathf.RoundToInt(stats.currentArmor);
+
+                int gained = Mathf.RoundToInt(stats.currentArmor - oldArmor);
+                if (gained > 0)
+                {
+                    FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.45f, $"+{gained} GIÁP", new Color(0.38f, 0.82f, 1f));
+                }
+            }
+        }
+
         public void TakeDamage(int amount)
         {
             if (_isInvulnerable || !IsAlive) return;
@@ -837,20 +871,27 @@ namespace InfiniteDungeon.Entities
                 }
             }
 
-            // Cơ chế Giảm trừ sát thương từ Giáp (Armor Mitigation)
-            if (_runState != null && _runState.playerStats.armor > 0)
+            _playerFlinchTimer = 0.16f;
+
+            // Sát thương từ quái gây ra trừ thẳng vào thanh giáp sau đó mới đến thanh máu
+            int damageToArmor = 0;
+            int damageToHp = 0;
+
+            if (_runState != null)
             {
-                int armorMitigation = Mathf.Min(amount - 1, _runState.playerStats.armor);
-                if (armorMitigation > 0)
-                {
-                    amount -= armorMitigation;
-                    FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.35f, $"CHẮN GIÁP (-{armorMitigation})", new Color(0.38f, 0.65f, 1f));
-                }
+                var res = _runState.TakeDamageWithArmor(amount);
+                damageToArmor = res.damageToArmor;
+                damageToHp = res.damageToHp;
             }
 
-            _playerFlinchTimer = 0.16f;
-            _runState.TakeDamage(amount);
-            FloatingTextManager2D.Instance?.SpawnDamageText(transform.position, amount, false);
+            if (damageToArmor > 0)
+            {
+                FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.45f, $"GIÁP (-{damageToArmor})", new Color(0.28f, 0.78f, 1f));
+            }
+            if (damageToHp > 0)
+            {
+                FloatingTextManager2D.Instance?.SpawnDamageText(transform.position, damageToHp, false);
+            }
 
             // [Kỹ năng Bị Động Trang Bị Huyền Thoại]: Ma Khí Cuồng Nộ (Demonic Fury) khi bị trúng đòn
             if (_runState != null && _runState.equippedGear.TryGetValue(EquipmentSlot.HEAD, out var headGear) && headGear != null)

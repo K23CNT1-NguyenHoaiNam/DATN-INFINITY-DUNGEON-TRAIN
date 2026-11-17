@@ -23,6 +23,8 @@ namespace InfiniteDungeon.Data.Database
             public int bonusProjectiles;
             public int bonusPiercing;
             public int bonusArmor;
+            public float bonusArmorRegenReduction; // Giảm thời gian hồi giáp (giây)
+            public int bonusArmorRegenAmount;       // Tăng lượng giáp hồi mỗi chu kỳ
         }
 
         // =========================================================================
@@ -47,35 +49,84 @@ namespace InfiniteDungeon.Data.Database
             {
                 id = "archero_iron_armor",
                 name = "Thiết Giáp Bảo Hộ",
-                description = "+3 Giáp bảo hộ, giảm trừ trực tiếp sát thương nhận vào",
+                description = "+15 Giáp tối đa, -0.5s Thời gian hồi giáp",
                 theme = "ARCHERO",
                 themeColor = "#22C55E",
                 iconSprite = "Sprites/gear_chest",
                 maxStacks = 4,
-                bonusArmor = 3
+                bonusArmor = 15,
+                bonusArmorRegenReduction = 0.5f
             },
             new UpgradeDefinition
             {
                 id = "sk_shield_buff",
                 name = "Thánh Khiên Hộ Thể",
-                description = "+4 Giáp bảo hộ, +15 Máu tối đa",
+                description = "+25 Giáp tối đa, +15 Máu tối đa",
                 theme = "SOUL KNIGHT",
                 themeColor = "#3B82F6",
                 iconSprite = "Sprites/gear_chest",
                 maxStacks = 3,
-                bonusArmor = 4,
+                bonusArmor = 25,
                 bonusMaxHp = 15
+            },
+            new UpgradeDefinition
+            {
+                id = "sk_fast_shield_recovery",
+                name = "Tái Tạo Giáp Cấp Tốc",
+                description = "-1.0s Thời gian hồi giáp (hồi mỗi 4s thay vì 5s), +20 Giáp tối đa",
+                theme = "SOUL KNIGHT",
+                themeColor = "#3B82F6",
+                iconSprite = "Sprites/gear_chest",
+                maxStacks = 3,
+                bonusArmor = 20,
+                bonusArmorRegenReduction = 1.0f
             },
             new UpgradeDefinition
             {
                 id = "dc_armored_skin",
                 name = "Lớp Da Bọc Thép",
-                description = "+5 Giáp bảo hộ, giảm thiểu thương vong cận chiến",
+                description = "+30 Giáp tối đa, tăng cường khả năng chống đỡ đòn đánh",
                 theme = "DEAD CELLS",
                 themeColor = "#EF4444",
                 iconSprite = "Sprites/gear_chest",
                 maxStacks = 3,
-                bonusArmor = 5
+                bonusArmor = 30
+            },
+            new UpgradeDefinition
+            {
+                id = "dc_emergency_repair",
+                name = "Tuần Hoàn Huyết Giáp",
+                description = "-0.8s Thời gian hồi giáp, +2 Giáp hồi mỗi chu kỳ",
+                theme = "DEAD CELLS",
+                themeColor = "#EF4444",
+                iconSprite = "Sprites/gear_chest",
+                maxStacks = 3,
+                bonusArmorRegenReduction = 0.8f,
+                bonusArmorRegenAmount = 2
+            },
+            new UpgradeDefinition
+            {
+                id = "at_nano_shield",
+                name = "Giáp Sinh Học Vương Quốc Ooo",
+                description = "-1.2s Thời gian hồi giáp, +25 Giáp tối đa",
+                theme = "ADVENTURE TIME",
+                themeColor = "#FBBF24",
+                iconSprite = "Sprites/gear_chest",
+                maxStacks = 2,
+                bonusArmor = 25,
+                bonusArmorRegenReduction = 1.2f
+            },
+            new UpgradeDefinition
+            {
+                id = "archero_shield_overclock",
+                name = "Quang Giáp Hộ Mệnh",
+                description = "-0.7s Thời gian hồi giáp, +25 Máu tối đa",
+                theme = "ARCHERO",
+                themeColor = "#22C55E",
+                iconSprite = "Sprites/gear_chest",
+                maxStacks = 3,
+                bonusArmorRegenReduction = 0.7f,
+                bonusMaxHp = 25
             },
             new UpgradeDefinition
             {

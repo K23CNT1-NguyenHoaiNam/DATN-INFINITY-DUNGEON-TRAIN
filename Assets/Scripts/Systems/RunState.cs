@@ -45,6 +45,9 @@ namespace InfiniteDungeon.Systems
         public RunState(int runSeed = 12345)
         {
             seed = runSeed;
+            playerStats.maxArmor = 100;
+            playerStats.currentArmor = 100f;
+            playerStats.armor = 100;
             InitializeDefaultInventory();
             RecalculateStats();
         }
@@ -175,7 +178,11 @@ namespace InfiniteDungeon.Systems
             playerStats.lifeSteal = 0f;
             playerStats.projectileCount = 1;
             playerStats.piercingCount = 0;
-            playerStats.armor = 0;
+            playerStats.maxArmor = 100; // 100 giáp khởi đầu
+            playerStats.armorRegenInterval = 5.0f; // Mỗi 5s hồi giáp
+            playerStats.armorRegenAmount = 2; // Hồi 2 giáp
+            playerStats.armorRegenReduction = 0f;
+            playerStats.armor = 100;
 
             // Apply equipped bag bonuses (Buff tăng tốc chạy giảm 50% hiệu lực)
             if (equippedBag != null)
@@ -197,7 +204,9 @@ namespace InfiniteDungeon.Systems
                 playerStats.attackSpeed += mods.modAttackSpeed;
                 playerStats.critChance += mods.modCritChance;
                 playerStats.lifeSteal += mods.modLifeSteal;
-                playerStats.armor += mods.modArmor;
+                playerStats.maxArmor += mods.modArmor;
+                playerStats.armorRegenReduction += mods.modArmorRegenReduction;
+                playerStats.armorRegenAmount += mods.modArmorRegenAmount;
 
                 // Socketed runes in gear
                 if (gear.socketedRunes != null)
@@ -242,7 +251,9 @@ namespace InfiniteDungeon.Systems
                     playerStats.lifeSteal += stacks * def.Value.bonusLifeSteal;
                     playerStats.projectileCount += stacks * def.Value.bonusProjectiles;
                     playerStats.piercingCount += stacks * def.Value.bonusPiercing;
-                    playerStats.armor += stacks * def.Value.bonusArmor;
+                    playerStats.maxArmor += stacks * def.Value.bonusArmor;
+                    playerStats.armorRegenReduction += stacks * def.Value.bonusArmorRegenReduction;
+                    playerStats.armorRegenAmount += stacks * def.Value.bonusArmorRegenAmount;
                 }
             }
 
@@ -264,11 +275,16 @@ namespace InfiniteDungeon.Systems
                 }
             }
 
-            // Clamp current HP
+            // Clamp current HP and Armor
             if (playerStats.currentHp > playerStats.maxHp)
             {
                 playerStats.currentHp = playerStats.maxHp;
             }
+            if (playerStats.currentArmor > playerStats.maxArmor)
+            {
+                playerStats.currentArmor = playerStats.maxArmor;
+            }
+            playerStats.armor = UnityEngine.Mathf.RoundToInt(playerStats.currentArmor);
 
             OnStatsChanged?.Invoke();
         }
@@ -292,10 +308,42 @@ namespace InfiniteDungeon.Systems
         /// Sát thương lên người chơi: Trừ độ bền của trang bị chính (Mũ, Giáp, Giày, Phụ kiện) mỗi hit.
         /// Khi độ bền trang bị về 0, trang bị vỡ và toàn bộ Rune được hoàn lại vào túi đồ.
         /// </summary>
-        public void TakeDamage(int rawAmount)
+        /// <summary>
+        /// Sát thương lên người chơi: Trừ thẳng vào thanh giáp sau đó mới đến thanh máu.
+        /// Giảm độ bền của trang bị chính (Mũ, Giáp, Giày, Phụ kiện) mỗi hit.
+        /// Khi độ bền trang bị về 0, trang bị vỡ và toàn bộ Rune được hoàn lại vào túi đồ.
+        /// </summary>
+        public (int damageToArmor, int damageToHp) TakeDamageWithArmor(int rawAmount)
         {
-            int effectiveDamage = Math.Max(1, rawAmount - playerStats.armor);
-            playerStats.currentHp = Math.Max(0, playerStats.currentHp - effectiveDamage);
+            int damageToArmor = 0;
+            int damageToHp = 0;
+
+            if (playerStats.currentArmor > 0)
+            {
+                if (playerStats.currentArmor >= rawAmount)
+                {
+                    damageToArmor = rawAmount;
+                    playerStats.currentArmor -= rawAmount;
+                    damageToHp = 0;
+                }
+                else
+                {
+                    damageToArmor = UnityEngine.Mathf.RoundToInt(playerStats.currentArmor);
+                    damageToHp = rawAmount - damageToArmor;
+                    playerStats.currentArmor = 0;
+                }
+            }
+            else
+            {
+                damageToHp = rawAmount;
+            }
+
+            playerStats.armor = UnityEngine.Mathf.RoundToInt(playerStats.currentArmor);
+
+            if (damageToHp > 0)
+            {
+                playerStats.currentHp = Math.Max(0, playerStats.currentHp - damageToHp);
+            }
 
             // Giảm độ bền của trang bị đang mang
             var slotsToCheck = new List<EquipmentSlot> { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.BOOTS, EquipmentSlot.ACCESSORY };
@@ -334,7 +382,15 @@ namespace InfiniteDungeon.Systems
                 RecalculateStats();
             }
 
-            OnDamageTaken?.Invoke(effectiveDamage);
+            OnStatsChanged?.Invoke();
+            OnDamageTaken?.Invoke(rawAmount);
+
+            return (damageToArmor, damageToHp);
+        }
+
+        public void TakeDamage(int rawAmount)
+        {
+            TakeDamageWithArmor(rawAmount);
         }
 
         /// <summary>
