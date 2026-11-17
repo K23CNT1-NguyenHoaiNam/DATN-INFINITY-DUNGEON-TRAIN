@@ -3,6 +3,7 @@ using InfiniteDungeon.Core;
 using InfiniteDungeon.Data.Database;
 using InfiniteDungeon.Data.Instances;
 using InfiniteDungeon.Entities;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.Dungeon
 {
@@ -116,6 +117,8 @@ namespace InfiniteDungeon.Dungeon
             if (_isOpened) return;
             _isOpened = true;
             if (_promptTmp != null) _promptTmp.gameObject.SetActive(false);
+
+            AudioManager.Instance?.PlayChestOpen();
 
             if (_sr != null)
             {

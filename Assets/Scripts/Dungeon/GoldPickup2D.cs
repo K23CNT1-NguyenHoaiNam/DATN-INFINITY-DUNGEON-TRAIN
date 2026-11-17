@@ -1,5 +1,6 @@
 using UnityEngine;
 using InfiniteDungeon.Entities;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.Dungeon
 {
@@ -116,6 +117,7 @@ namespace InfiniteDungeon.Dungeon
             {
                 player.Run.AddGold(goldAmount);
                 UI.FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, $"+{goldAmount} VÀNG", new Color(1f, 0.85f, 0.2f));
+                AudioManager.Instance?.PlayCoinPickup();
                 Destroy(gameObject);
             }
         }

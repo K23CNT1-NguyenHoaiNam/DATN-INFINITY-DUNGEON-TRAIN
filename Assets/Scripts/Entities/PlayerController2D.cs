@@ -4,6 +4,7 @@ using InfiniteDungeon.Core;
 using InfiniteDungeon.Data.Instances;
 using InfiniteDungeon.Systems;
 using InfiniteDungeon.UI;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.Entities
 {
@@ -326,6 +327,7 @@ namespace InfiniteDungeon.Entities
             Vector2 playerPos = transform.position;
 
             SpawnSlashEffect(playerPos, dir, reach);
+            AudioManager.Instance?.PlayAttackSlash();
 
             // [SOUL KNIGHT]: Kiếm Khí Phản Đạn (Phản xạ đạn của quái ngược trở lại)
             if (_runState != null && _runState.HasUpgrade("sk_reflect_melee"))
@@ -484,6 +486,8 @@ namespace InfiniteDungeon.Entities
         {
             if (projectilePrefab == null) projectilePrefab = Resources.Load<GameObject>("Prefabs/PlayerProjectile");
             if (projectilePrefab == null) return;
+
+            AudioManager.Instance?.PlayAttackRanged();
 
             var kind = _runState.equippedWeapon != null ? _runState.equippedWeapon.kind : WeaponKind.BOW;
 
@@ -892,6 +896,10 @@ namespace InfiniteDungeon.Entities
             {
                 FloatingTextManager2D.Instance?.SpawnDamageText(transform.position, damageToHp, false);
             }
+
+            // Audio & Camera Shake Feedback khi nhận sát thương
+            AudioManager.Instance?.PlayPlayerHurt(damageToArmor > 0, damageToHp > 0);
+            CameraFollow2D.Instance?.Shake(0.18f, damageToHp > 0 ? 0.35f : 0.20f);
 
             // [Kỹ năng Bị Động Trang Bị Huyền Thoại]: Ma Khí Cuồng Nộ (Demonic Fury) khi bị trúng đòn
             if (_runState != null && _runState.equippedGear.TryGetValue(EquipmentSlot.HEAD, out var headGear) && headGear != null)

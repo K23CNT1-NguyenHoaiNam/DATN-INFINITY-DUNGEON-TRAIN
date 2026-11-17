@@ -1,5 +1,6 @@
 using UnityEngine;
 using InfiniteDungeon.Entities;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.Dungeon
 {
@@ -89,6 +90,7 @@ namespace InfiniteDungeon.Dungeon
             {
                 player.Run.AddXp(xpAmount);
                 UI.FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, $"+{xpAmount} XP", new Color(0.2f, 1f, 0.45f));
+                AudioManager.Instance?.PlayXpPickup();
                 Destroy(gameObject);
             }
         }

@@ -51,6 +51,8 @@ namespace InfiniteDungeon.UI
         public Image fillSkill4;
         public Image fillWeaponSkill;
 
+        private Image _lowHpVignetteImg;
+
         private void Awake()
         {
             _instance = this;
@@ -175,8 +177,38 @@ namespace InfiniteDungeon.UI
             // 7. Khung thông báo Banner giữa màn hình
             EnsureBannerFrame();
 
+            // 8. Cảnh báo Máu Thấp (Low HP Critical Red Vignette)
+            EnsureLowHpVignette(hudCanvasTr);
+
             // Apply Vietnamese font and enlarged sizes to all HUD labels
             GameFontManager.ApplyToHierarchy(gameObject);
+        }
+
+        private void EnsureLowHpVignette(Transform hudCanvasTr)
+        {
+            Transform vigTr = hudCanvasTr.Find("HUD_LowHpVignette");
+            GameObject vigGo;
+            if (vigTr == null)
+            {
+                vigGo = new GameObject("HUD_LowHpVignette", typeof(RectTransform), typeof(Image));
+                vigGo.transform.SetParent(hudCanvasTr, false);
+                vigGo.transform.SetAsFirstSibling(); // Nằm sau cùng trong Canvas
+            }
+            else
+            {
+                vigGo = vigTr.gameObject;
+            }
+
+            var vrt = vigGo.GetComponent<RectTransform>();
+            vrt.anchorMin = Vector2.zero;
+            vrt.anchorMax = Vector2.one;
+            vrt.offsetMin = Vector2.zero;
+            vrt.offsetMax = Vector2.zero;
+
+            _lowHpVignetteImg = vigGo.GetComponent<Image>();
+            _lowHpVignetteImg.color = new Color(0.85f, 0.05f, 0.1f, 0f);
+            _lowHpVignetteImg.raycastTarget = false;
+            vigGo.SetActive(false);
         }
 
         private void EnsureTopRightPanel(Transform hudCanvasTr)
@@ -597,6 +629,21 @@ namespace InfiniteDungeon.UI
             {
                 hpText.fontSize = UIFontConfig.HUD_HP_FONT_SIZE;
                 hpText.text = $"<color=#FF4466><b>{Mathf.CeilToInt(stats.currentHp)}</b></color> / <color=#FFFFFF>{stats.maxHp}</color> <size=13><color=#FFAAAA>HP</color></size>";
+            }
+
+            // Low HP Critical Red Vignette Feedback (< 25% HP)
+            if (_lowHpVignetteImg != null)
+            {
+                if (targetHpRatio <= 0.25f && stats.currentHp > 0)
+                {
+                    float pulse = 0.16f + Mathf.PingPong(Time.unscaledTime * 2.8f, 0.20f);
+                    _lowHpVignetteImg.color = new Color(0.85f, 0.05f, 0.1f, pulse);
+                    if (!_lowHpVignetteImg.gameObject.activeSelf) _lowHpVignetteImg.gameObject.SetActive(true);
+                }
+                else
+                {
+                    if (_lowHpVignetteImg.gameObject.activeSelf) _lowHpVignetteImg.gameObject.SetActive(false);
+                }
             }
 
             // Armor Bar with smooth interpolation

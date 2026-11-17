@@ -1,5 +1,6 @@
 using UnityEngine;
 using InfiniteDungeon.Entities;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.Dungeon
 {
@@ -89,6 +90,7 @@ namespace InfiniteDungeon.Dungeon
                 // Heal through RunState which applies the 50% healing reduction
                 player.Run.Heal(healAmount);
                 UI.FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, $"+{healAmount} HP", new Color(1f, 0.35f, 0.45f));
+                AudioManager.Instance?.PlayHealthPickup();
                 Destroy(gameObject);
             }
         }

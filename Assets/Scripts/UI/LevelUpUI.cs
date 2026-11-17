@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using TMPro;
 using InfiniteDungeon.Data.Database;
 using InfiniteDungeon.Entities;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.UI
 {
@@ -128,6 +129,7 @@ namespace InfiniteDungeon.UI
 
             UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
             GameFontManager.ApplyFontToScene();
+            AudioManager.Instance?.PlayLevelUpFanfare();
 
             var player = PlayerController2D.Instance;
             var run = player != null ? player.Run : null;
@@ -574,6 +576,7 @@ namespace InfiniteDungeon.UI
         {
             if (_isChosen) return;
             _isChosen = true;
+            AudioManager.Instance?.PlayCardSelect();
 
             var player = PlayerController2D.Instance;
             if (player != null && player.Run != null)

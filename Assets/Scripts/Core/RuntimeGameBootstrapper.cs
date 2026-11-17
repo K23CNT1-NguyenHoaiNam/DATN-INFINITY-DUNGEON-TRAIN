@@ -38,6 +38,9 @@ namespace InfiniteDungeon.Core
             // 0. Vietnamese Unicode Font Setup
             GameFontManager.ApplyFontToScene();
 
+            // 0b. Audio System Bootstrapping
+            _ = InfiniteDungeon.Audio.AudioManager.Instance;
+
             // 1. Camera & Smooth Follow
             var mainCam = Camera.main;
             if (mainCam == null)

@@ -4,6 +4,7 @@ using InfiniteDungeon.Combat;
 using InfiniteDungeon.Core;
 using InfiniteDungeon.Dungeon;
 using InfiniteDungeon.UI;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.Entities
 {
@@ -241,6 +242,14 @@ namespace InfiniteDungeon.Entities
             // Show floating damage number
             FloatingTextManager2D.Instance?.SpawnDamageText(transform.position, damage, isCrit);
 
+            // Audio & Combat Feel Feedback (SFX, Screen Shake, Hit Stop)
+            AudioManager.Instance?.PlayHitEnemy(isCrit);
+            if (isCrit)
+            {
+                CameraFollow2D.Instance?.Shake(0.14f, 0.22f);
+                CameraFollow2D.Instance?.HitStop(0.04f);
+            }
+
             if (currentHp <= 0)
             {
                 Die();
@@ -259,6 +268,12 @@ namespace InfiniteDungeon.Entities
         {
             if (_isDead) return;
             _isDead = true;
+
+            // Screen shake when boss dies
+            if (isBoss)
+            {
+                CameraFollow2D.Instance?.Shake(0.35f, 0.45f);
+            }
 
             // Notify Dungeon / Room Manager
             OnDeath?.Invoke(this);

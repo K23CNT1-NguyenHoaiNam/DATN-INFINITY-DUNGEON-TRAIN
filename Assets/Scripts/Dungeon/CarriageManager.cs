@@ -5,6 +5,7 @@ using InfiniteDungeon.Core;
 using InfiniteDungeon.Data.Database;
 using InfiniteDungeon.Entities;
 using InfiniteDungeon.UI;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.Dungeon
 {
@@ -113,6 +114,16 @@ namespace InfiniteDungeon.Dungeon
             }
 
             OnCarriageStarted?.Invoke(currentCarriage);
+
+            // BGM Feedback: Chuyển đổi nhạc nền Dungeon hoặc Boss
+            if (isBossCarriage)
+            {
+                AudioManager.Instance?.PlayBossMusic();
+            }
+            else
+            {
+                AudioManager.Instance?.PlayDungeonMusic();
+            }
 
             // 4. Spawn first wave
             SpawnWave(currentWave);
@@ -254,6 +265,13 @@ namespace InfiniteDungeon.Dungeon
             if (_isCarriageCleared) return;
             _isCarriageCleared = true;
             _isWaveTransitioning = false;
+
+            // Audio Fanfare khi dọn sạch toa tàu
+            AudioManager.Instance?.PlayCarriageCleared();
+            if (isBossCarriage)
+            {
+                AudioManager.Instance?.PlayDungeonMusic();
+            }
 
             // 1. Unlock Exit Door
             if (generator != null && generator.ExitDoorTrigger != null)
