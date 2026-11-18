@@ -60,6 +60,11 @@ namespace InfiniteDungeon.Core
                 camFollow = mainCam.gameObject.AddComponent<CameraFollow2D>();
             }
 
+            if (mainCam.GetComponent<AudioListener>() == null)
+            {
+                mainCam.gameObject.AddComponent<AudioListener>();
+            }
+
             // 2. Player
             var player = PlayerController2D.Instance;
             if (player == null)
