@@ -680,12 +680,26 @@ namespace InfiniteDungeon.UI
                 if (carriageText != null)
                 {
                     carriageText.fontSize = UIFontConfig.HUD_CARRIAGE_FONT_SIZE;
-                    carriageText.text = $"<color=#38BDF8><b>TOA {CarriageManager.Instance.currentCarriage}</b></color>";
+                    if (CarriageManager.Instance.isRestCarriage)
+                    {
+                        carriageText.text = $"<color=#FCD34D><b>TOA NGHỈ ({CarriageManager.Instance.currentCarriage}.5)</b></color>";
+                    }
+                    else
+                    {
+                        carriageText.text = $"<color=#38BDF8><b>TOA {CarriageManager.Instance.currentCarriage}</b></color>";
+                    }
                 }
                 if (waveText != null)
                 {
                     waveText.fontSize = UIFontConfig.HUD_WAVE_FONT_SIZE;
-                    waveText.text = $"<color=#FB923C><b>ĐỢT {CarriageManager.Instance.currentWave}/{CarriageManager.Instance.totalWaves}</b></color>";
+                    if (CarriageManager.Instance.isRestCarriage)
+                    {
+                        waveText.text = "<color=#34D399><b>KHU AN TOÀN</b></color>";
+                    }
+                    else
+                    {
+                        waveText.text = $"<color=#FB923C><b>ĐỢT {CarriageManager.Instance.currentWave}/{CarriageManager.Instance.totalWaves}</b></color>";
+                    }
                 }
             }
         }

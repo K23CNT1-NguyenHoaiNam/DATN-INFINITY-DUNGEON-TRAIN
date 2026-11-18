@@ -24,7 +24,8 @@ namespace InfiniteDungeon.Dungeon
         public int totalWaves = 3;
         public bool isBossCarriage = false;
         public bool isRestCarriage = false;
-        private bool _hasVisitedRestCarriage = false;
+        private int _lastRestCarriageCleared = 0;
+        private List<GameObject> _restStationObjects = new List<GameObject>();
 
         public GameObject enemyPrefab;
         public GameObject chestPrefab;
@@ -67,8 +68,10 @@ namespace InfiniteDungeon.Dungeon
             _isCarriageCleared = false;
             _isWaveTransitioning = false;
             _isSpawningWave = false;
+            isRestCarriage = false;
 
-            // 0. Dọn dẹp sạch sẽ toàn bộ vật phẩm sàn, rương và đạn thừa từ toa trước
+            // 0. Dọn dẹp sạch sẽ toàn bộ vật phẩm sàn, rương, đạn thừa VÀ các trạm Toa Nghỉ (nếu có)
+            CleanupRestStations();
             CleanupCarriageDrops();
 
             currentCarriage = carriage;
@@ -317,22 +320,25 @@ namespace InfiniteDungeon.Dungeon
                 player.Run.carriagesCleared++;
             }
 
-            // Kích hoạt TOA NGHỈ DƯỠNG ĐẶC BIỆT giữa Toa 5 và Toa 6
-            if (currentCarriage == 5 && !_hasVisitedRestCarriage)
+            // 1. Nếu đang ở trong Toa Nghỉ và bước vào Cổng Cổ Đại: Dọn dẹp sạch sẽ và chuyển sang toa chiến đấu tiếp theo (6, 16, 26, 36...)
+            if (isRestCarriage)
             {
-                _hasVisitedRestCarriage = true;
+                isRestCarriage = false;
+                CleanupRestStations();
+                StartCarriage(currentCarriage + 1);
+                return;
+            }
+
+            // 2. Kích hoạt TOA NGHỈ DƯỠNG ĐẶC BIỆT giữa các toa thứ 5 và 6 (5 và 6, 15 và 16, 25 và 26, 35 và 36...)
+            // Cụ thể: Vừa dọn sạch toa có số thứ tự tận cùng là 5 (currentCarriage % 10 == 5)
+            if (!isRestCarriage && (currentCarriage % 10 == 5) && _lastRestCarriageCleared != currentCarriage)
+            {
+                _lastRestCarriageCleared = currentCarriage;
                 StartRestCarriage();
                 return;
             }
 
-            if (isRestCarriage)
-            {
-                isRestCarriage = false;
-                StartCarriage(6);
-                return;
-            }
-
-            // Generate next endless carriage!
+            // 3. Tiến vào toa thông thường tiếp theo
             StartCarriage(currentCarriage + 1);
         }
 
@@ -345,6 +351,7 @@ namespace InfiniteDungeon.Dungeon
             isRestCarriage = true;
             isBossCarriage = false;
 
+            CleanupRestStations();
             CleanupCarriageDrops();
 
             if (generator == null)
@@ -366,6 +373,7 @@ namespace InfiniteDungeon.Dungeon
                 var portalSr = portalObj.GetComponent<SpriteRenderer>();
                 portalSr.sprite = RestCarriageVisuals.GetAncientPortalSprite();
                 portalSr.sortingOrder = 3;
+                _restStationObjects.Add(portalObj);
             }
 
             var player = PlayerController2D.Instance;
@@ -385,11 +393,13 @@ namespace InfiniteDungeon.Dungeon
             shopRugSr.sprite = RestCarriageVisuals.GetPurpleCarpetSprite();
             shopRugSr.sortingOrder = 1;
             shopRug.transform.localScale = new Vector3(1.3f, 1.3f, 1f);
+            _restStationObjects.Add(shopRug);
 
             var shopObj = new GameObject("Station_MerchantShop", typeof(BoxCollider2D), typeof(SpriteRenderer), typeof(MerchantShopStation2D));
             shopObj.transform.position = new Vector3(-4.2f, 5.0f, 0f);
             var shopCol = shopObj.GetComponent<BoxCollider2D>();
             if (shopCol != null) { shopCol.isTrigger = true; shopCol.size = new Vector2(4.0f, 3.2f); }
+            _restStationObjects.Add(shopObj);
 
             // 2. KHU LÒ RÈN NGƯỜI LÙN (GÓC TRÊN BÊN PHẢI: x = 4.2, y = 5.0)
             var forgeRug = new GameObject("Rug_DwarfForge", typeof(SpriteRenderer));
@@ -398,11 +408,13 @@ namespace InfiniteDungeon.Dungeon
             forgeRugSr.sprite = RestCarriageVisuals.GetSmithyCarpetSprite();
             forgeRugSr.sortingOrder = 1;
             forgeRug.transform.localScale = new Vector3(1.3f, 1.3f, 1f);
+            _restStationObjects.Add(forgeRug);
 
             var forgeObj = new GameObject("Station_DwarfForge", typeof(BoxCollider2D), typeof(SpriteRenderer), typeof(DwarfForgeStation2D));
             forgeObj.transform.position = new Vector3(4.2f, 5.0f, 0f);
             var forgeCol = forgeObj.GetComponent<BoxCollider2D>();
             if (forgeCol != null) { forgeCol.isTrigger = true; forgeCol.size = new Vector2(3.8f, 3.2f); }
+            _restStationObjects.Add(forgeObj);
 
             // 3. KHU GIẾNG ƯỚC NGUYỆN MA THUẬT (TRUNG TÂM PHÍA DƯỚI: x = 0, y = -1.5)
             var wellRug = new GameObject("Rug_WishingWell", typeof(SpriteRenderer));
@@ -411,20 +423,68 @@ namespace InfiniteDungeon.Dungeon
             wellRugSr.sprite = RestCarriageVisuals.GetRuneCarpetSprite();
             wellRugSr.sortingOrder = 1;
             wellRug.transform.localScale = new Vector3(1.35f, 1.35f, 1f);
+            _restStationObjects.Add(wellRug);
 
             var wellObj = new GameObject("Station_WishingWell", typeof(CircleCollider2D), typeof(SpriteRenderer), typeof(WishingWellStation2D));
             wellObj.transform.position = new Vector3(0f, -1.5f, 0f);
             var wellCol = wellObj.GetComponent<CircleCollider2D>();
             if (wellCol != null) { wellCol.isTrigger = true; wellCol.radius = 2.2f; }
+            _restStationObjects.Add(wellObj);
 
             if (HUDManager.Instance != null)
             {
-                HUDManager.Instance.ShowWaveBanner("TOA NGHỈ DƯỠNG (GIỮA TOA 5 VÀ 6)\n<color=#C084FC>CỬA HÀNG</color>  •  <color=#38BDF8>GIẾNG ƯỚC (1 VÀNG)</color>  •  <color=#F97316>LÒ RÈN NGƯỜI LÙN</color>");
+                HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ DƯỠNG (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#C084FC>CỬA HÀNG</color>  •  <color=#38BDF8>GIẾNG ƯỚC (1 VÀNG)</color>  •  <color=#F97316>LÒ RÈN NGƯỜI LÙN</color>");
+            }
+        }
+
+        /// <summary>
+        /// Dọn dẹp triệt để 100% các trạm chức năng, thảm trải sàn và cổng cổ đại của Toa Nghỉ
+        /// đảm bảo không bao giờ rò rỉ sang các toa chiến đấu thông thường!
+        /// </summary>
+        public void CleanupRestStations()
+        {
+            if (_restStationObjects != null)
+            {
+                for (int i = _restStationObjects.Count - 1; i >= 0; i--)
+                {
+                    if (_restStationObjects[i] != null)
+                    {
+                        Destroy(_restStationObjects[i]);
+                    }
+                }
+                _restStationObjects.Clear();
+            }
+
+            // Quét dọn triệt để mọi Station, Rug hoặc Portal còn sót trong Scene
+            var shops = FindObjectsOfType<MerchantShopStation2D>();
+            foreach (var s in shops) if (s != null) Destroy(s.gameObject);
+
+            var forges = FindObjectsOfType<DwarfForgeStation2D>();
+            foreach (var f in forges) if (f != null) Destroy(f.gameObject);
+
+            var wells = FindObjectsOfType<WishingWellStation2D>();
+            foreach (var w in wells) if (w != null) Destroy(w.gameObject);
+
+            string[] names = {
+                "Rug_MerchantShop", "Rug_DwarfForge", "Rug_WishingWell",
+                "Deco_AncientPortal", "Station_MerchantShop", "Station_DwarfForge",
+                "Station_WishingWell"
+            };
+            foreach (var n in names)
+            {
+                var go = GameObject.Find(n);
+                if (go != null) Destroy(go);
             }
         }
 
         public void CleanupCarriageDrops()
         {
+            // Tự động dọn sạch các trạm Toa Nghỉ nếu không còn ở Toa Nghỉ
+            if (!isRestCarriage)
+            {
+                CleanupRestStations();
+            }
+
             // 1. Destroy unpicked floor items (weapons, gear, runes, food)
             var floorItems = FindObjectsOfType<FloorItemPickup2D>();
             foreach (var item in floorItems)
