@@ -205,14 +205,16 @@ namespace InfiniteDungeon.Core
             }
         }
 
+        private float _slowTimeTimer = 0f;
+
         private void Update()
         {
-            // Safety Watchdog: If Time.timeScale is frozen at 0f, but NO modals or menus are currently open,
-            // automatically self-heal and unfreeze time!
+            // Safety Watchdog: Tự động khôi phục Time.timeScale = 1.0f nếu game bị đơ hoặc bị chậm (slow motion)
+            // kéo dài mà không có bất kỳ Modal/Menu nào đang mở!
             var player = PlayerController2D.Instance;
             bool hasWeapon = player != null && player.Run != null && player.Run.equippedWeapon != null;
 
-            if (Time.timeScale <= 0f)
+            if (Time.timeScale < 0.95f)
             {
                 bool anyModalOpen =
                     (MainMenuUI.Instance != null && MainMenuUI.Instance.IsOpen) ||
@@ -222,11 +224,24 @@ namespace InfiniteDungeon.Core
                     (PauseUI.Instance != null && PauseUI.Instance.IsOpen) ||
                     (GameOverUI.Instance != null && GameOverUI.Instance.IsOpen);
 
-                // Only unfreeze when absolutely NO modal is open AND the player has their weapon selected
                 if (!anyModalOpen && hasWeapon)
                 {
-                    Time.timeScale = 1f;
+                    _slowTimeTimer += Time.unscaledDeltaTime;
+                    // Nếu bị kẹt ở tốc độ chậm (hoặc 0f) quá 0.15s thực tế mà không có menu nào mở:
+                    if (_slowTimeTimer > 0.15f)
+                    {
+                        Time.timeScale = 1f;
+                        _slowTimeTimer = 0f;
+                    }
                 }
+                else
+                {
+                    _slowTimeTimer = 0f;
+                }
+            }
+            else
+            {
+                _slowTimeTimer = 0f;
             }
         }
     }

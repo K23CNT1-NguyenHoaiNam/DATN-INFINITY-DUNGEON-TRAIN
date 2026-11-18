@@ -136,7 +136,7 @@ MonoBehaviour:
   itemData:
     kind: 0
     weapon:
-      uid: a1abcbc2-f356-4b3a-b649-5f6ca9c40fcc
+      uid: 1384a46d-ebdd-4ae5-94dc-5a32ff3b0887
       templateId: 
       weaponName: 
       kind: 0
@@ -164,7 +164,7 @@ MonoBehaviour:
         name: 
         description: 
     gear:
-      uid: 5c14a527-2872-44f9-bd97-01afc65c6f88
+      uid: 682d59eb-b258-427d-9eeb-65dc3a02eb25
       templateId: 
       equipmentName: 
       slot: 0
@@ -180,6 +180,8 @@ MonoBehaviour:
         modCritChance: 0
         modLifeSteal: 0
         modArmor: 0
+        modArmorRegenReduction: 0
+        modArmorRegenAmount: 0
       activeSkill:
         id: 
         name: 
@@ -211,7 +213,7 @@ MonoBehaviour:
       description: 
       count: 1
     pet:
-      uid: 8fa19ef9-4c49-408c-bd54-71a73c0019ab
+      uid: ce510518-6d07-45ee-beb1-982c48e2c3fd
       id: 
       petName: 
       petType: 0

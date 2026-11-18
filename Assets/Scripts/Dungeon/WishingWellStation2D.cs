@@ -20,30 +20,10 @@ namespace InfiniteDungeon.Dungeon
         private void Awake()
         {
             _sr = GetComponent<SpriteRenderer>();
-            if (_sr != null && _sr.sprite == null)
+            if (_sr != null)
             {
-                // Sprite hồ nước xanh biếc
-                Texture2D tex = new Texture2D(32, 32);
-                Color waterColor = new Color(0.15f, 0.65f, 0.95f, 0.95f);
-                Color rimColor = new Color(0.4f, 0.5f, 0.65f);
-                for (int y = 0; y < 32; y++)
-                {
-                    for (int x = 0; x < 32; x++)
-                    {
-                        float d = Vector2.Distance(new Vector2(x, y), new Vector2(15.5f, 15.5f));
-                        if (d <= 14f)
-                        {
-                            tex.SetPixel(x, y, d > 11.5f ? rimColor : waterColor);
-                        }
-                        else
-                        {
-                            tex.SetPixel(x, y, Color.clear);
-                        }
-                    }
-                }
-                tex.Apply();
-                _sr.sprite = Sprite.Create(tex, new Rect(0, 0, 32, 32), new Vector2(0.5f, 0.5f), 16f);
-                _sr.sortingOrder = 2;
+                _sr.sprite = RestCarriageVisuals.GetWishingWellSprite();
+                _sr.sortingOrder = 3;
             }
         }
 
@@ -51,12 +31,12 @@ namespace InfiniteDungeon.Dungeon
         {
             var promptObj = new GameObject("WellPrompt");
             promptObj.transform.SetParent(transform, false);
-            promptObj.transform.localPosition = new Vector3(0, 1.35f, 0);
+            promptObj.transform.localPosition = new Vector3(0, 2.1f, 0);
 
             _promptTmp = promptObj.AddComponent<TextMeshPro>();
             _promptTmp.enableWordWrapping = false;
             _promptTmp.alignment = TextAlignmentOptions.Center;
-            _promptTmp.fontSize = UIFontConfig.WORLD_CHEST_PROMPT_FONT_SIZE;
+            _promptTmp.fontSize = UIFontConfig.WORLD_CHEST_PROMPT_FONT_SIZE + 1;
             if (GameFontManager.VietnameseFont != null) _promptTmp.font = GameFontManager.VietnameseFont;
             _promptTmp.sortingOrder = 15;
             _promptTmp.outlineColor = Color.black;
@@ -68,7 +48,7 @@ namespace InfiniteDungeon.Dungeon
         private void UpdatePrompt()
         {
             if (_promptTmp == null) return;
-            _promptTmp.text = "<color=#38BDF8><b>HỒ NƯỚC NGUYỆN ƯỚC</b></color>\n<size=11><color=#FCD34D>[F]</color> Thả 1 Đồng Vàng Cầu Nguyện</size>";
+            _promptTmp.text = "<color=#38BDF8><b>GIẾNG ƯỚC NGUYỆN MA THUẬT</b></color>\n<size=11><color=#FCD34D>[E / F]</color> Thả 1 Đồng Vàng / Lượt Cầu Nguyện</size>";
         }
 
         private void Update()

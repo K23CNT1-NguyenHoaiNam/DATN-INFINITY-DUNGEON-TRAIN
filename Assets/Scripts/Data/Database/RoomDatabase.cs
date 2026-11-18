@@ -267,6 +267,31 @@ namespace InfiniteDungeon.Data.Database
             exitPoint = new Vector2Int(9, 0)
         };
 
+        public static readonly RoomTemplate RestRoom = new RoomTemplate
+        {
+            id = "carriage_rest",
+            name = "Toa Nghỉ Dưỡng An Toàn (Safe Haven)",
+            type = RoomType.REST,
+            width = 18,
+            height = 36,
+            enemySlots = new Vector2Int[0], // Hoàn toàn an toàn, 0 quái vật!
+            decorationSlots = new DecorationSlot[]
+            {
+                new DecorationSlot(2, 30, DecorationType.POT),
+                new DecorationSlot(2, 28, DecorationType.POT),
+                new DecorationSlot(15, 30, DecorationType.POT),
+                new DecorationSlot(15, 28, DecorationType.POT),
+                new DecorationSlot(2, 12, DecorationType.POT),
+                new DecorationSlot(15, 12, DecorationType.POT),
+                new DecorationSlot(2, 10, DecorationType.POT),
+                new DecorationSlot(15, 10, DecorationType.POT),
+                new DecorationSlot(2, 20, DecorationType.PILLAR),
+                new DecorationSlot(15, 20, DecorationType.PILLAR)
+            },
+            entryPoint = new Vector2Int(9, 34),
+            exitPoint = new Vector2Int(9, 0)
+        };
+
         public static RoomTemplate SelectRoomTemplate(int carriage, System.Random rng = null)
         {
             if (rng == null) rng = new System.Random();

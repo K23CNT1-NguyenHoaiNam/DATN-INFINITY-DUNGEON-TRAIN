@@ -19,21 +19,10 @@ namespace InfiniteDungeon.Dungeon
         private void Awake()
         {
             _sr = GetComponent<SpriteRenderer>();
-            if (_sr != null && _sr.sprite == null)
+            if (_sr != null)
             {
-                Texture2D tex = new Texture2D(32, 28);
-                Color anvilCol = new Color(0.2f, 0.22f, 0.26f);
-                Color fireCol = new Color(1f, 0.45f, 0.05f);
-                for (int y = 0; y < 28; y++)
-                {
-                    for (int x = 0; x < 32; x++)
-                    {
-                        tex.SetPixel(x, y, (x > 10 && x < 22 && y < 10) ? fireCol : anvilCol);
-                    }
-                }
-                tex.Apply();
-                _sr.sprite = Sprite.Create(tex, new Rect(0, 0, 32, 28), new Vector2(0.5f, 0.5f), 16f);
-                _sr.sortingOrder = 2;
+                _sr.sprite = RestCarriageVisuals.GetBlacksmithSprite();
+                _sr.sortingOrder = 3;
             }
         }
 
@@ -41,12 +30,12 @@ namespace InfiniteDungeon.Dungeon
         {
             var promptObj = new GameObject("ForgePrompt");
             promptObj.transform.SetParent(transform, false);
-            promptObj.transform.localPosition = new Vector3(0, 1.45f, 0);
+            promptObj.transform.localPosition = new Vector3(0, 2.1f, 0);
 
             _promptTmp = promptObj.AddComponent<TextMeshPro>();
             _promptTmp.enableWordWrapping = false;
             _promptTmp.alignment = TextAlignmentOptions.Center;
-            _promptTmp.fontSize = UIFontConfig.WORLD_CHEST_PROMPT_FONT_SIZE;
+            _promptTmp.fontSize = UIFontConfig.WORLD_CHEST_PROMPT_FONT_SIZE + 1;
             if (GameFontManager.VietnameseFont != null) _promptTmp.font = GameFontManager.VietnameseFont;
             _promptTmp.sortingOrder = 15;
             _promptTmp.outlineColor = Color.black;
@@ -58,7 +47,7 @@ namespace InfiniteDungeon.Dungeon
         private void UpdatePrompt()
         {
             if (_promptTmp == null) return;
-            _promptTmp.text = "<color=#F59E0B><b>LÒ RÈN NGƯỜI LÙN</b></color>\n<size=11><color=#FCD34D>[F]</color> Dung Hợp & Rèn Trang Bị Cổ Ngữ</size>";
+            _promptTmp.text = "<color=#F97316><b>LÒ RÈN NGƯỜI LÙN</b></color>\n<size=11><color=#FCD34D>[E / F]</color> Đập Búa Rèn & Dung Hợp Trang Bị</size>";
         }
 
         private void Update()

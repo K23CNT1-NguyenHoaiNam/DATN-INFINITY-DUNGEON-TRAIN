@@ -14,6 +14,7 @@ namespace InfiniteDungeon.Entities
         private float _shakeTimer = 0f;
         private float _shakeMagnitude = 0f;
         private Coroutine _hitStopRoutine;
+        private bool _isHitStopping = false;
 
         private void Awake()
         {
@@ -36,20 +37,31 @@ namespace InfiniteDungeon.Entities
         }
 
         /// <summary>
-        /// Hiệu ứng khựng đòn đánh (Hit Stop / Micro-pause) tạo sức nặng cho đòn chém
+        /// Hiệu ứng khựng đòn đánh (Hit Stop / Micro-pause) tạo sức nặng cho đòn chém.
+        /// Chống lỗi xếp chồng coroutine làm kẹt Time.timeScale ở mức làm chậm.
         /// </summary>
         public void HitStop(float duration = 0.04f)
         {
+            if (_isHitStopping) return; // Đang khựng hình thì không kích hoạt lại
             if (_hitStopRoutine != null) StopCoroutine(_hitStopRoutine);
             _hitStopRoutine = StartCoroutine(HitStopRoutine(duration));
         }
 
         private System.Collections.IEnumerator HitStopRoutine(float duration)
         {
-            float prevScale = Time.timeScale;
-            Time.timeScale = 0.04f;
+            _isHitStopping = true;
+            Time.timeScale = 0.05f;
             yield return new WaitForSecondsRealtime(duration);
-            Time.timeScale = prevScale > 0f ? prevScale : 1.0f;
+
+            // Kiểm tra xem có menu hoặc túi đồ nào đang mở không
+            bool isModalOpen = (UI.PauseUI.Instance != null && UI.PauseUI.Instance.IsOpen) ||
+                               (UI.InventoryUI.Instance != null && UI.InventoryUI.Instance.IsOpen) ||
+                               (UI.LevelUpUI.Instance != null && UI.LevelUpUI.Instance.IsOpen) ||
+                               (UI.GameOverUI.Instance != null && UI.GameOverUI.Instance.IsOpen) ||
+                               (UI.MainMenuUI.Instance != null && UI.MainMenuUI.Instance.IsOpen);
+
+            Time.timeScale = isModalOpen ? 0f : 1.0f;
+            _isHitStopping = false;
             _hitStopRoutine = null;
         }
 
