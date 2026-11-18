@@ -44,6 +44,7 @@ namespace InfiniteDungeon.Dungeon
 
         public CarriageDoorTrigger2D ExitDoorTrigger => _exitDoorTrigger;
         public Vector2 CurrentEntryPosition => _currentEntryPos;
+        public Vector2 CurrentExitPosition => _exitDoorTrigger != null ? (Vector2)_exitDoorTrigger.transform.position : Vector2.zero;
 
         public static BiomeTheme GetBiomeForCarriage(int carriage)
         {

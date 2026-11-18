@@ -76,5 +76,40 @@ namespace InfiniteDungeon.Data.Instances
             if (kind == ItemKind.CRAFT_MATERIAL && craftMaterial != null) return craftMaterial.count;
             return 1;
         }
+
+        public UnityEngine.Sprite GetIcon()
+        {
+            if (kind == ItemKind.WEAPON && weapon != null)
+            {
+                if (!string.IsNullOrEmpty(weapon.templateId))
+                {
+                    var spr = UnityEngine.Resources.Load<UnityEngine.Sprite>($"Sprites/{weapon.templateId}");
+                    if (spr != null) return spr;
+                }
+                switch (weapon.kind)
+                {
+                    case WeaponKind.BOW: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/weapon_bow");
+                    case WeaponKind.WAND: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/weapon_wand");
+                    default: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/weapon_sword");
+                }
+            }
+            if (kind == ItemKind.GEAR && gear != null)
+            {
+                if (!string.IsNullOrEmpty(gear.templateId))
+                {
+                    var spr = UnityEngine.Resources.Load<UnityEngine.Sprite>($"Sprites/{gear.templateId}");
+                    if (spr != null) return spr;
+                }
+                switch (gear.slot)
+                {
+                    case EquipmentSlot.HEAD: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_head");
+                    case EquipmentSlot.CHEST: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_chest");
+                    case EquipmentSlot.BOOTS: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_boots");
+                    case EquipmentSlot.ACCESSORY: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_ring");
+                    default: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_chest");
+                }
+            }
+            return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/pickup_item") ?? UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/pickup_xp");
+        }
     }
 }
