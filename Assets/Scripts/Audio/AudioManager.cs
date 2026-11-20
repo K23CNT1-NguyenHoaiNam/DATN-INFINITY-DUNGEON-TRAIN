@@ -85,6 +85,20 @@ namespace InfiniteDungeon.Audio
 
         private void InitializeAudioSources()
         {
+            // Đảm bảo luôn có AudioListener trong Scene tránh cảnh báo Unity
+            if (FindObjectOfType<AudioListener>() == null)
+            {
+                var mainCam = Camera.main;
+                if (mainCam != null && mainCam.GetComponent<AudioListener>() == null)
+                {
+                    mainCam.gameObject.AddComponent<AudioListener>();
+                }
+                else
+                {
+                    gameObject.AddComponent<AudioListener>();
+                }
+            }
+
             // Music AudioSource (Looping)
             _musicSource = gameObject.AddComponent<AudioSource>();
             _musicSource.loop = true;
