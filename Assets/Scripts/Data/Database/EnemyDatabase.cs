@@ -70,6 +70,96 @@ namespace InfiniteDungeon.Data.Database
                 hp = 60, contactDamage = 10, speed = 40f, xpValue = 10, attackRange = 30f
             },
 
+            // === 1. JUNGLE BIOME MOBS (Rừng Rậm Nguyên Sinh) ===
+            [EnemyType.JUNGLE_GOLEM] = new EnemyStats
+            {
+                id = "jungle_golem", name = "Người Đá Rừng Rêu Xanh", type = EnemyType.JUNGLE_GOLEM, role = EnemyRole.TANK_SHIELD,
+                hp = 120, contactDamage = 13, speed = 36f, xpValue = 18, attackRange = 35f
+            },
+            [EnemyType.JUNGLE_TRIBESMAN] = new EnemyStats
+            {
+                id = "jungle_tribesman", name = "Thổ Dân Phi Lao", type = EnemyType.JUNGLE_TRIBESMAN, role = EnemyRole.RANGED_SNIPER,
+                hp = 35, contactDamage = 8, speed = 68f, xpValue = 8, attackRange = 160f, attackCooldown = 1800f
+            },
+            [EnemyType.DIRE_WOLF] = new EnemyStats
+            {
+                id = "dire_wolf", name = "Sói Rừng Hoang Dã", type = EnemyType.DIRE_WOLF, role = EnemyRole.MELEE_DPS,
+                hp = 28, contactDamage = 8, speed = 100f, xpValue = 6, attackRange = 22f
+            },
+            [EnemyType.TOXIC_LIZARD] = new EnemyStats
+            {
+                id = "toxic_lizard", name = "Kỳ Giông Gai Độc", type = EnemyType.TOXIC_LIZARD, role = EnemyRole.CASTER_AOE,
+                hp = 32, contactDamage = 5, speed = 62f, xpValue = 9, attackRange = 145f, attackCooldown = 2000f
+            },
+
+            // === 2. BEACH BIOME MOBS (Bờ Biển Hải Tặc) ===
+            [EnemyType.PIRATE_SAILOR] = new EnemyStats
+            {
+                id = "pirate_sailor", name = "Thủy Thủ Hải Tặc", type = EnemyType.PIRATE_SAILOR, role = EnemyRole.MELEE_DPS,
+                hp = 40, contactDamage = 9, speed = 65f, xpValue = 8, attackRange = 30f
+            },
+            [EnemyType.ARMORED_CRAB] = new EnemyStats
+            {
+                id = "armored_crab", name = "Cua Bọc Thép Càng Gai", type = EnemyType.ARMORED_CRAB, role = EnemyRole.TANK_SHIELD,
+                hp = 95, contactDamage = 11, speed = 42f, xpValue = 15, attackRange = 32f
+            },
+            [EnemyType.POISON_PUFFERFISH] = new EnemyStats
+            {
+                id = "poison_pufferfish", name = "Cá Nóc Bắn Bóng Nước", type = EnemyType.POISON_PUFFERFISH, role = EnemyRole.RANGED_SNIPER,
+                hp = 24, contactDamage = 4, speed = 75f, xpValue = 7, attackRange = 150f, attackCooldown = 1800f
+            },
+
+            // === 3. FROZEN BIOME MOBS (Vùng Băng Tuyết Vĩnh Cửu) ===
+            [EnemyType.SNOW_APE] = new EnemyStats
+            {
+                id = "snow_ape", name = "Người Tuyết Băng", type = EnemyType.SNOW_APE, role = EnemyRole.TANK_SHIELD,
+                hp = 80, contactDamage = 12, speed = 50f, xpValue = 14, attackRange = 35f
+            },
+            [EnemyType.FROST_WOLF] = new EnemyStats
+            {
+                id = "frost_wolf", name = "Sói Băng Tuyết Trắng", type = EnemyType.FROST_WOLF, role = EnemyRole.MELEE_DPS,
+                hp = 28, contactDamage = 8, speed = 105f, xpValue = 8, attackRange = 24f
+            },
+            [EnemyType.CRYSTAL_BEETLE] = new EnemyStats
+            {
+                id = "crystal_beetle", name = "Bọ Tinh Thể Băng", type = EnemyType.CRYSTAL_BEETLE, role = EnemyRole.RANGED_SNIPER,
+                hp = 32, contactDamage = 4, speed = 62f, xpValue = 9, attackRange = 170f, attackCooldown = 1700f
+            },
+
+            // === 4. HALLOWEEN BIOME MOBS (Nghĩa Trang Halloween) ===
+            [EnemyType.PUMPKIN_HEAD] = new EnemyStats
+            {
+                id = "pumpkin_head", name = "Quái Đầu Bí Ngô", type = EnemyType.PUMPKIN_HEAD, role = EnemyRole.MELEE_DPS,
+                hp = 42, contactDamage = 9, speed = 64f, xpValue = 9, attackRange = 28f
+            },
+            [EnemyType.SKELETON_WARRIOR] = new EnemyStats
+            {
+                id = "skeleton_warrior", name = "Kỵ Sĩ Xương Nghĩa Địa", type = EnemyType.SKELETON_WARRIOR, role = EnemyRole.TANK_SHIELD,
+                hp = 75, contactDamage = 11, speed = 48f, xpValue = 13, attackRange = 34f
+            },
+            [EnemyType.SHADOW_SPECTER] = new EnemyStats
+            {
+                id = "shadow_specter", name = "Hồn Ma Bóng Tối", type = EnemyType.SHADOW_SPECTER, role = EnemyRole.CASTER_AOE,
+                hp = 30, contactDamage = 5, speed = 78f, xpValue = 11, attackRange = 140f, attackCooldown = 2100f
+            },
+
+            // === 5. HELL BIOME MOBS (Vương Quốc Địa Ngục) ===
+            [EnemyType.HELL_IMP] = new EnemyStats
+            {
+                id = "hell_imp", name = "Quỷ Lửa Địa Ngục", type = EnemyType.HELL_IMP, role = EnemyRole.MELEE_DPS,
+                hp = 32, contactDamage = 10, speed = 85f, xpValue = 8, attackRange = 28f
+            },
+            [EnemyType.MAGMA_SLIME] = new EnemyStats
+            {
+                id = "magma_slime", name = "Khối Dung Nham Sống", type = EnemyType.MAGMA_SLIME, role = EnemyRole.SUMMONER,
+                hp = 55, contactDamage = 9, speed = 55f, xpValue = 12, attackRange = 30f
+            },
+            [EnemyType.FIRE_BEETLE] = new EnemyStats
+            {
+                id = "fire_beetle", name = "Bọ Cánh Cứng Hỏa Ngục", type = EnemyType.FIRE_BEETLE, role = EnemyRole.RANGED_SNIPER,
+                hp = 36, contactDamage = 5, speed = 60f, xpValue = 10, attackRange = 160f, attackCooldown = 1750f
+            },
+
             // === BOSSES (Giảm 50% sát thương cơ bản) ===
             [EnemyType.GOLEM] = new EnemyStats
             {

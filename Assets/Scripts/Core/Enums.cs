@@ -25,6 +25,32 @@ namespace InfiniteDungeon.Core
         BAT_SWARM,
         MINI_GOLEM,
 
+        // === 1. Jungle Biome Minions (Người Đá, Thổ Dân, Sói Rừng, Thằn Lằn Độc) ===
+        JUNGLE_TRIBESMAN,    // Thổ dân phi lao rừng xanh
+        DIRE_WOLF,           // Sói rừng hoang dã
+        TOXIC_LIZARD,        // Kỳ giông gai độc
+        JUNGLE_GOLEM,        // Người đá rêu xanh rừng rậm (TANK_SHIELD)
+
+        // === 2. Beach Biome Minions (Hải Tặc, Cua Sắt, Cá Nóc Biển) ===
+        PIRATE_SAILOR,       // Thủy thủ hải tặc móc sắt
+        ARMORED_CRAB,        // Cua bọc thép càng sắt
+        POISON_PUFFERFISH,   // Cá nóc biển bắn gai độc
+
+        // === 3. Frozen Biome Minions (Người Tuyết, Sói Băng, Bọ Tinh Thể) ===
+        SNOW_APE,            // Người tuyết tuyết trắng ném cầu băng
+        FROST_WOLF,          // Sói tuyết vĩnh cửu
+        CRYSTAL_BEETLE,      // Bọ gai tinh thể băng
+
+        // === 4. Halloween Biome Minions (Bí Ngô, Dơi Quỷ, Kỵ Sĩ Xương) ===
+        PUMPKIN_HEAD,        // Quái đầu bí ngô ma quái
+        SKELETON_WARRIOR,    // Kỵ sĩ xương nghĩa địa
+        SHADOW_SPECTER,      // Hồn ma bóng tối
+
+        // === 5. Hell Biome Minions (Quỷ Lửa, Slime Magma, Bọ Dung Nham) ===
+        HELL_IMP,            // Quỷ lửa đinh ba địa ngục
+        MAGMA_SLIME,         // Khối dung nham sống
+        FIRE_BEETLE,         // Bọ cánh cứng hỏa ngục
+
         // Bosses
         GOLEM,
         SLIME_KING,

@@ -47,11 +47,27 @@ namespace InfiniteDungeon.Dungeon
         public Vector2 CurrentEntryPosition => _currentEntryPos;
         public Vector2 CurrentExitPosition => _exitDoorTrigger != null ? (Vector2)_exitDoorTrigger.transform.position : Vector2.zero;
 
+        private static readonly System.Collections.Generic.Dictionary<int, BiomeTheme> _carriageBiomeMap = new System.Collections.Generic.Dictionary<int, BiomeTheme>();
+
+        public static void ResetBiomeMap()
+        {
+            _carriageBiomeMap.Clear();
+        }
+
         public static BiomeTheme GetBiomeForCarriage(int carriage)
         {
-            int idx = (carriage - 1) % 5;
-            if (idx < 0) idx += 5;
-            return (BiomeTheme)idx;
+            if (carriage <= 0) carriage = 1;
+
+            if (_carriageBiomeMap.TryGetValue(carriage, out var existing))
+            {
+                return existing;
+            }
+
+            // Tỉ lệ % xuất hiện ngẫu nhiên ngang bằng nhau giữa 5 chủ đề (20% mỗi loại: Jungle, Beach, Frozen, Halloween, Hell)
+            int roll = UnityEngine.Random.Range(0, 5);
+            BiomeTheme selected = (BiomeTheme)roll;
+            _carriageBiomeMap[carriage] = selected;
+            return selected;
         }
 
         public static string GetBiomeTitle(BiomeTheme biome)
@@ -101,7 +117,7 @@ namespace InfiniteDungeon.Dungeon
         /// </summary>
         public Vector2[] BuildCarriage(RoomTemplate template, int carriageNumber)
         {
-            _isCurrentRestCarriage = (template != null && template.type == RoomType.REST);
+            _isCurrentRestCarriage = (template != null && template.type == InfiniteDungeon.Data.Database.RoomType.REST);
 
             if (_isCurrentRestCarriage)
             {

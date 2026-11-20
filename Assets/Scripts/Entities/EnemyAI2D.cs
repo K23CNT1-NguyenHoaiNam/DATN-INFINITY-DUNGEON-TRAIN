@@ -326,6 +326,42 @@ namespace InfiniteDungeon.Entities
                         enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
                         projSpeed = 8.8f;
                         break;
+                    case EnemyType.JUNGLE_TRIBESMAN:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_enemy");
+                        enemyProjTint = new Color(0.65f, 0.95f, 0.4f); // Ngọn giáo tre rừng
+                        enemyProjScale = new Vector3(1.25f, 1.25f, 1f);
+                        projSpeed = 11.5f;
+                        break;
+                    case EnemyType.TOXIC_LIZARD:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_pulse");
+                        enemyProjTint = new Color(0.2f, 0.95f, 0.25f); // Gai độc kỳ giông
+                        enemyProjScale = new Vector3(1.15f, 1.15f, 1f);
+                        projSpeed = 9.2f;
+                        break;
+                    case EnemyType.POISON_PUFFERFISH:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_pulse");
+                        enemyProjTint = new Color(0.25f, 0.9f, 0.8f); // Gai độc cá nóc biển
+                        enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
+                        projSpeed = 9.8f;
+                        break;
+                    case EnemyType.SNOW_APE:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
+                        enemyProjTint = new Color(0.7f, 0.92f, 1.0f); // Cầu tuyết băng giá
+                        enemyProjScale = new Vector3(1.3f, 1.3f, 1f);
+                        projSpeed = 9.0f;
+                        break;
+                    case EnemyType.SHADOW_SPECTER:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_spirit_flame");
+                        enemyProjTint = new Color(0.75f, 0.35f, 0.95f); // Khói u linh Halloween
+                        enemyProjScale = new Vector3(1.2f, 1.2f, 1f);
+                        projSpeed = 8.8f;
+                        break;
+                    case EnemyType.HELL_IMP:
+                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_spirit_flame");
+                        enemyProjTint = new Color(1.0f, 0.45f, 0.1f); // Hỏa cầu quỷ lửa địa ngục
+                        enemyProjScale = new Vector3(1.25f, 1.25f, 1f);
+                        projSpeed = 10.8f;
+                        break;
                     default:
                         enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_enemy");
                         projSpeed = 8.5f;

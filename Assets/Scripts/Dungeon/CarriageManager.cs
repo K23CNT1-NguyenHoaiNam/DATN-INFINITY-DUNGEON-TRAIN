@@ -83,6 +83,11 @@ namespace InfiniteDungeon.Dungeon
             CleanupRestStations();
             CleanupCarriageDrops();
 
+            if (carriage <= 1)
+            {
+                CarriageGenerator2D.ResetBiomeMap();
+            }
+
             currentCarriage = carriage;
             isBossCarriage = (carriage % BalancingDatabase.BOSS_INTERVAL == 0);
             currentWave = 1;
@@ -147,24 +152,19 @@ namespace InfiniteDungeon.Dungeon
             _activeEnemies.Clear();
 
             var diff = BalancingDatabase.GetDifficultyForCarriage(currentCarriage);
+            var currentBiome = CarriageGenerator2D.GetBiomeForCarriage(currentCarriage);
 
             if (isBossCarriage)
             {
-                // Spawn Boss at center-top of carriage
-                EnemyType[] bossTypes = {
-                    EnemyType.SLIME_KING, EnemyType.GOBLIN_KING, EnemyType.NECROMANCER,
-                    EnemyType.VAMPIRE_LORD, EnemyType.SPIDER_QUEEN, EnemyType.GOLEM,
-                    EnemyType.PHANTOM_KNIGHT, EnemyType.VOID_CULTIST, EnemyType.SHADOW_ASSASSIN
-                };
-                int bossIndex = Mathf.Max(0, (currentCarriage / BalancingDatabase.BOSS_INTERVAL) - 1) % bossTypes.Length;
-                EnemyType bossType = bossTypes[bossIndex];
+                // Spawn Boss CHỈ THEO ĐÚNG CHỦ ĐỀ CỦA TOA HIỆN TẠI
+                EnemyType bossType = PickThemedBossType(currentBiome);
                 SpawnEnemy(bossType, new Vector2(0f, 6f), diff, true);
 
-                // Thêm quái lâu la phụ tá Boss theo cấp độ toa tàu
+                // Thêm quái lâu la phụ tá Boss ĐÚNG THEO CHỦ ĐỀ TOA TÀU VÀ ĐA DẠNG VAI TRÒ
                 int minionCount = 3 + Mathf.Min(8, currentCarriage / 2);
                 for (int i = 0; i < minionCount; i++)
                 {
-                    EnemyType minionType = PickRandomEnemyType(diff.eliteChance * 0.5f);
+                    EnemyType minionType = PickThemedEnemyType(currentBiome, i, minionCount, diff.eliteChance * 0.5f);
                     Vector2 pos = GetSpawnPosition(i);
                     SpawnEnemy(minionType, pos, diff, false);
                 }
@@ -177,7 +177,7 @@ namespace InfiniteDungeon.Dungeon
 
                 for (int i = 0; i < totalCount; i++)
                 {
-                    EnemyType type = PickRandomEnemyType(diff.eliteChance);
+                    EnemyType type = PickThemedEnemyType(currentBiome, i, totalCount, diff.eliteChance);
                     Vector2 pos = GetSpawnPosition(i);
                     SpawnEnemy(type, pos, diff, false);
                 }
@@ -572,24 +572,143 @@ namespace InfiniteDungeon.Dungeon
             }
         }
 
+        public struct BiomeRoleSquad
+        {
+            public EnemyType tank;       // TANK_SHIELD: Đỡ đòn phía trước (Người đá, Cua sắt, Vượn tuyết, Kỵ sĩ xương, Golem dung nham)
+            public EnemyType melee;      // MELEE_DPS: Cận chiến áp sát (Sói rừng, Thủy thủ, Sói băng, Bí ngô, Bọ dung nham)
+            public EnemyType ranged;     // RANGED_SNIPER: Bắn tỉa tầm xa (Thổ dân phi lao, Cá nóc bắn gai, Bọ tinh thể, Cung thủ xương, Quỷ lửa)
+            public EnemyType caster;     // CASTER_AOE: Niệm phép diện rộng (Kỳ giông gai độc, Thủy tinh biển, Pháp sư băng, Hồn ma u linh, Giáo sĩ hắc hỏa)
+            public EnemyType support;    // BUFFER_SUPPORT / SUMMONER: Hỗ trợ / Triệu hồi (Shaman, Thủy quái phân bào, Thiết kỵ băng, Dơi quỷ, Slime dung nham)
+        }
+
+        private BiomeRoleSquad GetSquadForBiome(BiomeTheme biome)
+        {
+            return biome switch
+            {
+                BiomeTheme.JUNGLE => new BiomeRoleSquad
+                {
+                    tank = EnemyType.JUNGLE_GOLEM,        // Người Đá Rừng Rêu Xanh
+                    melee = EnemyType.DIRE_WOLF,          // Sói Rừng Hoang Dã
+                    ranged = EnemyType.JUNGLE_TRIBESMAN,  // Thổ Dân Phi Lao Tre
+                    caster = EnemyType.TOXIC_LIZARD,      // Kỳ Giông Gai Độc
+                    support = EnemyType.SHAMAN            // Phù Thủy Shaman Buff
+                },
+                BiomeTheme.BEACH => new BiomeRoleSquad
+                {
+                    tank = EnemyType.ARMORED_CRAB,        // Cua Bọc Thép Càng Sắt
+                    melee = EnemyType.PIRATE_SAILOR,      // Thủy Thủ Hải Tặc
+                    ranged = EnemyType.POISON_PUFFERFISH, // Cá Nóc Bắn Gai Độc
+                    caster = EnemyType.WISP,              // Thủy Tinh Lam Ngọc Biển
+                    support = EnemyType.SLIME_SPLITTER    // Thủy Quái Phân Bào
+                },
+                BiomeTheme.FROZEN => new BiomeRoleSquad
+                {
+                    tank = EnemyType.SNOW_APE,            // Vượn Tuyết Khổng Lồ
+                    melee = EnemyType.FROST_WOLF,         // Sói Tuyết Vĩnh Cửu
+                    ranged = EnemyType.CRYSTAL_BEETLE,    // Bọ Gai Tinh Thể Băng
+                    caster = EnemyType.BONE_MAGE,         // Pháp Sư Xương Băng Giá
+                    support = EnemyType.CHARGER           // Thiết Kỵ Băng Hộ Vệ
+                },
+                BiomeTheme.HALLOWEEN => new BiomeRoleSquad
+                {
+                    tank = EnemyType.SKELETON_WARRIOR,    // Kỵ Sĩ Xương Khiên Thép
+                    melee = EnemyType.PUMPKIN_HEAD,       // Quái Đầu Bí Ngô
+                    ranged = EnemyType.ARCHER,            // Cung Thủ Xương Nghĩa Địa
+                    caster = EnemyType.SHADOW_SPECTER,    // Hồn Ma Bóng Tối
+                    support = EnemyType.BAT_SWARM         // Đàn Dơi Đêm
+                },
+                BiomeTheme.HELL => new BiomeRoleSquad
+                {
+                    tank = EnemyType.BARRICADE_GOLEM,     // Golem Nham Thạch
+                    melee = EnemyType.FIRE_BEETLE,        // Bọ Cánh Cứng Dung Nham
+                    ranged = EnemyType.HELL_IMP,          // Quỷ Lửa Đinh Ba
+                    caster = EnemyType.VOID_CULTIST,      // Giáo Sĩ Hắc Hỏa
+                    support = EnemyType.MAGMA_SLIME       // Khối Dung Nham Sống
+                },
+                _ => new BiomeRoleSquad
+                {
+                    tank = EnemyType.JUNGLE_GOLEM,
+                    melee = EnemyType.DIRE_WOLF,
+                    ranged = EnemyType.JUNGLE_TRIBESMAN,
+                    caster = EnemyType.TOXIC_LIZARD,
+                    support = EnemyType.SHAMAN
+                }
+            };
+        }
+
+        /// <summary>
+        /// Phân bổ vai trò quái chiến thuật khoa học trong từng đợt (wave):
+        /// Đảm bảo luôn xuất hiện đồng thời đầy đủ Người Đá (Tank), Thổ Dân (Ranged), Sói (Melee), Kỳ Giông (Caster), Shaman (Support).
+        /// </summary>
+        private EnemyType PickThemedEnemyType(BiomeTheme biome, int slotIndex, int totalCount, float eliteChance)
+        {
+            var squad = GetSquadForBiome(biome);
+
+            int roleModulo = slotIndex % 5;
+            switch (roleModulo)
+            {
+                case 0: return squad.tank;
+                case 1: return squad.ranged;
+                case 2: return squad.melee;
+                case 3: return squad.caster;
+                case 4:
+                default: return squad.support;
+            }
+        }
+
+        private EnemyType PickThemedEnemyType(BiomeTheme biome, float eliteChance)
+        {
+            var squad = GetSquadForBiome(biome);
+            EnemyType[] allRoles = { squad.tank, squad.melee, squad.ranged, squad.caster, squad.support };
+            return allRoles[_rng.Next(0, allRoles.Length)];
+        }
+
+        /// <summary>
+        /// Chọn Trùm Cuối (Boss) CHỈ XUẤT HIỆN đúng theo chủ đề Quần Xã của toa tàu hiện tại:
+        /// - Jungle (Rừng): Vua Yêu Tinh (GOBLIN_KING) hoặc Nhện Chúa (SPIDER_QUEEN)
+        /// - Beach (Bờ biển): Slime King Biển Sâu (SLIME_KING) hoặc Thuyền Trưởng Hắc Ám (SHADOW_ASSASSIN)
+        /// - Frozen (Băng tuyết): Titan Băng Vĩnh Cửu (GOLEM) hoặc Kỵ Sĩ Hồn Ma (PHANTOM_KNIGHT)
+        /// - Halloween (Nghĩa trang): Bá Tước Ma Cà Rồng (VAMPIRE_LORD) hoặc Đại Pháp Sư Hắc Ám (NECROMANCER)
+        /// - Hell (Địa ngục): Giáo Chủ Lửa Hư Vô (VOID_CULTIST) hoặc Titan Nham Thạch (GOLEM)
+        /// </summary>
+        private EnemyType PickThemedBossType(BiomeTheme biome)
+        {
+            switch (biome)
+            {
+                case BiomeTheme.JUNGLE:
+                {
+                    EnemyType[] jungleBosses = { EnemyType.GOBLIN_KING, EnemyType.SPIDER_QUEEN };
+                    return jungleBosses[_rng.Next(0, jungleBosses.Length)];
+                }
+                case BiomeTheme.BEACH:
+                {
+                    EnemyType[] beachBosses = { EnemyType.SLIME_KING, EnemyType.SHADOW_ASSASSIN };
+                    return beachBosses[_rng.Next(0, beachBosses.Length)];
+                }
+                case BiomeTheme.FROZEN:
+                {
+                    EnemyType[] frozenBosses = { EnemyType.GOLEM, EnemyType.PHANTOM_KNIGHT };
+                    return frozenBosses[_rng.Next(0, frozenBosses.Length)];
+                }
+                case BiomeTheme.HALLOWEEN:
+                {
+                    EnemyType[] halloweenBosses = { EnemyType.VAMPIRE_LORD, EnemyType.NECROMANCER };
+                    return halloweenBosses[_rng.Next(0, halloweenBosses.Length)];
+                }
+                case BiomeTheme.HELL:
+                {
+                    EnemyType[] hellBosses = { EnemyType.VOID_CULTIST, EnemyType.GOLEM };
+                    return hellBosses[_rng.Next(0, hellBosses.Length)];
+                }
+                default:
+                    return EnemyType.GOLEM;
+            }
+        }
+
         private EnemyType PickRandomEnemyType(float eliteChance)
         {
-            EnemyType[] basicTypes = {
-                EnemyType.CRAWLER, EnemyType.DART_BEETLE, EnemyType.CHARGER,
-                EnemyType.WISP, EnemyType.GUARD
-            };
-
-            EnemyType[] eliteTypes = {
-                EnemyType.SHAMAN, EnemyType.ARCHER, EnemyType.BARRICADE_GOLEM,
-                EnemyType.SLIME_SPLITTER, EnemyType.BONE_MAGE
-            };
-
-            if (_rng.NextDouble() < eliteChance && currentCarriage >= 3)
-            {
-                return eliteTypes[_rng.Next(0, eliteTypes.Length)];
-            }
-
-            return basicTypes[_rng.Next(0, basicTypes.Length)];
+            var biome = CarriageGenerator2D.GetBiomeForCarriage(currentCarriage);
+            return PickThemedEnemyType(biome, eliteChance);
         }
 
         private Vector2 GetSpawnPosition(int index)
