@@ -31,12 +31,13 @@ namespace InfiniteDungeon.Dungeon
         {
             var promptObj = new GameObject("WellPrompt");
             promptObj.transform.SetParent(transform, false);
-            promptObj.transform.localPosition = new Vector3(0, 2.1f, 0);
+            promptObj.transform.localPosition = new Vector3(0, 2.3f, 0);
 
             _promptTmp = promptObj.AddComponent<TextMeshPro>();
             _promptTmp.enableWordWrapping = false;
             _promptTmp.alignment = TextAlignmentOptions.Center;
-            _promptTmp.fontSize = UIFontConfig.WORLD_CHEST_PROMPT_FONT_SIZE + 1;
+            _promptTmp.fontSize = 3.2f;
+            _promptTmp.lineSpacing = 12f;
             if (GameFontManager.VietnameseFont != null) _promptTmp.font = GameFontManager.VietnameseFont;
             _promptTmp.sortingOrder = 15;
             _promptTmp.outlineColor = Color.black;
@@ -48,7 +49,7 @@ namespace InfiniteDungeon.Dungeon
         private void UpdatePrompt()
         {
             if (_promptTmp == null) return;
-            _promptTmp.text = "<color=#38BDF8><b>GIẾNG ƯỚC NGUYỆN MA THUẬT</b></color>\n<size=11><color=#FCD34D>[E / F]</color> Thả 1 Đồng Vàng / Lượt Cầu Nguyện</size>";
+            _promptTmp.text = "<color=#38BDF8><b>GIẾNG ƯỚC NGUYỆN MA THUẬT</b></color>\n<size=2.2><color=#FCD34D>[E / F]</color> Thả 1 Đồng Vàng Cầu Nguyện</size>";
         }
 
         private void Update()

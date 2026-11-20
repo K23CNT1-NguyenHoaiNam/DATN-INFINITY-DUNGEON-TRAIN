@@ -41,6 +41,7 @@ namespace InfiniteDungeon.Dungeon
         private GameObject _carriageRoot;
         private CarriageDoorTrigger2D _exitDoorTrigger;
         private Vector2 _currentEntryPos;
+        private bool _isCurrentRestCarriage = false;
 
         public CarriageDoorTrigger2D ExitDoorTrigger => _exitDoorTrigger;
         public Vector2 CurrentEntryPosition => _currentEntryPos;
@@ -100,8 +101,25 @@ namespace InfiniteDungeon.Dungeon
         /// </summary>
         public Vector2[] BuildCarriage(RoomTemplate template, int carriageNumber)
         {
-            var biome = GetBiomeForCarriage(carriageNumber);
-            LoadBiomeSprites(biome);
+            _isCurrentRestCarriage = (template != null && template.type == RoomType.REST);
+
+            if (_isCurrentRestCarriage)
+            {
+                // Toa Nghỉ Thượng Lưu Độc Quyền (VIP Luxury Lounge): Sử dụng bộ Model & Sprite riêng biệt 100%
+                floorSprite = RestCarriageVisuals.GetLuxuryFloorSprite();
+                wallSprite = RestCarriageVisuals.GetLuxuryWallSprite();
+                railSprite = RestCarriageVisuals.GetLuxuryRailSprite();
+                doorLockedSprite = RestCarriageVisuals.GetLuxuryDoorSprite(false);
+                doorOpenSprite = RestCarriageVisuals.GetLuxuryDoorSprite(true);
+                crateSprite = RestCarriageVisuals.GetLuxurySconceSprite();
+                pillarSprite = RestCarriageVisuals.GetLuxuryVaseSprite();
+                rockSprite = RestCarriageVisuals.GetLuxuryVaseSprite();
+            }
+            else
+            {
+                var biome = GetBiomeForCarriage(carriageNumber);
+                LoadBiomeSprites(biome);
+            }
 
             // Clear all previous carriage geometry and any old static scene objects under this root!
             for (int i = transform.childCount - 1; i >= 0; i--)
@@ -158,7 +176,24 @@ namespace InfiniteDungeon.Dungeon
             float targetW = (floorBehindWalls || hideWallSprites || isFullWallOverlay) ? w : (w - 2f);
             float targetH = (floorBehindWalls || hideWallSprites || isFullWallOverlay) ? h : (h - 2f);
 
-            if (useSingleImageFloor)
+            if (_isCurrentRestCarriage)
+            {
+                // Sàn gỗ nâu nhạt cao cấp (Luxury Oak Parquet) lặp Tiled liền mạch
+                floorSr.drawMode = SpriteDrawMode.Tiled;
+                floorSr.size = new Vector2(targetW, targetH);
+                floorObj.transform.localScale = Vector3.one;
+
+                // Thảm nhung đỏ hoàng gia viền thêu vàng chạy dọc hành lang giữa toa
+                var runnerObj = new GameObject("Carriage_LuxuryRunnerCarpet");
+                runnerObj.transform.SetParent(_carriageRoot.transform, false);
+                runnerObj.transform.position = new Vector3(0, 0, 0.02f);
+                var runnerSr = runnerObj.AddComponent<SpriteRenderer>();
+                runnerSr.sprite = RestCarriageVisuals.GetLuxuryRunnerCarpetSprite();
+                runnerSr.drawMode = SpriteDrawMode.Tiled;
+                runnerSr.size = new Vector2(3.6f, targetH);
+                runnerSr.sortingOrder = 0;
+            }
+            else if (useSingleImageFloor)
             {
                 // Chế độ bao trọn: Phóng to 1 ảnh duy nhất XxX bao trọn diện tích lòng toa tàu
                 floorSr.drawMode = SpriteDrawMode.Simple;
@@ -173,7 +208,7 @@ namespace InfiniteDungeon.Dungeon
                 if (spriteH <= 0.01f) spriteH = 16f;
 
                 floorObj.transform.localScale = new Vector3(targetW / spriteW, targetH / spriteH, 1f);
-                Debug.Log($"<color=#55FF77><b>[CarriageGenerator2D]</b> Toa {carriageNumber} ({biome}): Sàn '{floorSr.sprite?.name}' ({floorSr.sprite?.rect.width}x{floorSr.sprite?.rect.height}px) -> Target=({targetW:F1}x{targetH:F1}) - Scale=({floorObj.transform.localScale.x:F2}, {floorObj.transform.localScale.y:F2})</color>");
+                Debug.Log($"<color=#55FF77><b>[CarriageGenerator2D]</b> Toa {carriageNumber}: Sàn '{floorSr.sprite?.name}' ({floorSr.sprite?.rect.width}x{floorSr.sprite?.rect.height}px) -> Target=({targetW:F1}x{targetH:F1}) - Scale=({floorObj.transform.localScale.x:F2}, {floorObj.transform.localScale.y:F2})</color>");
             }
             else
             {
@@ -186,7 +221,42 @@ namespace InfiniteDungeon.Dungeon
             var wallsRoot = new GameObject("Walls");
             wallsRoot.transform.SetParent(_carriageRoot.transform, false);
 
-            if (isFullWallOverlay && !hideWallSprites)
+            if (_isCurrentRestCarriage)
+            {
+                // Toa nghỉ: Tường ốp gỗ gụ hoàng gia nẹp viền chỉ vàng
+                CreateWall(wallsRoot.transform, "Wall_West", new Vector2(-halfW + 0.5f, 0), new Vector2(1f, h), true);
+                CreateWall(wallsRoot.transform, "Wall_East", new Vector2(halfW - 0.5f, 0), new Vector2(1f, h), true);
+
+                // DÃY CỬA SỔ TOA TÀU CAO CẤP NHÌN RA NGOÀI TRỜI (SCENIC WINDOW MODELS)
+                // Cửa sổ là model độc quyền gồm khung vòm đồng, rèm nhung đỏ, kính trong suốt và bầu trời sao đêm bên ngoài
+                var windowsRoot = new GameObject("Luxury_Windows");
+                windowsRoot.transform.SetParent(_carriageRoot.transform, false);
+                var windowSprite = RestCarriageVisuals.GetLuxuryWindowSprite();
+
+                float[] windowYPositions = { -12f, -6f, 0f, 6f, 12f };
+                foreach (float wy in windowYPositions)
+                {
+                    // Cửa sổ vách trái (West)
+                    var winW = new GameObject($"Window_West_{wy}");
+                    winW.transform.SetParent(windowsRoot.transform, false);
+                    winW.transform.position = new Vector3(-halfW + 0.95f, wy, 0f);
+                    var srW = winW.AddComponent<SpriteRenderer>();
+                    srW.sprite = windowSprite;
+                    srW.sortingOrder = 2;
+                    winW.transform.localScale = new Vector3(1.2f, 1.2f, 1f);
+
+                    // Cửa sổ vách phải (East - lật đối xứng)
+                    var winE = new GameObject($"Window_East_{wy}");
+                    winE.transform.SetParent(windowsRoot.transform, false);
+                    winE.transform.position = new Vector3(halfW - 0.95f, wy, 0f);
+                    var srE = winE.AddComponent<SpriteRenderer>();
+                    srE.sprite = windowSprite;
+                    srE.flipX = true;
+                    srE.sortingOrder = 2;
+                    winE.transform.localScale = new Vector3(1.2f, 1.2f, 1f);
+                }
+            }
+            else if (isFullWallOverlay && !hideWallSprites)
             {
                 // Tạo 1 khung tranh tường toàn thể duy nhất bao trọn kích thước toa (đúng tỷ lệ tranh, không bị bóp méo)
                 var wallOverlayObj = new GameObject("Carriage_Walls_Overlay");
@@ -203,16 +273,19 @@ namespace InfiniteDungeon.Dungeon
                 if (wallSpriteH <= 0.01f) wallSpriteH = 1f;
 
                 wallOverlayObj.transform.localScale = new Vector3(w / wallSpriteW, h / wallSpriteH, 1f);
-                Debug.Log($"<color=#55FF77><b>[CarriageGenerator2D]</b> Toa {carriageNumber} ({biome}): Khung tường toàn thể '{wallSprite.name}' ({wallSprite.rect.width}x{wallSprite.rect.height}px) -> Target=({w:F1}x{h:F1}) - Scale=({wallOverlayObj.transform.localScale.x:F2}, {wallOverlayObj.transform.localScale.y:F2})</color>");
+                Debug.Log($"<color=#55FF77><b>[CarriageGenerator2D]</b> Toa {carriageNumber}: Khung tường toàn thể '{wallSprite.name}' ({wallSprite.rect.width}x{wallSprite.rect.height}px) -> Target=({w:F1}x{h:F1}) - Scale=({wallOverlayObj.transform.localScale.x:F2}, {wallOverlayObj.transform.localScale.y:F2})</color>");
             }
 
             // Thiết lập độ dày Collider vách 2 bên phù hợp (khớp với bề rộng vách trên tranh vẽ)
             float sideWallThickness = isFullWallOverlay ? 1.8f : 1f;
-            bool renderSubWalls = !isFullWallOverlay;
+            bool renderSubWalls = !isFullWallOverlay && !_isCurrentRestCarriage;
 
             // Left & Right Walls
-            CreateWall(wallsRoot.transform, "Wall_West", new Vector2(-halfW + sideWallThickness * 0.5f, 0), new Vector2(sideWallThickness, h), renderSubWalls);
-            CreateWall(wallsRoot.transform, "Wall_East", new Vector2(halfW - sideWallThickness * 0.5f, 0), new Vector2(sideWallThickness, h), renderSubWalls);
+            if (!_isCurrentRestCarriage)
+            {
+                CreateWall(wallsRoot.transform, "Wall_West", new Vector2(-halfW + sideWallThickness * 0.5f, 0), new Vector2(sideWallThickness, h), renderSubWalls);
+                CreateWall(wallsRoot.transform, "Wall_East", new Vector2(halfW - sideWallThickness * 0.5f, 0), new Vector2(sideWallThickness, h), renderSubWalls);
+            }
 
             // Top Wall (Exit door gap in center)
             float halfDoorWidth = 1.5f;
@@ -347,6 +420,28 @@ namespace InfiniteDungeon.Dungeon
 
         private void SpawnDecoration(Transform parent, int index, DecorationSlot dec, Vector2 pos)
         {
+            if (_isCurrentRestCarriage)
+            {
+                // Toa Nghỉ Thượng Lưu: Thay thế vật cản bằng Bình hoa hoàng gia và Đèn tường đồng cổ điển
+                var luxuryDeco = new GameObject($"LuxuryDeco_{index}_{dec.type}");
+                luxuryDeco.transform.SetParent(parent, false);
+                luxuryDeco.transform.position = pos;
+                var sr = luxuryDeco.AddComponent<SpriteRenderer>();
+                sr.sortingOrder = 3;
+
+                if (dec.type == DecorationType.POT || dec.type == DecorationType.CRATE)
+                {
+                    sr.sprite = RestCarriageVisuals.GetLuxuryVaseSprite();
+                    luxuryDeco.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
+                }
+                else
+                {
+                    sr.sprite = RestCarriageVisuals.GetLuxurySconceSprite();
+                    luxuryDeco.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
+                }
+                return;
+            }
+
             switch (dec.type)
             {
                 case DecorationType.CRATE:

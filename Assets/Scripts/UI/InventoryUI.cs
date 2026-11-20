@@ -268,7 +268,7 @@ namespace InfiniteDungeon.UI
                 {
                     gridHeader.fontSize = UIFontConfig.INV_HEADER_FONT_SIZE;
                     if (GameFontManager.VietnameseFont != null) gridHeader.font = GameFontManager.VietnameseFont;
-                    gridHeader.text = $"KHO ĐỒ BA LÔ   <color=#FCD34D><b>🪙 {run.gold} VÀNG</b></color>";
+                    gridHeader.text = $"KHO ĐỒ BA LÔ   <color=#FCD34D><b>[{run.gold} VÀNG]</b></color>";
                 }
             }
 

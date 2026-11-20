@@ -52,12 +52,13 @@ namespace InfiniteDungeon.Dungeon
 
             var promptObj = new GameObject("ShopHeaderPrompt");
             promptObj.transform.SetParent(transform, false);
-            promptObj.transform.localPosition = new Vector3(0, 2.2f, 0);
+            promptObj.transform.localPosition = new Vector3(0, 2.35f, 0);
 
             _promptTmp = promptObj.AddComponent<TextMeshPro>();
             _promptTmp.enableWordWrapping = false;
             _promptTmp.alignment = TextAlignmentOptions.Center;
-            _promptTmp.fontSize = UIFontConfig.WORLD_CHEST_PROMPT_FONT_SIZE + 2;
+            _promptTmp.fontSize = 3.2f;
+            _promptTmp.lineSpacing = 10f;
             if (GameFontManager.VietnameseFont != null) _promptTmp.font = GameFontManager.VietnameseFont;
             _promptTmp.sortingOrder = 15;
             _promptTmp.outlineColor = Color.black;
@@ -87,14 +88,14 @@ namespace InfiniteDungeon.Dungeon
 
         private void BuildShopPedestals()
         {
-            // Bố trí 3 bục phía trước mặt Thương Nhân: Trái (-1.4), Giữa (0), Phải (1.4)
-            float[] xOffsets = { -1.5f, 0f, 1.5f };
+            // Bố trí 3 bục phía trước mặt Thương Nhân: Trái (-1.8), Giữa (0), Phải (1.8)
+            float[] xOffsets = { -1.8f, 0f, 1.8f };
 
             for (int i = 0; i < 3; i++)
             {
                 var ped = new GameObject($"Pedestal_{i}");
                 ped.transform.SetParent(transform, false);
-                ped.transform.localPosition = new Vector3(xOffsets[i], -1.1f, 0f);
+                ped.transform.localPosition = new Vector3(xOffsets[i], -1.15f, 0f);
 
                 var pedSr = ped.AddComponent<SpriteRenderer>();
                 pedSr.sprite = RestCarriageVisuals.GetPedestalSprite();
@@ -110,13 +111,15 @@ namespace InfiniteDungeon.Dungeon
                 itemIconGo.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
                 _itemSrs[i] = itemSr;
 
-                // Bong bóng giá tiền lơ lửng trên đầu bục
+                // Bong bóng giá tiền nhỏ gọn, canh lề chuẩn xác
                 var priceGo = new GameObject("PriceTagBubble");
                 priceGo.transform.SetParent(ped.transform, false);
-                priceGo.transform.localPosition = new Vector3(0, 1.15f, 0);
+                priceGo.transform.localPosition = new Vector3(0, 0.95f, 0);
                 var priceTmp = priceGo.AddComponent<TextMeshPro>();
+                priceTmp.enableWordWrapping = false;
                 priceTmp.alignment = TextAlignmentOptions.Center;
-                priceTmp.fontSize = 10;
+                priceTmp.fontSize = 2.4f;
+                priceTmp.lineSpacing = 5f;
                 if (GameFontManager.VietnameseFont != null) priceTmp.font = GameFontManager.VietnameseFont;
                 priceTmp.sortingOrder = 16;
                 priceTmp.outlineColor = Color.black;
@@ -140,11 +143,11 @@ namespace InfiniteDungeon.Dungeon
                 {
                     if (ware.isSold)
                     {
-                        _priceTags[i].text = "<color=#6B7280>ĐÃ BÁN</color>";
+                        _priceTags[i].text = "<color=#9CA3AF>ĐÃ BÁN</color>";
                     }
                     else
                     {
-                        _priceTags[i].text = $"<color=#FACC15><b>{ware.price} 🪙</b></color>\n<size=8><color=#93C5FD>[Phím {i + 1}]</color></size>";
+                        _priceTags[i].text = $"<color=#FACC15><b>{ware.price} Vàng</b></color>\n<size=1.8><color=#93C5FD>[Phím {i + 1}]</color></size>";
                     }
                 }
             }

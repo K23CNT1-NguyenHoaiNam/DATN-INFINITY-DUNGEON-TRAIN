@@ -46,6 +46,15 @@ namespace InfiniteDungeon.Dungeon
         public event Action OnCarriageCleared;
         public event Action<int> OnCarriageStarted;
 
+        public enum RestStationKind
+        {
+            MERCHANT_SHOP = 0,
+            DWARF_FORGE = 1,
+            WISHING_WELL = 2
+        }
+
+        private RestStationKind _lastRestStationKind = (RestStationKind)(-1);
+
         private void Awake()
         {
             Instance = this;
@@ -383,57 +392,95 @@ namespace InfiniteDungeon.Dungeon
             }
 
             // =========================================================================
-            // PHÂN CHIA TOA NGHỈ THÀNH 3 KHU VỰC RIÊNG BIỆT (SOUL KNIGHT STYLE)
+            // LUÂN PHIÊN NGẪU NHIÊN 1 TRONG 3 CHỨC NĂNG CHO TOA NGHỈ THƯỢNG LƯU
+            // Không đồng thời xuất hiện cả 3 trạm để không gian thoáng đãng, sang trọng
             // =========================================================================
-
-            // 1. KHU CỬA HÀNG THƯƠNG NHÂN (GÓC TRÊN BÊN TRÁI: x = -4.2, y = 5.0)
-            var shopRug = new GameObject("Rug_MerchantShop", typeof(SpriteRenderer));
-            shopRug.transform.position = new Vector3(-4.2f, 4.4f, 0f);
-            var shopRugSr = shopRug.GetComponent<SpriteRenderer>();
-            shopRugSr.sprite = RestCarriageVisuals.GetPurpleCarpetSprite();
-            shopRugSr.sortingOrder = 1;
-            shopRug.transform.localScale = new Vector3(1.3f, 1.3f, 1f);
-            _restStationObjects.Add(shopRug);
-
-            var shopObj = new GameObject("Station_MerchantShop", typeof(BoxCollider2D), typeof(SpriteRenderer), typeof(MerchantShopStation2D));
-            shopObj.transform.position = new Vector3(-4.2f, 5.0f, 0f);
-            var shopCol = shopObj.GetComponent<BoxCollider2D>();
-            if (shopCol != null) { shopCol.isTrigger = true; shopCol.size = new Vector2(4.0f, 3.2f); }
-            _restStationObjects.Add(shopObj);
-
-            // 2. KHU LÒ RÈN NGƯỜI LÙN (GÓC TRÊN BÊN PHẢI: x = 4.2, y = 5.0)
-            var forgeRug = new GameObject("Rug_DwarfForge", typeof(SpriteRenderer));
-            forgeRug.transform.position = new Vector3(4.2f, 4.4f, 0f);
-            var forgeRugSr = forgeRug.GetComponent<SpriteRenderer>();
-            forgeRugSr.sprite = RestCarriageVisuals.GetSmithyCarpetSprite();
-            forgeRugSr.sortingOrder = 1;
-            forgeRug.transform.localScale = new Vector3(1.3f, 1.3f, 1f);
-            _restStationObjects.Add(forgeRug);
-
-            var forgeObj = new GameObject("Station_DwarfForge", typeof(BoxCollider2D), typeof(SpriteRenderer), typeof(DwarfForgeStation2D));
-            forgeObj.transform.position = new Vector3(4.2f, 5.0f, 0f);
-            var forgeCol = forgeObj.GetComponent<BoxCollider2D>();
-            if (forgeCol != null) { forgeCol.isTrigger = true; forgeCol.size = new Vector2(3.8f, 3.2f); }
-            _restStationObjects.Add(forgeObj);
-
-            // 3. KHU GIẾNG ƯỚC NGUYỆN MA THUẬT (TRUNG TÂM PHÍA DƯỚI: x = 0, y = -1.5)
-            var wellRug = new GameObject("Rug_WishingWell", typeof(SpriteRenderer));
-            wellRug.transform.position = new Vector3(0f, -1.5f, 0f);
-            var wellRugSr = wellRug.GetComponent<SpriteRenderer>();
-            wellRugSr.sprite = RestCarriageVisuals.GetRuneCarpetSprite();
-            wellRugSr.sortingOrder = 1;
-            wellRug.transform.localScale = new Vector3(1.35f, 1.35f, 1f);
-            _restStationObjects.Add(wellRug);
-
-            var wellObj = new GameObject("Station_WishingWell", typeof(CircleCollider2D), typeof(SpriteRenderer), typeof(WishingWellStation2D));
-            wellObj.transform.position = new Vector3(0f, -1.5f, 0f);
-            var wellCol = wellObj.GetComponent<CircleCollider2D>();
-            if (wellCol != null) { wellCol.isTrigger = true; wellCol.radius = 2.2f; }
-            _restStationObjects.Add(wellObj);
-
-            if (HUDManager.Instance != null)
+            var availableStations = new List<RestStationKind> {
+                RestStationKind.MERCHANT_SHOP,
+                RestStationKind.DWARF_FORGE,
+                RestStationKind.WISHING_WELL
+            };
+            if (_lastRestStationKind >= 0 && availableStations.Contains(_lastRestStationKind))
             {
-                HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ DƯỠNG (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#C084FC>CỬA HÀNG</color>  •  <color=#38BDF8>GIẾNG ƯỚC (1 VÀNG)</color>  •  <color=#F97316>LÒ RÈN NGƯỜI LÙN</color>");
+                availableStations.Remove(_lastRestStationKind);
+            }
+            RestStationKind chosenStation = availableStations[UnityEngine.Random.Range(0, availableStations.Count)];
+            _lastRestStationKind = chosenStation;
+
+            switch (chosenStation)
+            {
+                case RestStationKind.MERCHANT_SHOP:
+                {
+                    // Thảm nhung tím trung tâm
+                    var shopRug = new GameObject("Rug_MerchantShop", typeof(SpriteRenderer));
+                    shopRug.transform.position = new Vector3(0f, 0.8f, 0f);
+                    var shopRugSr = shopRug.GetComponent<SpriteRenderer>();
+                    shopRugSr.sprite = RestCarriageVisuals.GetPurpleCarpetSprite();
+                    shopRugSr.sortingOrder = 1;
+                    shopRug.transform.localScale = new Vector3(1.6f, 1.4f, 1f);
+                    _restStationObjects.Add(shopRug);
+
+                    // Trạm Cửa hàng Thương nhân bí ẩn
+                    var shopObj = new GameObject("Station_MerchantShop", typeof(BoxCollider2D), typeof(SpriteRenderer), typeof(MerchantShopStation2D));
+                    shopObj.transform.position = new Vector3(0f, 1.6f, 0f);
+                    var shopCol = shopObj.GetComponent<BoxCollider2D>();
+                    if (shopCol != null) { shopCol.isTrigger = true; shopCol.size = new Vector2(4.8f, 3.2f); }
+                    _restStationObjects.Add(shopObj);
+
+                    if (HUDManager.Instance != null)
+                    {
+                        HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ THƯỢNG LƯU (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#C084FC>★ CỬA HÀNG THƯƠNG NHÂN BÍ ẨN ★</color>");
+                    }
+                    break;
+                }
+                case RestStationKind.DWARF_FORGE:
+                {
+                    // Thảm rèn đúc trung tâm
+                    var forgeRug = new GameObject("Rug_DwarfForge", typeof(SpriteRenderer));
+                    forgeRug.transform.position = new Vector3(0f, 0.8f, 0f);
+                    var forgeRugSr = forgeRug.GetComponent<SpriteRenderer>();
+                    forgeRugSr.sprite = RestCarriageVisuals.GetSmithyCarpetSprite();
+                    forgeRugSr.sortingOrder = 1;
+                    forgeRug.transform.localScale = new Vector3(1.6f, 1.4f, 1f);
+                    _restStationObjects.Add(forgeRug);
+
+                    // Trạm Lò rèn Người Lùn
+                    var forgeObj = new GameObject("Station_DwarfForge", typeof(BoxCollider2D), typeof(SpriteRenderer), typeof(DwarfForgeStation2D));
+                    forgeObj.transform.position = new Vector3(0f, 1.2f, 0f);
+                    var forgeCol = forgeObj.GetComponent<BoxCollider2D>();
+                    if (forgeCol != null) { forgeCol.isTrigger = true; forgeCol.size = new Vector2(4.0f, 3.2f); }
+                    _restStationObjects.Add(forgeObj);
+
+                    if (HUDManager.Instance != null)
+                    {
+                        HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ THƯỢNG LƯU (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#FB923C>★ LÒ RÈN NGƯỜI LÙN THẦN BÍ ★</color>");
+                    }
+                    break;
+                }
+                case RestStationKind.WISHING_WELL:
+                {
+                    // Thảm nước thần trung tâm
+                    var wellRug = new GameObject("Rug_WishingWell", typeof(SpriteRenderer));
+                    wellRug.transform.position = new Vector3(0f, 0.8f, 0f);
+                    var wellRugSr = wellRug.GetComponent<SpriteRenderer>();
+                    wellRugSr.sprite = RestCarriageVisuals.GetRuneCarpetSprite();
+                    wellRugSr.sortingOrder = 1;
+                    wellRug.transform.localScale = new Vector3(1.6f, 1.6f, 1f);
+                    _restStationObjects.Add(wellRug);
+
+                    // Trạm Giếng ước nguyện ma thuật
+                    var wellObj = new GameObject("Station_WishingWell", typeof(CircleCollider2D), typeof(SpriteRenderer), typeof(WishingWellStation2D));
+                    wellObj.transform.position = new Vector3(0f, 0.8f, 0f);
+                    var wellCol = wellObj.GetComponent<CircleCollider2D>();
+                    if (wellCol != null) { wellCol.isTrigger = true; wellCol.radius = 2.4f; }
+                    _restStationObjects.Add(wellObj);
+
+                    if (HUDManager.Instance != null)
+                    {
+                        HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ THƯỢNG LƯU (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#38BDF8>★ GIẾNG ƯỚC NGUYỆN MA THUẬT ★</color>");
+                    }
+                    break;
+                }
             }
         }
 
