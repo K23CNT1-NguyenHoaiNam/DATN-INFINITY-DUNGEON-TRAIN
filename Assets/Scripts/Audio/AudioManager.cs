@@ -304,7 +304,7 @@ namespace InfiniteDungeon.Audio
             _sfxChestOpen = Resources.Load<AudioClip>("Audio/sfx_chest") ?? SynthChestOpen();
         }
 
-        // --- Synth BGM Toa Tàu Hầm Ngục (Dungeon Dark Synth, 6 giây lặp liền mạch) ---
+        // --- Synth BGM Toa Tàu Hầm Ngục (Không Bass - Ethereal Ambient & Chime, 6.4 giây lặp liền mạch) ---
         private AudioClip SynthDungeonBgm()
         {
             int sampleRate = 22050;
@@ -312,39 +312,54 @@ namespace InfiniteDungeon.Audio
             int samplesCount = (int)(sampleRate * duration);
             float[] samples = new float[samplesCount];
 
-            // Thang âm Rê thứ D-Minor (D2, F2, G2, A2, C3)
-            float[] bassNotes = { 73.42f, 87.31f, 98.00f, 110.00f }; 
-            float noteDuration = duration / 4f;
+            // Hòa âm không bass (Dm -> Bb -> C -> Dm), tất cả nốt từ D4 (293Hz) trở lên
+            float[][] chordFrequencies = new float[][]
+            {
+                new float[] { 293.66f, 349.23f, 440.00f }, // Dm: D4, F4, A4
+                new float[] { 293.66f, 349.23f, 466.16f }, // Bb: D4, F4, Bb4
+                new float[] { 329.63f, 392.00f, 523.25f }, // C:  E4, G4, C5
+                new float[] { 293.66f, 440.00f, 587.33f }  // Dm: D4, A4, D5
+            };
+            float barDuration = duration / chordFrequencies.Length;
+            float[] chimeNotes = { 587.33f, 659.25f, 783.99f, 880.00f, 783.99f, 659.25f, 587.33f, 440.00f };
+            float chimeStep = duration / chimeNotes.Length;
 
             for (int i = 0; i < samplesCount; i++)
             {
                 float t = (float)i / sampleRate;
-                int bar = (int)(t / noteDuration) % bassNotes.Length;
-                float bassFreq = bassNotes[bar];
+                int barIndex = (int)(t / barDuration) % chordFrequencies.Length;
+                float[] chord = chordFrequencies[barIndex];
 
-                // 1. Deep sub-bass pulse
-                float subBass = Mathf.Sin(2f * Mathf.PI * bassFreq * t) * 0.35f;
+                // 1. Ambient Chime Pad (Lush ethereal harmonic pad, không có sub-bass)
+                float padLfo = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * 0.35f * t);
+                float pad = (
+                    Mathf.Sin(2f * Mathf.PI * chord[0] * t) * 0.22f +
+                    Mathf.Sin(2f * Mathf.PI * chord[1] * t) * 0.18f +
+                    Mathf.Sin(2f * Mathf.PI * chord[2] * t) * 0.14f
+                ) * padLfo;
 
-                // 2. Ambient harmonic chime pad (D4, A4)
-                float pad1 = Mathf.Sin(2f * Mathf.PI * 293.66f * t) * 0.12f;
-                float pad2 = Mathf.Sin(2f * Mathf.PI * 440.00f * t) * 0.08f;
-                float padLfo = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 0.4f * t);
+                // 2. Chime melody nhẹ nhàng
+                int chimeIdx = (int)(t / chimeStep) % chimeNotes.Length;
+                float chimeFreq = chimeNotes[chimeIdx];
+                float chimeFrac = (t % chimeStep) / chimeStep;
+                float chimeEnv = Mathf.Exp(-4.5f * chimeFrac);
+                float chime = Mathf.Sin(2f * Mathf.PI * chimeFreq * t) * chimeEnv * 0.16f;
 
-                // 3. Subtle train rail percussion click on every quarter beat (0.4s)
+                // 3. Tiếng nhịp bánh tàu ray nhẹ nhàng
                 float beatFrac = (t % 0.4f) / 0.4f;
                 float railClick = 0f;
-                if (beatFrac < 0.08f)
+                if (beatFrac < 0.06f)
                 {
-                    float clickEnv = 1f - (beatFrac / 0.08f);
-                    railClick = (UnityEngine.Random.value * 2f - 1f) * clickEnv * 0.14f;
+                    float clickEnv = 1f - (beatFrac / 0.06f);
+                    railClick = (UnityEngine.Random.value * 2f - 1f) * clickEnv * 0.12f;
                 }
 
-                // Seamless fade-in/fade-out at edges of loop
+                // Khử click đầu/cuối vòng lặp (Seamless loop edge fade)
                 float edgeFade = 1f;
                 if (i < 500) edgeFade = i / 500f;
                 else if (i > samplesCount - 500) edgeFade = (samplesCount - i) / 500f;
 
-                samples[i] = (subBass + (pad1 + pad2) * padLfo + railClick) * edgeFade * 0.85f;
+                samples[i] = (pad + chime + railClick) * edgeFade * 0.85f;
             }
 
             var clip = AudioClip.Create("Bgm_Dungeon_Synth", samplesCount, 1, sampleRate, false);
