@@ -121,9 +121,10 @@ namespace InfiniteDungeon.Entities
             }
             else
             {
-                var enemies = FindObjectsOfType<EnemyController2D>();
-                foreach (var e in enemies)
+                var enemies = EnemyController2D.ActiveEnemies;
+                for (int i = 0; i < enemies.Count; i++)
                 {
+                    var e = enemies[i];
                     if (e != null && e.IsAlive)
                     {
                         float d = Vector2.Distance(transform.position, e.transform.position);

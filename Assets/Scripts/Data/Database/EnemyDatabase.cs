@@ -46,7 +46,7 @@ namespace InfiniteDungeon.Data.Database
             },
             [EnemyType.BARRICADE_GOLEM] = new EnemyStats
             {
-                id = "barricade_golem", name = "Barricade Golem", type = EnemyType.BARRICADE_GOLEM, role = EnemyRole.TANK_SHIELD,
+                id = "barricade_golem", name = "Golem Nham Thạch Núi Lửa", type = EnemyType.BARRICADE_GOLEM, role = EnemyRole.TANK_SHIELD,
                 hp = 160, contactDamage = 14, speed = 30f, xpValue = 25, attackRange = 40f
             },
             [EnemyType.SLIME_SPLITTER] = new EnemyStats

@@ -153,6 +153,8 @@ namespace InfiniteDungeon.Dungeon
 
             var diff = BalancingDatabase.GetDifficultyForCarriage(currentCarriage);
             var currentBiome = CarriageGenerator2D.GetBiomeForCarriage(currentCarriage);
+            var squad = GetSquadForBiome(currentBiome);
+            var spawnedPositions = new List<Vector2>();
 
             if (isBossCarriage)
             {
@@ -160,25 +162,29 @@ namespace InfiniteDungeon.Dungeon
                 EnemyType bossType = PickThemedBossType(currentBiome);
                 SpawnEnemy(bossType, new Vector2(0f, 6f), diff, true);
 
-                // Thêm quái lâu la phụ tá Boss ĐÚNG THEO CHỦ ĐỀ TOA TÀU VÀ ĐA DẠNG VAI TRÒ
+                // Quái lâu la phụ tá Boss xuất hiện phân bổ ngẫu nhiên rộng khắp sàn tàu
                 int minionCount = 3 + Mathf.Min(8, currentCarriage / 2);
                 for (int i = 0; i < minionCount; i++)
                 {
                     EnemyType minionType = PickThemedEnemyType(currentBiome, i, minionCount, diff.eliteChance * 0.5f);
-                    Vector2 pos = GetSpawnPosition(i);
+                    Vector2 pos = GetRandomCarriageSpawnPosition(spawnedPositions);
                     SpawnEnemy(minionType, pos, diff, false);
                 }
             }
             else
             {
-                // Số lượng quái vật tăng lũy tiến rõ rệt theo từng toa tàu và từng đợt (wave)
+                // =========================================================================
+                // QUÁI THEO TỪNG WAVE: XUẤT HIỆN NGẪU NHIÊN Ở MỌI NƠI TRÊN BẢN ĐỒ
+                // Đầy đủ mọi vai trò (Tank, Melee, Ranged, Caster, Support) nhưng phân tán
+                // tự nhiên, không bị gom cụm hay cố định một chỗ gây đè chồng lên nhau.
+                // =========================================================================
                 int baseCount = 4 + (waveNumber - 1) * 3 + Mathf.FloorToInt((currentCarriage - 1) * 2.2f);
-                int totalCount = Mathf.Clamp(Mathf.RoundToInt(baseCount * diff.countMultiplier), 4, 40);
+                int totalCount = Mathf.Clamp(Mathf.RoundToInt(baseCount * diff.countMultiplier), 4, 35);
 
                 for (int i = 0; i < totalCount; i++)
                 {
                     EnemyType type = PickThemedEnemyType(currentBiome, i, totalCount, diff.eliteChance);
-                    Vector2 pos = GetSpawnPosition(i);
+                    Vector2 pos = GetRandomCarriageSpawnPosition(spawnedPositions);
                     SpawnEnemy(type, pos, diff, false);
                 }
             }
@@ -189,6 +195,51 @@ namespace InfiniteDungeon.Dungeon
             }
 
             _isSpawningWave = false;
+        }
+
+        /// <summary>
+        /// Sinh vị trí ngẫu nhiên rộng rãi trên khắp bản đồ sàn tàu:
+        /// - Tránh đè lên vị trí người chơi (cách tối thiểu 3.2m).
+        /// - Tránh sinh đè lên nhau giữa các con quái (cách tối thiểu 1.15m).
+        /// - Nằm gọn trong lòng sàn tàu hợp lệ.
+        /// </summary>
+        private Vector2 GetRandomCarriageSpawnPosition(List<Vector2> existingPositions)
+        {
+            Vector2 playerPos = PlayerController2D.Instance != null
+                ? (Vector2)PlayerController2D.Instance.transform.position
+                : new Vector2(0f, -8f);
+
+            for (int attempt = 0; attempt < 30; attempt++)
+            {
+                float x = UnityEngine.Random.Range(-4.6f, 4.6f);
+                float y = UnityEngine.Random.Range(-7.5f, 9.5f);
+                Vector2 candidate = new Vector2(x, y);
+
+                // Giữ khoảng cách an toàn với Người chơi
+                if (Vector2.Distance(candidate, playerPos) < 3.2f) continue;
+
+                // Tránh sinh chồng đè lên quái khác
+                bool tooClose = false;
+                for (int j = 0; j < existingPositions.Count; j++)
+                {
+                    if (Vector2.Distance(candidate, existingPositions[j]) < 1.15f)
+                    {
+                        tooClose = true;
+                        break;
+                    }
+                }
+
+                if (!tooClose)
+                {
+                    existingPositions.Add(candidate);
+                    return candidate;
+                }
+            }
+
+            // Fallback ngẫu nhiên an toàn nếu sàn tàu đông đúc
+            Vector2 fallback = new Vector2(UnityEngine.Random.Range(-4.2f, 4.2f), UnityEngine.Random.Range(-6.5f, 8.5f));
+            existingPositions.Add(fallback);
+            return fallback;
         }
 
         private void SpawnEnemy(EnemyType type, Vector2 position, BalancingDatabase.DifficultyParams diff, bool isBoss)
@@ -202,6 +253,7 @@ namespace InfiniteDungeon.Dungeon
             if (enemy != null)
             {
                 var stats = EnemyDatabase.GetScaledStats(type, currentCarriage, currentWave);
+                stats.isBoss = isBoss; // Đảm bảo quái wave thông thường tuyệt đối không bị nhận nhầm là Boss!
 
                 // Apply exact balancing scaling (sát thương và máu tăng tiến chuẩn từ EnemyDatabase)
                 stats.hp = Mathf.RoundToInt(stats.hp * (isBoss ? BalancingDatabase.BOSS_HP_MULTIPLIER : 1f));

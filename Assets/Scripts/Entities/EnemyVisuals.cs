@@ -469,6 +469,43 @@ namespace InfiniteDungeon.Entities
                     break;
                 }
 
+                case EnemyType.BARRICADE_GOLEM:
+                {
+                    // Golem Nham Thạch Núi Lửa (Volcanic Magma Golem): Đá bazan đen nứt nẻ, lõi dung nham sôi sục
+                    Color basaltDark = new Color(0.20f, 0.14f, 0.16f);
+                    Color basaltMid = new Color(0.32f, 0.22f, 0.24f);
+                    Color magmaOrange = new Color(1.0f, 0.45f, 0.10f);
+                    Color magmaYellow = new Color(1.0f, 0.88f, 0.25f);
+                    Color emberGlow = new Color(0.98f, 0.25f, 0.05f);
+
+                    // Thân đá bazan vững chắc (Torso)
+                    FillRect(pixels, w, 8, 8, 16, 14, basaltDark);
+                    FillRect(pixels, w, 10, 10, 12, 10, basaltMid);
+
+                    // Chân đá nham thạch (Legs)
+                    FillRect(pixels, w, 8, 2, 6, 6, basaltDark);
+                    FillRect(pixels, w, 18, 2, 6, 6, basaltDark);
+
+                    // Cánh tay đá nham thạch khổng lồ (Heavy magma arms)
+                    FillRect(pixels, w, 4, 8, 4, 11, basaltDark);
+                    FillRect(pixels, w, 24, 8, 4, 11, basaltDark);
+
+                    // Đầu tảng đá nham thạch (Head)
+                    FillRect(pixels, w, 11, 21, 10, 8, basaltMid);
+
+                    // Mắt dung nham rực cháy (Burning magma eyes)
+                    pixels[24 * w + 13] = magmaYellow; pixels[24 * w + 14] = Color.white;
+                    pixels[24 * w + 17] = magmaYellow; pixels[24 * w + 18] = Color.white;
+
+                    // Các khe nứt dung nham nóng chảy trên thân và ngực (Lava fissures)
+                    FillRect(pixels, w, 12, 13, 8, 2, magmaOrange);
+                    FillRect(pixels, w, 14, 11, 4, 6, magmaYellow);
+                    pixels[16 * w + 13] = emberGlow; pixels[16 * w + 18] = emberGlow;
+                    pixels[27 * w + 15] = magmaOrange; pixels[28 * w + 16] = magmaYellow;
+                    pixels[12 * w + 5] = magmaOrange; pixels[12 * w + 26] = magmaOrange;
+                    break;
+                }
+
                 default:
                 {
                     FillCircle(pixels, w, 16, 16, 7, Color.red);

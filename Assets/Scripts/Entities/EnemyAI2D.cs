@@ -103,7 +103,7 @@ namespace InfiniteDungeon.Entities
 
             if (dist > 1.4f)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.045f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.052f); // Tăng tốc độ & cự ly truy đuổi cận chiến
             }
             else
             {
@@ -174,9 +174,10 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
-            if (dist > 4.5f)
+            // TĂNG TẦM TRUY ĐUỔI THÊM 30% CHO TANK (từ 4.5f lên 5.85f):
+            if (dist > 5.85f)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.035f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.042f);
             }
             else
             {
@@ -194,39 +195,62 @@ namespace InfiniteDungeon.Entities
 
         private void UpdateRangedBehavior(Vector2 dir, float dist)
         {
-            // Maintain 4 - 6 units distance
-            if (dist < 3.5f)
+            // TĂNG TẦM TRUY ĐUỔI THÊM 30% CHO QUÁI ĐÁNH XA (từ 5.8f lên 7.6f):
+            // - Tầm truy đuổi: 7.6f (ngoài tầm này quái đứng yên, trong tầm 7.6m quái tích cực áp sát mục tiêu)
+            // - Tầm bắn: 4.2f (chỉ bắn khi người chơi bước vào cự ly 4.2f)
+            const float RANGED_DETECT_RANGE = 7.6f;
+            const float RANGED_ATTACK_RANGE = 4.2f;
+
+            if (dist > RANGED_DETECT_RANGE)
             {
-                _controller.Rb.velocity = -dir * (_controller.moveSpeed * 0.04f); // Kite backward
+                _controller.Rb.velocity = Vector2.zero;
+                return;
             }
-            else if (dist > 6f)
+
+            // Duy trì cự ly thả diều 2.4m - 4.2m
+            if (dist < 2.4f)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.04f); // Approach
+                _controller.Rb.velocity = -dir * (_controller.moveSpeed * 0.04f); // Lùi lại
+            }
+            else if (dist > RANGED_ATTACK_RANGE)
+            {
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.045f); // Tiếp cận vào tầm bắn
             }
             else
             {
-                _controller.Rb.velocity = Vector2.zero; // Hold ground and shoot
+                _controller.Rb.velocity = Vector2.zero; // Đứng yên ngắm bắn
             }
 
-            if (_actionCooldownTimer <= 0f)
+            // Chỉ bắn khi người chơi thực sự nằm trong cự ly tầm đánh
+            if (dist <= RANGED_ATTACK_RANGE && _actionCooldownTimer <= 0f)
             {
-                _actionCooldownTimer = 1.8f;
+                _actionCooldownTimer = 1.9f;
                 ShootProjectile(dir);
             }
         }
 
         private void UpdateCasterBehavior(Vector2 dir, float dist)
         {
-            if (dist > 5f)
+            // TĂNG TẦM TRUY ĐUỔI THÊM 30% CHO PHÁP SƯ CASTER (từ 5.5f lên 7.2f):
+            const float CASTER_DETECT_RANGE = 7.2f;
+            const float CASTER_ATTACK_RANGE = 4.2f;
+
+            if (dist > CASTER_DETECT_RANGE)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.035f);
+                _controller.Rb.velocity = Vector2.zero;
+                return;
+            }
+
+            if (dist > CASTER_ATTACK_RANGE)
+            {
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.040f);
             }
             else
             {
                 _controller.Rb.velocity = Vector2.zero;
             }
 
-            if (_actionCooldownTimer <= 0f)
+            if (dist <= CASTER_ATTACK_RANGE && _actionCooldownTimer <= 0f)
             {
                 _actionCooldownTimer = 2.8f;
                 // Cast AOE effect at player position
@@ -255,10 +279,10 @@ namespace InfiniteDungeon.Entities
 
         private void UpdateBufferBehavior(Vector2 dir, float dist)
         {
-            // Hover near friendly mobs or player
-            if (dist > 6f)
+            // Hover near friendly mobs or player (tăng tầm truy đuổi 30% từ 6.0f lên 7.8f)
+            if (dist > 7.8f)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.035f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.038f);
             }
             else
             {
@@ -369,6 +393,7 @@ namespace InfiniteDungeon.Entities
                 }
 
                 proj.Initialize(dir, projSpeed, _controller.contactDamage, false, 0, 10f, false);
+                proj.lifetime = 1.35f; // Giới hạn tầm bay đạn quái, không bay xuyên qua toàn bộ map
                 proj.SetVisual(enemyProjSprite, enemyProjTint, enemyProjScale);
             }
         }
@@ -473,10 +498,10 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
-            // 3. Boss Active Movement (Pursue player or reposition)
-            if (dist > 3.5f)
+            // 3. Boss Active Movement (Pursue player or reposition - tăng tầm truy đuổi 30% từ 3.5f lên 4.6f)
+            if (dist > 4.6f)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.045f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.048f);
             }
             else if (dist < 2.2f)
             {

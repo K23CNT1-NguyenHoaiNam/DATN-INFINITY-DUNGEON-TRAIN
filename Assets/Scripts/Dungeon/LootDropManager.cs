@@ -33,10 +33,14 @@ namespace InfiniteDungeon.Dungeon
 
             var rng = new System.Random();
 
-            // === QUÁI THƯỜNG: RƠI 0-2 VẬT PHẨM (giảm lượng rơi từ quái). TỶ LỆ PHẨM CẤP: TRẮNG 60%, XANH LÁ 30%, XANH LAM 20%, VÀNG 0%, TÍM 0% ===
-            int droppedCount = 0;
+            // =========================================================================
+            // TỶ LỆ RƠI ĐỒ TỪ QUÁI THƯỜNG: CỐ ĐỊNH 10% (FLAT - KHÔNG TĂNG TIẾN)
+            // Tránh tình trạng rơi quá nhiều vật phẩm làm che khuất và cản trở người chơi.
+            // 90% quái thường chết sẽ KHÔNG rơi đồ trên sàn; 10% may mắn rơi tối đa 1 món duy nhất.
+            // =========================================================================
+            const float MOB_ITEM_DROP_CHANCE = 0.10f;
 
-            // 1. Tinh thể XP (giảm 50% lượng XP rơi: 0.30f thay vì 0.60f)
+            // 1. Tinh thể XP: Quái rơi 1 tinh thể XP để người chơi thăng cấp
             if (xpPickupPrefab != null)
             {
                 var xpObj = Instantiate(xpPickupPrefab, position, Quaternion.identity);
@@ -46,67 +50,85 @@ namespace InfiniteDungeon.Dungeon
                     xpComp.xpAmount = Mathf.Max(1, Mathf.RoundToInt(xpValue * 0.30f));
                 }
                 Destroy(xpObj, GameConstants.ITEM_FLOOR_DESPAWN_TIME);
-                droppedCount++;
             }
 
-            // 1b. Tiền tệ Đồng Vàng: Quái thường rơi ~1, 2 đồng / 50% tỉ lệ ra
-            if (Random.value < 0.50f)
+            // 1b. Tiền tệ Đồng Vàng: Tỷ lệ rơi vừa phải (20%), rơi 1-2 đồng
+            if (Random.value < 0.20f)
             {
-                int goldAmount = Random.Range(1, 3); // 1 hoặc 2 đồng vàng
-                SpawnGold(position + new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(-0.3f, 0.3f)), goldAmount);
+                int goldAmount = Random.Range(1, 3);
+                SpawnGold(position + new Vector2(Random.Range(-0.25f, 0.25f), Random.Range(-0.25f, 0.25f)), goldAmount);
             }
 
-            // 1c. Vật phẩm nguyên liệu rèn Lò rèn Người Lùn (stack max 10): 25% tỉ lệ rơi
-            if (Random.value < 0.25f)
+            // 2. VẬT PHẨM TRÊN SÀN (Trang bị / Vũ khí / Rune / Nguyên liệu rèn / Bình máu):
+            // ĐÚNG 10% CƠ HỘI RƠI VẬT PHẨM - TỐI ĐA 1 VẬT PHẨM DUY NHẤT CHO MỖI CON QUÁI!
+            if (Random.value < MOB_ITEM_DROP_CHANCE)
             {
-                Vector2 matOffset = new Vector2(Random.Range(-0.4f, 0.4f), Random.Range(-0.4f, 0.4f));
-                float rollMat = Random.value;
-                if (rollMat < 0.60f)
+                Vector2 itemOffset = new Vector2(Random.Range(-0.35f, 0.35f), Random.Range(-0.35f, 0.35f));
+                float rollType = Random.value;
+
+                if (rollType < 0.50f)
                 {
-                    SpawnCraftMaterial(position + matOffset, "iron_scrap", "Mảnh Sắt Rèn", "Nguyên liệu chế tạo từ quái vật, dùng để rèn trang bị tại Lò rèn Người Lùn.", Rarity.COMMON);
+                    // 50% trong nhóm 10%: Rơi nguyên liệu rèn Lò Rèn Người Lùn (1 món duy nhất)
+                    float rollMat = Random.value;
+                    if (rollMat < 0.65f)
+                    {
+                        SpawnCraftMaterial(position + itemOffset, "iron_scrap", "Mảnh Sắt Rèn", "Nguyên liệu chế tạo từ quái vật, dùng để rèn trang bị tại Lò rèn Người Lùn.", Rarity.COMMON);
+                    }
+                    else if (rollMat < 0.90f)
+                    {
+                        SpawnCraftMaterial(position + itemOffset, "aether_core", "Lõi Tinh Thể Aether", "Khối tinh thể ma thuật dùng để kết hợp và nâng cấp trang bị cao cấp.", Rarity.RARE);
+                    }
+                    else
+                    {
+                        SpawnCraftMaterial(position + itemOffset, "forge_rune", "Đá Cổ Ngữ Lò Rèn", "Đá cổ ngữ huyền bí giúp cường hóa vũ khí lên bậc Sử Thi.", Rarity.EPIC);
+                    }
                 }
-                else if (rollMat < 0.88f)
+                else if (rollType < 0.75f)
                 {
-                    SpawnCraftMaterial(position + matOffset, "aether_core", "Lõi Tinh Thể Aether", "Khối tinh thể ma thuật dùng để kết hợp và nâng cấp trang bị cao cấp.", Rarity.RARE);
+                    // 25% trong nhóm 10%: Rơi Vũ khí hoặc Trang bị (TUYỆT ĐỐI 0% HUYỀN THOẠI/SỬ THI)
+                    if (Random.value < 0.5f)
+                    {
+                        var mobWeapon = WeaponDatabase.RollWeaponForMob(rng);
+                        if (mobWeapon != null && (mobWeapon.rarity == Rarity.LEGENDARY || mobWeapon.rarity == Rarity.EPIC))
+                        {
+                            mobWeapon = WeaponDatabase.RollWeaponOfRarity(rng, Rarity.RARE);
+                        }
+                        if (mobWeapon != null)
+                        {
+                            SpawnFloorItem(position + itemOffset, InventoryItemInstance.CreateWeapon(mobWeapon));
+                        }
+                    }
+                    else
+                    {
+                        var mobGear = EquipmentDatabase.RollEquipmentForMob(rng);
+                        if (mobGear != null && (mobGear.rarity == Rarity.LEGENDARY || mobGear.rarity == Rarity.EPIC))
+                        {
+                            mobGear = EquipmentDatabase.RollEquipmentOfRarity(rng, Rarity.RARE);
+                        }
+                        if (mobGear != null)
+                        {
+                            SpawnFloorItem(position + itemOffset, InventoryItemInstance.CreateGear(mobGear));
+                        }
+                    }
+                }
+                else if (rollType < 0.90f)
+                {
+                    // 15% trong nhóm 10%: Rơi 1 Rune bổ trợ (Tối đa bậc Hiếm - Rare)
+                    var rune = RuneDatabase.RollRuneDropMaxRare(rng);
+                    if (rune != null)
+                    {
+                        SpawnFloorItem(position + itemOffset, InventoryItemInstance.CreateRune(rune));
+                    }
                 }
                 else
                 {
-                    SpawnCraftMaterial(position + matOffset, "forge_rune", "Đá Cổ Ngữ Lò Rèn", "Đá cổ ngữ huyền bí giúp cường hóa vũ khí lên bậc Sử Thi.", Rarity.EPIC);
+                    // 10% trong nhóm 10%: Rơi 1 Bình máu (Health Pickup)
+                    if (healthPickupPrefab != null)
+                    {
+                        var hpObj = Instantiate(healthPickupPrefab, position + itemOffset, Quaternion.identity);
+                        Destroy(hpObj, GameConstants.ITEM_FLOOR_DESPAWN_TIME);
+                    }
                 }
-            }
-
-            // 2. Bình máu (Health Pickup) - tỷ lệ rơi từ quái thường giảm xuống còn 3.5% (trước đây 8%)
-            if (droppedCount < 2 && healthPickupPrefab != null && Random.value < 0.035f)
-            {
-                var hpObj = Instantiate(healthPickupPrefab, position + new Vector2(Random.Range(-0.4f, 0.4f), Random.Range(-0.4f, 0.4f)), Quaternion.identity);
-                Destroy(hpObj, GameConstants.ITEM_FLOOR_DESPAWN_TIME);
-                droppedCount++;
-            }
-
-            // 3. Rơi Vũ khí hoặc Trang bị từ quái thường: tỷ lệ rơi giảm xuống còn 3% (trước đây 6%)
-            if (droppedCount < 2 && Random.value < 0.03f)
-            {
-                Vector2 itemOffset = new Vector2(Random.Range(-0.5f, 0.5f), Random.Range(-0.5f, 0.5f));
-                if (Random.value < 0.5f)
-                {
-                    var mobWeapon = WeaponDatabase.RollWeaponForMob(rng);
-                    SpawnFloorItem(position + itemOffset, InventoryItemInstance.CreateWeapon(mobWeapon));
-                }
-                else
-                {
-                    var mobGear = EquipmentDatabase.RollEquipmentForMob(rng);
-                    SpawnFloorItem(position + itemOffset, InventoryItemInstance.CreateGear(mobGear));
-                }
-                droppedCount++;
-            }
-
-            // 4. Rune bổ trợ - tỷ lệ rơi từ quái thường giảm xuống còn 2% (trước đây 4%)
-            if (droppedCount < 2 && Random.value < 0.02f)
-            {
-                var rune = RuneDatabase.RollRuneDropMaxRare(rng);
-                Vector2 runeOffset = new Vector2(Random.Range(-0.5f, 0.5f), Random.Range(-0.5f, 0.5f));
-                SpawnFloorItem(position + runeOffset, InventoryItemInstance.CreateRune(rune));
-                droppedCount++;
             }
         }
 

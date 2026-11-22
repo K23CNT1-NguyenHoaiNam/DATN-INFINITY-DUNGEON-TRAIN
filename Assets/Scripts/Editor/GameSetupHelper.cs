@@ -385,41 +385,36 @@ namespace InfiniteDungeon.Editor
             menuComp.creditsButton = CreateMenuButton(menuObj.transform, new Vector2(0, -115), "THÔNG TIN (CREDITS)", new Color(0.18f, 0.25f, 0.38f), 300, 48);
 
             // How To Play Panel
-            var htpObj = CreateUIObject("HowToPlayPanel", menuObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(740, 500));
+            var htpObj = CreateUIObject("HowToPlayPanel", menuObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800, 560));
             var htpBg = htpObj.AddComponent<Image>();
-            htpBg.color = new Color(0.08f, 0.08f, 0.12f, 0.98f);
+            htpBg.color = new Color(0.06f, 0.08f, 0.12f, 0.98f);
             menuComp.howToPlayPanel = htpObj;
 
-            var htpTitleObj = CreateUIObject("Title", htpObj.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -25), new Vector2(650, 35));
+            var htpTitleObj = CreateUIObject("Title", htpObj.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(700, 36));
             var htpTitle = htpTitleObj.AddComponent<TextMeshProUGUI>();
-            htpTitle.text = "HƯỚNG DẪN CƠ CHẾ & PHÍM ĐIỀU KHIỂN";
-            htpTitle.fontSize = 22;
+            htpTitle.text = menuComp.howToPlayTitleText;
+            htpTitle.fontSize = 20;
             htpTitle.fontStyle = FontStyles.Bold;
             htpTitle.alignment = TextAlignmentOptions.Center;
-            htpTitle.color = new Color(1f, 0.85f, 0.3f);
+            htpTitle.color = new Color(1f, 0.85f, 0.25f);
+            htpTitle.overflowMode = TextOverflowModes.Ellipsis;
 
-            var htpContentObj = CreateUIObject("Content", htpObj.transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(30, -30), new Vector2(-60, -90));
+            var htpContentObj = CreateUIObject("Content", htpObj.transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var htpContentRt = htpContentObj.GetComponent<RectTransform>();
+            htpContentRt.offsetMin = new Vector2(38, 20);
+            htpContentRt.offsetMax = new Vector2(-38, -64);
             var htpContent = htpContentObj.AddComponent<TextMeshProUGUI>();
-            htpContent.text =
-                "<b>PHÍM ĐIỀU KHIỂN:</b>\n" +
-                "• [W, A, S, D]: Di chuyển nhân vật trong toa tàu\n" +
-                "• [Chuột Trái]: Bắn đạn / Chém kiếm định hướng theo con trỏ\n" +
-                "• [Chuột Phải]: Kích hoạt kỹ năng đặc biệt của vũ khí huyền thoại\n" +
-                "• [1, 2, 3, 4]: Kỹ năng trang bị chính (Mũ, Giáp, Giày, Nhẫn)\n" +
-                "• [B]: Mở Túi Đồ & Quản lý Thú Cưng (Kéo thả, ghép đồ, tháo rune)\n" +
-                "• Đứng yên tự động ngắm bắn kẻ địch gần nhất\n\n" +
-                "<b>CƠ CHẾ SINH TỒN & CHIẾN ĐẤU:</b>\n" +
-                "• Tiêu diệt quái nhặt tinh thể XP (nam châm tự hút) để thăng cấp chọn 3 nâng cấp\n" +
-                "• Cột mốc cấp 5, 10, 15: Nhận chúc phúc huyền thoại Soul Knight\n" +
-                "• Dọn sạch quái mở cửa thoát hiểm và xuất hiện Rương báu phần thưởng\n" +
-                "• Rương báu ưu tiên rơi vũ khí mới khi vũ khí đang cầm bị giảm hơn một nửa độ bền!";
-            htpContent.fontSize = 15;
-            htpContent.lineSpacing = 5f;
-            htpContent.color = new Color(0.85f, 0.9f, 0.95f);
+            htpContent.text = menuComp.howToPlayContentText;
+            htpContent.fontSize = 14f;
+            htpContent.lineSpacing = 3f;
+            htpContent.alignment = TextAlignmentOptions.TopLeft;
+            htpContent.color = new Color(0.92f, 0.94f, 0.96f);
+            htpContent.enableWordWrapping = true;
+            htpContent.overflowMode = TextOverflowModes.Overflow;
 
-            var htpCloseObj = CreateUIObject("CloseBtn", htpObj.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-15, -15), new Vector2(34, 34));
+            var htpCloseObj = CreateUIObject("CloseBtn", htpObj.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-16, -16), new Vector2(36, 36));
             var htpCloseImg = htpCloseObj.AddComponent<Image>();
-            htpCloseImg.color = new Color(0.7f, 0.2f, 0.2f);
+            htpCloseImg.color = new Color(0.85f, 0.22f, 0.22f, 1f);
             menuComp.closeHowToPlayButton = htpCloseObj.AddComponent<Button>();
             var htpCloseTxt = CreateUIObject("Txt", htpCloseObj.transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).AddComponent<TextMeshProUGUI>();
             htpCloseTxt.text = "X";
@@ -430,35 +425,36 @@ namespace InfiniteDungeon.Editor
             htpObj.SetActive(false);
 
             // Credits Panel
-            var credObj = CreateUIObject("CreditsPanel", menuObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(620, 360));
+            var credObj = CreateUIObject("CreditsPanel", menuObj.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(700, 450));
             var credBg = credObj.AddComponent<Image>();
-            credBg.color = new Color(0.08f, 0.08f, 0.12f, 0.98f);
+            credBg.color = new Color(0.06f, 0.08f, 0.12f, 0.98f);
             menuComp.creditsPanel = credObj;
 
-            var credTitleObj = CreateUIObject("Title", credObj.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -25), new Vector2(550, 35));
+            var credTitleObj = CreateUIObject("Title", credObj.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -18), new Vector2(600, 36));
             var credTitle = credTitleObj.AddComponent<TextMeshProUGUI>();
-            credTitle.text = "THÔNG TIN DỰ ÁN (CREDITS)";
-            credTitle.fontSize = 22;
+            credTitle.text = menuComp.creditsTitleText;
+            credTitle.fontSize = 20;
             credTitle.fontStyle = FontStyles.Bold;
             credTitle.alignment = TextAlignmentOptions.Center;
-            credTitle.color = new Color(1f, 0.85f, 0.3f);
+            credTitle.color = new Color(1f, 0.85f, 0.25f);
+            credTitle.overflowMode = TextOverflowModes.Ellipsis;
 
-            var credContentObj = CreateUIObject("Content", credObj.transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(30, -30), new Vector2(-60, -80));
+            var credContentObj = CreateUIObject("Content", credObj.transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var credContentRt = credContentObj.GetComponent<RectTransform>();
+            credContentRt.offsetMin = new Vector2(36, 24);
+            credContentRt.offsetMax = new Vector2(-36, -64);
             var credContent = credContentObj.AddComponent<TextMeshProUGUI>();
-            credContent.text =
-                "<b>ĐỒ ÁN TỐT NGHIỆP (DATN)</b>\n" +
-                "<b>INFINITE DUNGEON TRAIN</b>\n\n" +
-                "• Phiên bản Unity 2D Engine (C#) — Chuyển đổi từ web Phaser 3\n" +
-                "• Đầy đủ 100% cơ chế chiến đấu, vũ khí, pet, rương báu, lên cấp\n" +
-                "• Toàn bộ bản quyền và logic dự án được bảo lưu nguyên vẹn.";
-            credContent.fontSize = 16;
-            credContent.lineSpacing = 6f;
+            credContent.text = menuComp.creditsContentText;
+            credContent.fontSize = 15f;
+            credContent.lineSpacing = 5f;
             credContent.alignment = TextAlignmentOptions.Center;
-            credContent.color = new Color(0.85f, 0.9f, 0.95f);
+            credContent.color = new Color(0.92f, 0.94f, 0.96f);
+            credContent.enableWordWrapping = true;
+            credContent.overflowMode = TextOverflowModes.Overflow;
 
-            var credCloseObj = CreateUIObject("CloseBtn", credObj.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-15, -15), new Vector2(34, 34));
+            var credCloseObj = CreateUIObject("CloseBtn", credObj.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(-16, -16), new Vector2(36, 36));
             var credCloseImg = credCloseObj.AddComponent<Image>();
-            credCloseImg.color = new Color(0.7f, 0.2f, 0.2f);
+            credCloseImg.color = new Color(0.85f, 0.22f, 0.22f, 1f);
             menuComp.closeCreditsButton = credCloseObj.AddComponent<Button>();
             var credCloseTxt = CreateUIObject("Txt", credCloseObj.transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).AddComponent<TextMeshProUGUI>();
             credCloseTxt.text = "X";

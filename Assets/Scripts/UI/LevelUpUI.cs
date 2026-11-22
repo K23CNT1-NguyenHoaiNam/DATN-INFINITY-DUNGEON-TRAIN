@@ -165,25 +165,35 @@ namespace InfiniteDungeon.UI
                 }
             }
 
-            // Nếu danh sách cạn, mở rộng sang kho còn lại để người chơi luôn có lựa chọn
-            if (validList.Count == 0 && !isMilestone)
+            // Nếu kho chính không đủ 3 thẻ, bổ sung từ kho còn lại
+            if (validList.Count < 3)
             {
-                foreach (var up in UpgradeDatabase.MilestoneBuffs)
+                var secondaryPool = isMilestone ? UpgradeDatabase.StandardUpgrades : UpgradeDatabase.MilestoneBuffs;
+                foreach (var up in secondaryPool)
                 {
+                    if (validList.Exists(x => x.id == up.id)) continue;
                     int stacks = run != null ? run.GetUpgradeStacks(up.id) : 0;
-                    if (stacks < up.maxStacks) validList.Add(up);
+                    if (stacks < up.maxStacks)
+                    {
+                        validList.Add(up);
+                    }
                 }
             }
 
-            if (validList.Count == 0)
+            // Nếu vẫn chưa đủ 3 thẻ (ví dụ cấp cao Cấp 11, Cấp 15+ đã max hết thẻ chuyên biệt),
+            // tự động bổ sung từ kho Thẻ Nâng Cấp Vô Tận (Infinite Repeatable Upgrades)
+            if (validList.Count < 3)
             {
-                // Toàn bộ nâng cấp đã đạt tối đa
-                _pendingLevelUps = 0;
-                CloseAndResume();
-                return;
+                foreach (var inf in UpgradeDatabase.InfiniteUpgrades)
+                {
+                    if (!validList.Exists(x => x.id == inf.id))
+                    {
+                        validList.Add(inf);
+                    }
+                }
             }
 
-            // Xáo trộn và chọn 3 thẻ
+            // Xáo trộn ngẫu nhiên danh sách
             _currentChoices.Clear();
             var rng = new System.Random();
             for (int i = 0; i < validList.Count; i++)
@@ -194,6 +204,7 @@ namespace InfiniteDungeon.UI
                 validList[r] = temp;
             }
 
+            // Luôn đảm bảo chọn đủ 3 thẻ bài
             for (int i = 0; i < Mathf.Min(3, validList.Count); i++)
             {
                 _currentChoices.Add(validList[i]);

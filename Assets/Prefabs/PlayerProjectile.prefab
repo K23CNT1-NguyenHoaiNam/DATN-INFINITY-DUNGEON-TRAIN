@@ -167,6 +167,34 @@ MonoBehaviour:
   piercingLeft: 0
   knockback: 40
   lifetime: 2.5
+  sourceWeapon:
+    uid: b9001ec3-cf99-4ea9-81ba-80de0074f41b
+    templateId: 
+    weaponName: 
+    kind: 0
+    rarity: 0
+    durability: 0
+    maxDurability: 0
+    socketedRunes: []
+    stats:
+      damage: 12
+      cooldown: 450
+      range: 80
+      critChance: 0.05
+      piercingCount: 0
+      knockback: 50
+    activeSkill:
+      id: 
+      name: 
+      description: 
+      cooldown: 0
+      duration: 0
+      damageMultiplier: 1
+      radius: 0
+    passiveSkill:
+      id: 
+      name: 
+      description: 
   ricochetLeft: 0
   bounceCount: 0
   applyBlaze: 0

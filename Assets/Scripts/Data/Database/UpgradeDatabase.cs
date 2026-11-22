@@ -541,6 +541,60 @@ namespace InfiniteDungeon.Data.Database
             }
         };
 
+        /// <summary>
+        /// Danh sách Thẻ Nâng Cấp Vô Tận (Repeatable Fallback Upgrades):
+        /// Đảm bảo khi người chơi lên cấp cao (Cấp 11, Cấp 15+) hoặc khi các thẻ kỹ năng đã đạt max cấp,
+        /// hệ thống LUÔN LUÔN có đủ 3 thẻ bài để người chơi lựa chọn, không bao giờ bị lỗi mất thẻ nâng cấp.
+        /// </summary>
+        public static readonly UpgradeDefinition[] InfiniteUpgrades = new UpgradeDefinition[]
+        {
+            new UpgradeDefinition
+            {
+                id = "inf_strength",
+                name = "Cường Lực Vô Tận",
+                description = "+12% Sát thương toàn diện cho mọi đòn tấn công và kỹ năng.",
+                theme = "CƠ BẢN",
+                themeColor = "#EF4444",
+                iconSprite = "Sprites/weapon_sword",
+                maxStacks = 9999,
+                bonusDamage = 0.12f
+            },
+            new UpgradeDefinition
+            {
+                id = "inf_vitality",
+                name = "Thể Lực Bất Diệt",
+                description = "+35 Máu tối đa và hồi phục ngay 50 Máu lập tức.",
+                theme = "CƠ BẢN",
+                themeColor = "#10B981",
+                iconSprite = "Sprites/pickup_health",
+                maxStacks = 9999,
+                bonusMaxHp = 35
+            },
+            new UpgradeDefinition
+            {
+                id = "inf_agility",
+                name = "Thần Hành Tiễu Tật",
+                description = "+8% Tốc độ đánh và +6% Tốc độ di chuyển.",
+                theme = "CƠ BẢN",
+                themeColor = "#3B82F6",
+                iconSprite = "Sprites/gear_boots",
+                maxStacks = 9999,
+                bonusAttackSpeed = 0.08f,
+                bonusSpeed = 0.06f
+            },
+            new UpgradeDefinition
+            {
+                id = "inf_fortune",
+                name = "Kim Ngân Tài Phú",
+                description = "+60 Đồng Vàng vào túi và +5% Tỷ lệ đòn đánh bạo kích.",
+                theme = "CƠ BẢN",
+                themeColor = "#F59E0B",
+                iconSprite = "Sprites/pickup_gold",
+                maxStacks = 9999,
+                bonusCritChance = 0.05f
+            }
+        };
+
         private static Dictionary<string, UpgradeDefinition> _lookup;
 
         public static UpgradeDefinition? GetUpgrade(string id)
@@ -550,6 +604,7 @@ namespace InfiniteDungeon.Data.Database
                 _lookup = new Dictionary<string, UpgradeDefinition>();
                 foreach (var u in StandardUpgrades) _lookup[u.id] = u;
                 foreach (var u in MilestoneBuffs) _lookup[u.id] = u;
+                foreach (var u in InfiniteUpgrades) _lookup[u.id] = u;
             }
             if (_lookup.TryGetValue(id, out var def)) return def;
             return null;

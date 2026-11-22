@@ -53,6 +53,16 @@ namespace InfiniteDungeon.UI
 
         private Image _lowHpVignetteImg;
 
+        [Header("Attack Mode Toggle")]
+        private Button _attackModeBtn;
+        private Image _attackModeIconImg;
+        private GameObject _attackModeTooltipGo;
+        private TextMeshProUGUI _attackModeTooltipText;
+        private RectTransform _attackModeBtnRt;
+        private bool _isHoveringAttackMode = false;
+        private static Sprite _autoModeSprite;
+        private static Sprite _manualModeSprite;
+
         private void Awake()
         {
             _instance = this;
@@ -66,9 +76,63 @@ namespace InfiniteDungeon.UI
             if (bannerText != null) bannerText.raycastTarget = false;
         }
 
+        private bool _isHUDActive = true;
+
         private void Start()
         {
             EnsureHUDDecorations();
+            if (MainMenuUI.Instance != null && MainMenuUI.Instance.IsOpen)
+            {
+                SetHUDActive(false);
+            }
+        }
+
+        public void SetHUDActive(bool active)
+        {
+            _isHUDActive = active;
+            Transform hudCanvasTr = transform.parent != null ? transform.parent : transform;
+
+            // 1. HP, Armor, XP Bars (Máu, Giáp, Kinh nghiệm)
+            if (hpSlider != null) hpSlider.gameObject.SetActive(active);
+            if (armorSlider != null) armorSlider.gameObject.SetActive(active);
+            Transform armorBarTr = hudCanvasTr.Find("HUD_Armor_Bar");
+            if (armorBarTr != null) armorBarTr.gameObject.SetActive(active);
+            if (xpSlider != null) xpSlider.gameObject.SetActive(active);
+
+            // 2. Level & Gold Badges (Cấp độ & Tiền vàng)
+            Transform levelBadgeTr = hudCanvasTr.Find("HUD_LevelBadgeFrame");
+            if (levelBadgeTr != null) levelBadgeTr.gameObject.SetActive(active);
+            else if (levelText != null) levelText.gameObject.SetActive(active);
+
+            Transform goldBadgeTr = hudCanvasTr.Find("HUD_GoldBadgeFrame");
+            if (goldBadgeTr != null) goldBadgeTr.gameObject.SetActive(active);
+            else if (goldText != null) goldText.gameObject.SetActive(active);
+
+            // 3. Carriage & Wave Panel (Toa & Đợt)
+            Transform topRightTr = hudCanvasTr.Find("HUD_TopRightPanel");
+            if (topRightTr != null) topRightTr.gameObject.SetActive(active);
+            if (carriageText != null) carriageText.gameObject.SetActive(active);
+            if (waveText != null) waveText.gameObject.SetActive(active);
+
+            // 4. Attack Mode Badge & Tooltip (Chế độ đánh)
+            if (_attackModeBtnRt != null) _attackModeBtnRt.gameObject.SetActive(active);
+            Transform badgeTr = hudCanvasTr.Find("HUD_AttackModeBadge");
+            if (badgeTr != null) badgeTr.gameObject.SetActive(active);
+            if (_attackModeTooltipGo != null) _attackModeTooltipGo.SetActive(false);
+
+            // 5. Controls Guide Banner at bottom (Dải hướng dẫn phím đáy màn hình)
+            Transform guideTr = hudCanvasTr.Find("HUD_ControlsGuide");
+            if (guideTr != null) guideTr.gameObject.SetActive(active);
+            Transform guideBgTr = hudCanvasTr.Find("HUD_GuideBackingPanel");
+            if (guideBgTr != null) guideBgTr.gameObject.SetActive(active);
+
+            // 6. Wave Announcement Banner
+            if (!active)
+            {
+                if (bannerText != null) bannerText.gameObject.SetActive(false);
+                Transform bannerBgTr = hudCanvasTr.Find("HUD_BannerBackingPanel");
+                if (bannerBgTr != null) bannerBgTr.gameObject.SetActive(false);
+            }
         }
 
         private void EnsureHUDDecorations()
@@ -77,6 +141,9 @@ namespace InfiniteDungeon.UI
 
             // 1. Khung hộp hiển thị TOA & ĐỢT ở góc trên bên phải (Top-Right HUD Panel)
             EnsureTopRightPanel(hudCanvasTr);
+
+            // Nút chuyển đổi Chế độ Đánh (Attack Mode Badge - Icon Only)
+            EnsureAttackModeBadge(hudCanvasTr);
 
             // 2. Khung hộp huy hiệu CẤP ĐỘ (Level Badge Frame)
             EnsureLevelBadge(hudCanvasTr);
@@ -186,29 +253,13 @@ namespace InfiniteDungeon.UI
 
         private void EnsureLowHpVignette(Transform hudCanvasTr)
         {
+            // Loại bỏ hoàn toàn hiệu ứng viền đỏ nhấp nháy khi thấp máu
             Transform vigTr = hudCanvasTr.Find("HUD_LowHpVignette");
-            GameObject vigGo;
-            if (vigTr == null)
+            if (vigTr != null)
             {
-                vigGo = new GameObject("HUD_LowHpVignette", typeof(RectTransform), typeof(Image));
-                vigGo.transform.SetParent(hudCanvasTr, false);
-                vigGo.transform.SetAsFirstSibling(); // Nằm sau cùng trong Canvas
+                Destroy(vigTr.gameObject);
             }
-            else
-            {
-                vigGo = vigTr.gameObject;
-            }
-
-            var vrt = vigGo.GetComponent<RectTransform>();
-            vrt.anchorMin = Vector2.zero;
-            vrt.anchorMax = Vector2.one;
-            vrt.offsetMin = Vector2.zero;
-            vrt.offsetMax = Vector2.zero;
-
-            _lowHpVignetteImg = vigGo.GetComponent<Image>();
-            _lowHpVignetteImg.color = new Color(0.85f, 0.05f, 0.1f, 0f);
-            _lowHpVignetteImg.raycastTarget = false;
-            vigGo.SetActive(false);
+            _lowHpVignetteImg = null;
         }
 
         private void EnsureTopRightPanel(Transform hudCanvasTr)
@@ -231,45 +282,210 @@ namespace InfiniteDungeon.UI
             prt.anchorMin = new Vector2(1f, 1f);
             prt.anchorMax = new Vector2(1f, 1f);
             prt.pivot = new Vector2(1f, 1f);
-            prt.anchoredPosition = new Vector2(-25f, -20f);
-            prt.sizeDelta = new Vector2(220f, 78f);
+            prt.anchoredPosition = new Vector2(-20f, -20f);
+            prt.sizeDelta = new Vector2(210f, 65f);
 
             var pImg = panelGo.GetComponent<Image>();
-            pImg.color = new Color(0.04f, 0.07f, 0.13f, 0.90f);
+            pImg.color = new Color(0.04f, 0.07f, 0.13f, 0.92f);
             pImg.raycastTarget = false;
 
-            // Đưa CarriageText và WaveText vào khung để không bao giờ bị đè hoặc lẫn màu nền
+            // Border viền panel
+            Transform borderTr = panelGo.transform.Find("Border");
+            if (borderTr == null)
+            {
+                var borderGo = new GameObject("Border", typeof(RectTransform), typeof(Image));
+                borderGo.transform.SetParent(panelGo.transform, false);
+                var bRt = borderGo.GetComponent<RectTransform>();
+                bRt.anchorMin = Vector2.zero;
+                bRt.anchorMax = Vector2.one;
+                bRt.sizeDelta = Vector2.zero;
+                var bImg = borderGo.GetComponent<Image>();
+                bImg.color = new Color(0.25f, 0.45f, 0.70f, 0.45f);
+                bImg.raycastTarget = false;
+            }
+
+            // Đưa CarriageText và WaveText vào khung để luôn hiển thị nổi bật, không bao giờ bị che
             if (carriageText != null)
             {
+                carriageText.gameObject.SetActive(true);
                 if (carriageText.transform.parent != panelGo.transform)
                 {
                     carriageText.transform.SetParent(panelGo.transform, false);
                 }
+                carriageText.transform.SetAsLastSibling();
                 var crt = carriageText.GetComponent<RectTransform>();
-                crt.anchorMin = new Vector2(0.5f, 1f);
-                crt.anchorMax = new Vector2(0.5f, 1f);
-                crt.pivot = new Vector2(0.5f, 1f);
-                crt.anchoredPosition = new Vector2(0f, -8f);
-                crt.sizeDelta = new Vector2(200f, 32f);
+                crt.anchorMin = new Vector2(0f, 0.5f);
+                crt.anchorMax = new Vector2(1f, 1f);
+                crt.pivot = new Vector2(0.5f, 0.5f);
+                crt.anchoredPosition = new Vector2(0f, -2f);
+                crt.sizeDelta = new Vector2(-12f, 30f);
                 carriageText.alignment = TextAlignmentOptions.Center;
                 carriageText.fontSize = UIFontConfig.HUD_CARRIAGE_FONT_SIZE;
+                carriageText.raycastTarget = false;
+                if (GameFontManager.VietnameseFont != null) carriageText.font = GameFontManager.VietnameseFont;
             }
 
             if (waveText != null)
             {
+                waveText.gameObject.SetActive(true);
                 if (waveText.transform.parent != panelGo.transform)
                 {
                     waveText.transform.SetParent(panelGo.transform, false);
                 }
+                waveText.transform.SetAsLastSibling();
                 var wrt = waveText.GetComponent<RectTransform>();
-                wrt.anchorMin = new Vector2(0.5f, 0f);
-                wrt.anchorMax = new Vector2(0.5f, 0f);
-                wrt.pivot = new Vector2(0.5f, 0f);
-                wrt.anchoredPosition = new Vector2(0f, 8f);
-                wrt.sizeDelta = new Vector2(200f, 28f);
+                wrt.anchorMin = new Vector2(0f, 0f);
+                wrt.anchorMax = new Vector2(1f, 0.5f);
+                wrt.pivot = new Vector2(0.5f, 0.5f);
+                wrt.anchoredPosition = new Vector2(0f, 2f);
+                wrt.sizeDelta = new Vector2(-12f, 26f);
                 waveText.alignment = TextAlignmentOptions.Center;
                 waveText.fontSize = UIFontConfig.HUD_WAVE_FONT_SIZE;
+                waveText.raycastTarget = false;
+                if (GameFontManager.VietnameseFont != null) waveText.font = GameFontManager.VietnameseFont;
             }
+        }
+
+        private void EnsureAttackModeBadge(Transform hudCanvasTr)
+        {
+            Transform badgeTr = hudCanvasTr.Find("HUD_AttackModeBadge");
+            GameObject badgeGo;
+            if (badgeTr == null)
+            {
+                badgeGo = new GameObject("HUD_AttackModeBadge", typeof(RectTransform), typeof(Image), typeof(Button));
+                badgeGo.transform.SetParent(hudCanvasTr, false);
+            }
+            else
+            {
+                badgeGo = badgeTr.gameObject;
+            }
+
+            _attackModeBtnRt = badgeGo.GetComponent<RectTransform>();
+            _attackModeBtnRt.anchorMin = new Vector2(1f, 1f);
+            _attackModeBtnRt.anchorMax = new Vector2(1f, 1f);
+            _attackModeBtnRt.pivot = new Vector2(1f, 1f);
+            _attackModeBtnRt.anchoredPosition = new Vector2(-238f, -20f);
+            _attackModeBtnRt.sizeDelta = new Vector2(50f, 50f);
+
+            var bgImg = badgeGo.GetComponent<Image>();
+            bgImg.color = new Color(0.06f, 0.09f, 0.16f, 0.95f);
+            bgImg.raycastTarget = true;
+
+            // Border viền badge
+            Transform borderTr = badgeGo.transform.Find("Border");
+            if (borderTr == null)
+            {
+                var borderGo = new GameObject("Border", typeof(RectTransform), typeof(Image));
+                borderGo.transform.SetParent(badgeGo.transform, false);
+                var bRt = borderGo.GetComponent<RectTransform>();
+                bRt.anchorMin = Vector2.zero;
+                bRt.anchorMax = Vector2.one;
+                bRt.sizeDelta = Vector2.zero;
+                var bImg = borderGo.GetComponent<Image>();
+                bImg.color = new Color(0.25f, 0.45f, 0.70f, 0.45f);
+                bImg.raycastTarget = false;
+            }
+
+            _attackModeBtn = badgeGo.GetComponent<Button>();
+            _attackModeBtn.onClick.RemoveAllListeners();
+            _attackModeBtn.onClick.AddListener(() =>
+            {
+                if (PlayerController2D.Instance != null)
+                {
+                    PlayerController2D.Instance.ToggleAttackMode();
+                }
+            });
+
+            // Biểu tượng chế độ đánh (CHỈ HIỂN THỊ BIỂU TƯỢNG BẰNG SPRITE ĐỒ HỌA, KHÔNG DÙNG FONT CHỮ)
+            Transform iconTr = badgeGo.transform.Find("AttackModeIcon");
+            GameObject iconGo;
+            if (iconTr == null)
+            {
+                iconGo = new GameObject("AttackModeIcon", typeof(RectTransform), typeof(Image));
+                iconGo.transform.SetParent(badgeGo.transform, false);
+            }
+            else
+            {
+                iconGo = iconTr.gameObject;
+                var oldTmp = iconGo.GetComponent<TextMeshProUGUI>();
+                if (oldTmp != null) Destroy(oldTmp);
+                if (iconGo.GetComponent<Image>() == null) iconGo.AddComponent<Image>();
+            }
+
+            var iconRt = iconGo.GetComponent<RectTransform>();
+            iconRt.anchorMin = new Vector2(0.5f, 0.5f);
+            iconRt.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRt.pivot = new Vector2(0.5f, 0.5f);
+            iconRt.sizeDelta = new Vector2(34f, 34f);
+            iconRt.anchoredPosition = Vector2.zero;
+
+            _attackModeIconImg = iconGo.GetComponent<Image>();
+            _attackModeIconImg.preserveAspect = true;
+            _attackModeIconImg.raycastTarget = false;
+
+            // Khung Tooltip giải thích chức năng (Chỉ hiển thị khi di chuột đến)
+            Transform tipTr = hudCanvasTr.Find("HUD_AttackModeTooltip");
+            if (tipTr == null)
+            {
+                _attackModeTooltipGo = new GameObject("HUD_AttackModeTooltip", typeof(RectTransform), typeof(Image));
+                _attackModeTooltipGo.transform.SetParent(hudCanvasTr, false);
+            }
+            else
+            {
+                _attackModeTooltipGo = tipTr.gameObject;
+            }
+
+            var tipRt = _attackModeTooltipGo.GetComponent<RectTransform>();
+            tipRt.anchorMin = new Vector2(1f, 1f);
+            tipRt.anchorMax = new Vector2(1f, 1f);
+            tipRt.pivot = new Vector2(1f, 1f);
+            tipRt.anchoredPosition = new Vector2(-238f, -76f);
+            tipRt.sizeDelta = new Vector2(245f, 96f);
+
+            var tipImg = _attackModeTooltipGo.GetComponent<Image>();
+            tipImg.color = new Color(0.04f, 0.07f, 0.14f, 0.98f);
+            tipImg.raycastTarget = false;
+
+            Transform tipBorderTr = _attackModeTooltipGo.transform.Find("Border");
+            if (tipBorderTr == null)
+            {
+                var tipBGo = new GameObject("Border", typeof(RectTransform), typeof(Image));
+                tipBGo.transform.SetParent(_attackModeTooltipGo.transform, false);
+                var tbRt = tipBGo.GetComponent<RectTransform>();
+                tbRt.anchorMin = Vector2.zero;
+                tbRt.anchorMax = Vector2.one;
+                tbRt.sizeDelta = Vector2.zero;
+                var tbImg = tipBGo.GetComponent<Image>();
+                tbImg.color = new Color(0.30f, 0.50f, 0.75f, 0.40f);
+                tbImg.raycastTarget = false;
+            }
+
+            Transform tipTxtTr = _attackModeTooltipGo.transform.Find("TooltipText");
+            GameObject tipTxtGo;
+            if (tipTxtTr == null)
+            {
+                tipTxtGo = new GameObject("TooltipText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                tipTxtGo.transform.SetParent(_attackModeTooltipGo.transform, false);
+            }
+            else
+            {
+                tipTxtGo = tipTxtTr.gameObject;
+            }
+
+            var ttRt = tipTxtGo.GetComponent<RectTransform>();
+            ttRt.anchorMin = Vector2.zero;
+            ttRt.anchorMax = Vector2.one;
+            ttRt.sizeDelta = new Vector2(-16f, -14f);
+
+            _attackModeTooltipText = tipTxtGo.GetComponent<TextMeshProUGUI>();
+            if (GameFontManager.VietnameseFont != null) _attackModeTooltipText.font = GameFontManager.VietnameseFont;
+            _attackModeTooltipText.fontSize = 11.5f;
+            _attackModeTooltipText.lineSpacing = 2f;
+            _attackModeTooltipText.alignment = TextAlignmentOptions.TopLeft;
+            _attackModeTooltipText.color = new Color(0.9f, 0.95f, 1f);
+            _attackModeTooltipText.raycastTarget = false;
+
+            _attackModeTooltipGo.SetActive(false);
         }
 
         private void EnsureArmorBar(Transform hudCanvasTr)
@@ -569,7 +785,7 @@ namespace InfiniteDungeon.UI
                 {
                     if (GameFontManager.VietnameseFont != null) gText.font = GameFontManager.VietnameseFont;
                     gText.fontSize = UIFontConfig.HUD_GUIDE_BANNER_FONT_SIZE;
-                    gText.text = "<b><color=#FDE047>[WASD]</color> Di chuyển   |   <color=#F87171>[Chuột Trái / Space]</color> Tấn công   |   <color=#38BDF8>[Chuột Phải]</color> Kỹ năng   |   <color=#FB923C>[B / Tab]</color> Túi đồ   |   <color=#4ADE80>[F]</color> Mở Rương</b>";
+                    gText.text = "<b><color=#FDE047>[WASD]</color> Di chuyển   |   <color=#F87171>[Chuột Trái / Space]</color> Tấn công   |   <color=#38BDF8>[Shift]</color> Lướt   |   <color=#A855F7>[Z]</color> Đổi chế độ đánh   |   <color=#FB923C>[B / Tab]</color> Túi đồ   |   <color=#4ADE80>[F]</color> Rương</b>";
                     gText.alignment = TextAlignmentOptions.Center;
                 }
 
@@ -613,6 +829,17 @@ namespace InfiniteDungeon.UI
 
         private void Update()
         {
+            // Kiểm tra trạng thái Menu Chính: nếu đang mở (chưa bắt đầu chơi), ẩn toàn bộ HUD và dừng cập nhật
+            if (MainMenuUI.Instance != null && MainMenuUI.Instance.IsOpen)
+            {
+                if (_isHUDActive) SetHUDActive(false);
+                return;
+            }
+            else
+            {
+                if (!_isHUDActive) SetHUDActive(true);
+            }
+
             var player = PlayerController2D.Instance;
             if (player == null || player.Run == null) return;
 
@@ -631,19 +858,10 @@ namespace InfiniteDungeon.UI
                 hpText.text = $"<color=#FF4466><b>{Mathf.CeilToInt(stats.currentHp)}</b></color> / <color=#FFFFFF>{stats.maxHp}</color> <size=13><color=#FFAAAA>HP</color></size>";
             }
 
-            // Low HP Critical Red Vignette Feedback (< 25% HP)
-            if (_lowHpVignetteImg != null)
+            // Đã loại bỏ hoàn toàn hiệu ứng nhấp nháy đỏ khi thấp máu theo yêu cầu
+            if (_lowHpVignetteImg != null && _lowHpVignetteImg.gameObject.activeSelf)
             {
-                if (targetHpRatio <= 0.25f && stats.currentHp > 0)
-                {
-                    float pulse = 0.16f + Mathf.PingPong(Time.unscaledTime * 2.8f, 0.20f);
-                    _lowHpVignetteImg.color = new Color(0.85f, 0.05f, 0.1f, pulse);
-                    if (!_lowHpVignetteImg.gameObject.activeSelf) _lowHpVignetteImg.gameObject.SetActive(true);
-                }
-                else
-                {
-                    if (_lowHpVignetteImg.gameObject.activeSelf) _lowHpVignetteImg.gameObject.SetActive(false);
-                }
+                _lowHpVignetteImg.gameObject.SetActive(false);
             }
 
             // Armor Bar with smooth interpolation
@@ -675,30 +893,69 @@ namespace InfiniteDungeon.UI
             }
 
             // Carriage & Wave
-            if (CarriageManager.Instance != null)
+            int curCarriage = CarriageManager.Instance != null ? CarriageManager.Instance.currentCarriage : 1;
+            bool isRestCarriage = CarriageManager.Instance != null && CarriageManager.Instance.isRestCarriage;
+            int curWave = CarriageManager.Instance != null ? CarriageManager.Instance.currentWave : 1;
+            int totWaves = CarriageManager.Instance != null ? CarriageManager.Instance.totalWaves : 3;
+
+            if (carriageText != null)
             {
-                if (carriageText != null)
+                if (_isHUDActive && !carriageText.gameObject.activeSelf) carriageText.gameObject.SetActive(true);
+                carriageText.fontSize = UIFontConfig.HUD_CARRIAGE_FONT_SIZE;
+                if (isRestCarriage)
                 {
-                    carriageText.fontSize = UIFontConfig.HUD_CARRIAGE_FONT_SIZE;
-                    if (CarriageManager.Instance.isRestCarriage)
-                    {
-                        carriageText.text = $"<color=#FCD34D><b>TOA NGHỈ ({CarriageManager.Instance.currentCarriage}.5)</b></color>";
-                    }
-                    else
-                    {
-                        carriageText.text = $"<color=#38BDF8><b>TOA {CarriageManager.Instance.currentCarriage}</b></color>";
-                    }
+                    carriageText.text = $"<color=#FCD34D><b>TOA NGHỈ ({curCarriage}.5)</b></color>";
                 }
-                if (waveText != null)
+                else
                 {
-                    waveText.fontSize = UIFontConfig.HUD_WAVE_FONT_SIZE;
-                    if (CarriageManager.Instance.isRestCarriage)
+                    carriageText.text = $"<color=#38BDF8><b>TOA {curCarriage}</b></color>";
+                }
+            }
+            if (waveText != null)
+            {
+                if (_isHUDActive && !waveText.gameObject.activeSelf) waveText.gameObject.SetActive(true);
+                waveText.fontSize = UIFontConfig.HUD_WAVE_FONT_SIZE;
+                if (isRestCarriage)
+                {
+                    waveText.text = "<color=#34D399><b>KHU AN TOÀN</b></color>";
+                }
+                else
+                {
+                    waveText.text = $"<color=#FB923C><b>ĐỢT {curWave}/{totWaves}</b></color>";
+                }
+            }
+
+            // Đồng bộ Huy hiệu Chế độ Đánh (Icon Only bằng Sprite đồ hoạ) & Tooltip giải thích khi Hover
+            if (player != null && _attackModeIconImg != null)
+            {
+                bool isAuto = (player.currentAttackMode == PlayerController2D.AttackMode.AUTO_STATIONARY);
+                _attackModeIconImg.sprite = isAuto ? GetAutoModeSprite() : GetManualModeSprite();
+
+                if (_attackModeBtnRt != null && _attackModeTooltipGo != null)
+                {
+                    bool hovering = RectTransformUtility.RectangleContainsScreenPoint(_attackModeBtnRt, Input.mousePosition);
+                    if (hovering != _isHoveringAttackMode)
                     {
-                        waveText.text = "<color=#34D399><b>KHU AN TOÀN</b></color>";
+                        _isHoveringAttackMode = hovering;
+                        _attackModeTooltipGo.SetActive(_isHoveringAttackMode);
                     }
-                    else
+
+                    if (_isHoveringAttackMode && _attackModeTooltipText != null)
                     {
-                        waveText.text = $"<color=#FB923C><b>ĐỢT {CarriageManager.Instance.currentWave}/{CarriageManager.Instance.totalWaves}</b></color>";
+                        if (isAuto)
+                        {
+                            _attackModeTooltipText.text = "<b><color=#FBBF24>CHẾ ĐỘ: TỰ ĐỘNG ĐÁNH</color></b>\n" +
+                                "• Tự động ngắm & đánh khi đứng yên.\n" +
+                                "• Chuột trái không đánh (tránh xung đột).\n" +
+                                "<color=#FDE047><i>[Nhấp chuột vào đây hoặc bấm Z để đổi]</i></color>";
+                        }
+                        else
+                        {
+                            _attackModeTooltipText.text = "<b><color=#38BDF8>CHẾ ĐỘ: ĐÁNH THỦ CÔNG</color></b>\n" +
+                                "• Chỉ tấn công khi nhấp Chuột Trái.\n" +
+                                "• Đứng yên không tự động đánh.\n" +
+                                "<color=#7DD3FC><i>[Nhấp chuột vào đây hoặc bấm Z để đổi]</i></color>";
+                        }
                     }
                 }
             }
@@ -706,6 +963,9 @@ namespace InfiniteDungeon.UI
 
         public void ShowWaveBanner(string message)
         {
+            // Tuyệt đối không hiển thị banner thông báo khi đang ở Menu Chính
+            if (MainMenuUI.Instance != null && MainMenuUI.Instance.IsOpen) return;
+
             if (bannerText != null)
             {
                 EnsureBannerFrame();
@@ -752,6 +1012,140 @@ namespace InfiniteDungeon.UI
                     bannerBgTr.gameObject.SetActive(false);
                 }
             }
+        }
+
+        private static Sprite GetAutoModeSprite()
+        {
+            if (_autoModeSprite != null) return _autoModeSprite;
+
+            // Biểu tượng Tia chớp vàng kim (⚡) 24x24 pixel-art
+            int size = 24;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            Color transparent = new Color(0, 0, 0, 0);
+            Color gold = new Color(1.0f, 0.88f, 0.25f, 1f);      // Radiant Yellow
+            Color orange = new Color(0.96f, 0.58f, 0.12f, 1f);   // Warm Orange outline
+            Color white = new Color(1f, 1f, 1f, 1f);             // Highlight
+
+            Color[] pixels = new Color[size * size];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = transparent;
+
+            string[] map = new string[]
+            {
+                "........................",
+                ".............OO.........",
+                "............OWYO........",
+                "...........OWYYO........",
+                "..........OWYYYO........",
+                ".........OWYYYYO........",
+                "........OWYYYYYO........",
+                ".......OWYYYYYYO........",
+                "......OWYYYYYYYO........",
+                ".....OWYYYYYYYYO........",
+                "....OWYYYYYYYYYO........",
+                "...OOOOOOYYYYYOO........",
+                "........OWYYYO..........",
+                ".......OWYYYO...........",
+                "......OWYYYO............",
+                ".....OWYYYO.............",
+                "....OWYYYO..............",
+                "...OWYYYO...............",
+                "..OWYYYO................",
+                ".OWYYO..................",
+                ".OWYO...................",
+                "..OO....................",
+                "........................",
+                "........................"
+            };
+
+            for (int y = 0; y < size; y++)
+            {
+                int rowIdx = size - 1 - y;
+                if (rowIdx < 0 || rowIdx >= map.Length) continue;
+                string row = map[rowIdx];
+                for (int x = 0; x < size; x++)
+                {
+                    if (x >= row.Length) continue;
+                    char c = row[x];
+                    if (c == 'W') pixels[y * size + x] = white;
+                    else if (c == 'Y') pixels[y * size + x] = gold;
+                    else if (c == 'O') pixels[y * size + x] = orange;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            _autoModeSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 24f);
+            return _autoModeSprite;
+        }
+
+        private static Sprite GetManualModeSprite()
+        {
+            if (_manualModeSprite != null) return _manualModeSprite;
+
+            // Biểu tượng Chuột máy tính (🖱️) với nút Chuột Trái phát sáng xanh cyan 24x24 pixel-art
+            int size = 24;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.filterMode = FilterMode.Point;
+            Color transparent = new Color(0, 0, 0, 0);
+            Color cyan = new Color(0.22f, 0.74f, 0.97f, 1f);     // Radiant Cyan Left-Click
+            Color white = new Color(0.9f, 0.98f, 1f, 1f);        // Click Glow
+            Color dark = new Color(0.12f, 0.16f, 0.24f, 1f);     // Dark Border
+            Color slate = new Color(0.35f, 0.42f, 0.52f, 1f);    // Right Button
+            Color body = new Color(0.22f, 0.28f, 0.38f, 1f);     // Mouse Body
+
+            Color[] pixels = new Color[size * size];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = transparent;
+
+            string[] map = new string[]
+            {
+                "........................",
+                "........DDDDDDDD........",
+                "......DDCCCCCCCCDD......",
+                ".....DCCCCWCCCCCSSDD....",
+                "....DCCCCCCCCCCCSSSSD...",
+                "....DCCCCCCCCCCCSSSSD...",
+                "....DCCCCCCCCCCCSSSSD...",
+                "....DCCCCCCCCCCCSSSSD...",
+                "....DDDDDDDDDDDDDDDDD...",
+                "....DBBBBBBBBBBBBBBBD...",
+                "....DBBBBBBBBBBBBBBBD...",
+                "....DBBBBBBBBBBBBBBBD...",
+                "....DBBBBBBBBBBBBBBBD...",
+                "....DBBBBBBBBBBBBBBBD...",
+                "....DBBBBBBBBBBBBBBBD...",
+                "....DBBBBBBBBBBBBBBBD...",
+                "....DBBBBBBBBBBBBBBBD...",
+                ".....DBBBBBBBBBBBBD.....",
+                "......DBBBBBBBBBBD......",
+                ".......DDDDDDDDDD.......",
+                "........................",
+                "........................",
+                "........................",
+                "........................"
+            };
+
+            for (int y = 0; y < size; y++)
+            {
+                int rowIdx = size - 1 - y;
+                if (rowIdx < 0 || rowIdx >= map.Length) continue;
+                string row = map[rowIdx];
+                for (int x = 0; x < size; x++)
+                {
+                    if (x >= row.Length) continue;
+                    char c = row[x];
+                    if (c == 'W') pixels[y * size + x] = white;
+                    else if (c == 'C') pixels[y * size + x] = cyan;
+                    else if (c == 'D') pixels[y * size + x] = dark;
+                    else if (c == 'S') pixels[y * size + x] = slate;
+                    else if (c == 'B') pixels[y * size + x] = body;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            _manualModeSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 24f);
+            return _manualModeSprite;
         }
     }
 }

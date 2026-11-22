@@ -160,6 +160,15 @@ namespace InfiniteDungeon.Systems
             else
                 activeUpgrades[upgradeId] = 1;
 
+            if (upgradeId == "inf_vitality")
+            {
+                Heal(50);
+            }
+            else if (upgradeId == "inf_fortune")
+            {
+                AddGold(60);
+            }
+
             RecalculateStats();
         }
 

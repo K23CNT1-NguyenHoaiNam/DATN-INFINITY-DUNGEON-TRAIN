@@ -271,10 +271,18 @@ namespace InfiniteDungeon.UI
             iconImg.raycastTarget = false;
             iconImg.preserveAspect = true;
 
-            string spritePath = (weaponId == "hunters_bow") ? "Sprites/weapon_bow" :
-                                (weaponId == "oak_wand") ? "Sprites/weapon_wand" :
-                                "Sprites/weapon_sword";
-            iconImg.sprite = Resources.Load<Sprite>(spritePath);
+            var customSpr = Resources.Load<Sprite>($"Sprites/{weaponId}");
+            if (customSpr != null)
+            {
+                iconImg.sprite = customSpr;
+            }
+            else
+            {
+                string spritePath = (weaponId == "hunters_bow") ? "Sprites/weapon_bow" :
+                                    (weaponId == "oak_wand") ? "Sprites/weapon_wand" :
+                                    "Sprites/weapon_sword";
+                iconImg.sprite = Resources.Load<Sprite>(spritePath);
+            }
             iconImg.color = Color.white;
 
             // 3. Khung viền riêng làm nổi bật phần Mô tả và Thông số chữ

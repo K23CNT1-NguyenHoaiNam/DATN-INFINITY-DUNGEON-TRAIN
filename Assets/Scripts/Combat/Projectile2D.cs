@@ -1,5 +1,8 @@
 using UnityEngine;
 using InfiniteDungeon.Entities;
+using InfiniteDungeon.Data.Instances;
+using InfiniteDungeon.Data.Database;
+using InfiniteDungeon.UI;
 
 namespace InfiniteDungeon.Combat
 {
@@ -12,6 +15,7 @@ namespace InfiniteDungeon.Combat
         public int piercingLeft = 0;
         public float knockback = 40f;
         public float lifetime = 2.5f;
+        public WeaponItemInstance sourceWeapon;
 
         [Header("Themed Upgrade Modifiers")]
         public int ricochetLeft = 0;      // Archero: Ricochet between enemies
@@ -22,7 +26,24 @@ namespace InfiniteDungeon.Combat
         public bool chainReaction = false;// Minecraft: Burst into 4 sub-projectiles
         public float projSpeed = 10f;
 
+        public static readonly System.Collections.Generic.List<Projectile2D> ActiveProjectiles = new System.Collections.Generic.List<Projectile2D>(64);
+
         private Rigidbody2D _rb;
+
+        private void OnEnable()
+        {
+            if (!ActiveProjectiles.Contains(this)) ActiveProjectiles.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveProjectiles.Remove(this);
+        }
+
+        private void OnDestroy()
+        {
+            ActiveProjectiles.Remove(this);
+        }
 
         private void Awake()
         {
@@ -75,6 +96,7 @@ namespace InfiniteDungeon.Combat
             }
 
             _rb.velocity = direction.normalized * speed;
+            Destroy(gameObject, lifetime);
         }
 
         private void OnTriggerEnter2D(Collider2D collision)
@@ -84,7 +106,21 @@ namespace InfiniteDungeon.Combat
                 var enemy = collision.GetComponent<EnemyController2D>();
                 if (enemy != null && enemy.IsAlive)
                 {
-                    enemy.TakeDamage(damage, isCrit, transform.position, knockback);
+                    int finalDmg = damage;
+                    if (sourceWeapon != null)
+                    {
+                        float traitMul = WeaponDatabase.GetWeaponTraitDamageMultiplier(sourceWeapon, enemy, out string traitPopup);
+                        if (traitMul > 1.0f)
+                        {
+                            finalDmg = (int)(finalDmg * traitMul);
+                            if (!string.IsNullOrEmpty(traitPopup))
+                            {
+                                FloatingTextManager2D.Instance?.SpawnFloatingText(enemy.transform.position + Vector3.up * 0.5f, traitPopup, new Color(1f, 0.85f, 0.2f));
+                            }
+                        }
+                    }
+
+                    enemy.TakeDamage(finalDmg, isCrit, transform.position, knockback);
 
                     // [ARCHERO / SOUL KNIGHT Status Effects]
                     if (applyBlaze || (applyElementalCrit && isCrit))
@@ -187,13 +223,14 @@ namespace InfiniteDungeon.Combat
 
         private EnemyController2D FindClosestEnemyOtherThan(EnemyController2D current)
         {
-            var enemies = FindObjectsOfType<EnemyController2D>();
+            var enemies = InfiniteDungeon.Entities.EnemyController2D.ActiveEnemies;
             EnemyController2D best = null;
             float minDist = 7.0f;
             Vector2 pos = transform.position;
 
-            foreach (var e in enemies)
+            for (int i = 0; i < enemies.Count; i++)
             {
+                var e = enemies[i];
                 if (e == null || !e.IsAlive || e == current) continue;
                 float d = Vector2.Distance(pos, e.transform.position);
                 if (d < minDist)

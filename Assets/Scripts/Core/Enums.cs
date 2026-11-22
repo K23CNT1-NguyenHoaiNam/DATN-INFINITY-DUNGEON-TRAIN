@@ -86,7 +86,9 @@ namespace InfiniteDungeon.Core
         MACE,
         SCYTHE,
         TOME,
-        HAMMER
+        HAMMER,
+        WHIP,
+        GREATSWORD
     }
 
     public enum EquipmentSlot

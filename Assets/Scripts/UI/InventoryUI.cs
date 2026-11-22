@@ -767,13 +767,7 @@ namespace InfiniteDungeon.UI
                 if (run.equippedWeapon != null)
                 {
                     characterWeaponIcon.gameObject.SetActive(true);
-                    if (run.equippedWeapon.kind == WeaponKind.BOW || run.equippedWeapon.kind == WeaponKind.CROSSBOW)
-                        characterWeaponIcon.sprite = Resources.Load<Sprite>("Sprites/weapon_bow");
-                    else if (run.equippedWeapon.kind == WeaponKind.WAND || run.equippedWeapon.kind == WeaponKind.STAFF)
-                        characterWeaponIcon.sprite = Resources.Load<Sprite>("Sprites/weapon_wand");
-                    else
-                        characterWeaponIcon.sprite = Resources.Load<Sprite>("Sprites/weapon_sword");
-
+                    characterWeaponIcon.sprite = WeaponDatabase.GetWeaponSprite(run.equippedWeapon.templateId, run.equippedWeapon.kind);
                     characterWeaponIcon.color = Color.white;
                 }
                 else
@@ -789,8 +783,9 @@ namespace InfiniteDungeon.UI
                 characterHeadOverlay.gameObject.SetActive(hasHead);
                 if (hasHead)
                 {
-                    characterHeadOverlay.sprite = Resources.Load<Sprite>("Sprites/gear_head");
-                    characterHeadOverlay.color = GetRarityColor(headGear.rarity);
+                    var customHead = Resources.Load<Sprite>($"Sprites/{headGear.templateId}");
+                    characterHeadOverlay.sprite = customHead != null ? customHead : Resources.Load<Sprite>("Sprites/gear_head");
+                    characterHeadOverlay.color = customHead != null ? Color.white : GetRarityColor(headGear.rarity);
                 }
             }
 
@@ -801,8 +796,9 @@ namespace InfiniteDungeon.UI
                 characterChestOverlay.gameObject.SetActive(hasChest);
                 if (hasChest)
                 {
-                    characterChestOverlay.sprite = Resources.Load<Sprite>("Sprites/gear_chest");
-                    characterChestOverlay.color = GetRarityColor(chestGear.rarity);
+                    var customChest = Resources.Load<Sprite>($"Sprites/{chestGear.templateId}");
+                    characterChestOverlay.sprite = customChest != null ? customChest : Resources.Load<Sprite>("Sprites/gear_chest");
+                    characterChestOverlay.color = customChest != null ? Color.white : GetRarityColor(chestGear.rarity);
                 }
             }
 
@@ -813,8 +809,9 @@ namespace InfiniteDungeon.UI
                 characterBootsOverlay.gameObject.SetActive(hasBoots);
                 if (hasBoots)
                 {
-                    characterBootsOverlay.sprite = Resources.Load<Sprite>("Sprites/gear_boots");
-                    characterBootsOverlay.color = GetRarityColor(bootsGear.rarity);
+                    var customBoots = Resources.Load<Sprite>($"Sprites/{bootsGear.templateId}");
+                    characterBootsOverlay.sprite = customBoots != null ? customBoots : Resources.Load<Sprite>("Sprites/gear_boots");
+                    characterBootsOverlay.color = customBoots != null ? Color.white : GetRarityColor(bootsGear.rarity);
                 }
             }
 
@@ -825,9 +822,10 @@ namespace InfiniteDungeon.UI
                 characterAuraOverlay.gameObject.SetActive(hasAcc);
                 if (hasAcc)
                 {
-                    characterAuraOverlay.sprite = Resources.Load<Sprite>("Sprites/gear_ring");
+                    var customAcc = Resources.Load<Sprite>($"Sprites/{accGear.templateId}");
+                    characterAuraOverlay.sprite = customAcc != null ? customAcc : Resources.Load<Sprite>("Sprites/gear_ring");
                     var c = GetRarityColor(accGear.rarity);
-                    characterAuraOverlay.color = new Color(c.r, c.g, c.b, 0.45f);
+                    characterAuraOverlay.color = customAcc != null ? Color.white : new Color(c.r, c.g, c.b, 0.45f);
                 }
             }
 

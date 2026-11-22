@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.UI
 {
@@ -35,7 +36,16 @@ namespace InfiniteDungeon.UI
         public GameObject modalRoot;
         public Button resumeButton;
         public Button restartButton;
+        public Button mainMenuButton;
         public TextMeshProUGUI titleText;
+
+        [Header("Volume Controls")]
+        public Slider volumeSlider;
+        public Button speakerButton;
+        public TextMeshProUGUI speakerIconText;
+        public TextMeshProUGUI volumePercentText;
+        private RectTransform _volumeSliderRt;
+        private float _lastNonZeroVolume = 1.0f;
 
         private bool _isPaused = false;
         public bool IsPaused => _isPaused;
@@ -86,9 +96,29 @@ namespace InfiniteDungeon.UI
                     return;
                 }
 
-                // Direct screen point check: guarantees 100% click reliability even if EventSystem has issues
-                if (Input.GetMouseButtonDown(0) || Input.GetMouseButtonUp(0))
+                // Xử lý kéo thanh trượt âm lượng trực tiếp khi đang tạm dừng
+                if (Input.GetMouseButton(0) && _volumeSliderRt != null && volumeSlider != null)
                 {
+                    if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_volumeSliderRt, Input.mousePosition, null, out Vector2 localPt))
+                    {
+                        float w = _volumeSliderRt.rect.width;
+                        if (w > 0f && localPt.x >= -w * 0.5f - 12f && localPt.x <= w * 0.5f + 12f &&
+                            localPt.y >= -20f && localPt.y <= 20f)
+                        {
+                            float normalized = Mathf.Clamp01((localPt.x + w * 0.5f) / w);
+                            volumeSlider.value = normalized;
+                        }
+                    }
+                }
+
+                // Direct screen point check: guarantees 100% click reliability even if EventSystem has issues
+                if (Input.GetMouseButtonDown(0))
+                {
+                    if (CheckHit(speakerButton))
+                    {
+                        ToggleMute();
+                        return;
+                    }
                     if (CheckHit(resumeButton))
                     {
                         Resume();
@@ -97,6 +127,11 @@ namespace InfiniteDungeon.UI
                     if (CheckHit(restartButton))
                     {
                         Restart();
+                        return;
+                    }
+                    if (CheckHit(mainMenuButton))
+                    {
+                        ReturnToMainMenu();
                         return;
                     }
                 }
@@ -121,6 +156,10 @@ namespace InfiniteDungeon.UI
             SetPaused(!_isPaused);
         }
 
+        private GameObject _upgradesContainer;
+        private ScrollRect _upgradesScrollRect;
+        private TextMeshProUGUI _statsSummaryText;
+
         public void SetPaused(bool pause)
         {
             _isPaused = pause;
@@ -132,6 +171,16 @@ namespace InfiniteDungeon.UI
                 if (_isPaused)
                 {
                     modalRoot.transform.SetAsLastSibling();
+                    RefreshUpgradesList();
+
+                    // Đồng bộ thanh âm lượng với mức âm lượng hiện tại
+                    float currentVol = AudioListener.volume;
+                    if (volumeSlider != null)
+                    {
+                        volumeSlider.value = currentVol;
+                        OnVolumeChanged(currentVol);
+                    }
+
                     foreach (var txt in modalRoot.GetComponentsInChildren<TextMeshProUGUI>(true))
                     {
                         txt.raycastTarget = false;
@@ -154,6 +203,57 @@ namespace InfiniteDungeon.UI
             SceneManager.LoadScene(SceneManager.GetActiveScene().name);
         }
 
+        public void ReturnToMainMenu()
+        {
+            Time.timeScale = 1f;
+            SetPaused(false);
+            if (MainMenuUI.Instance != null)
+            {
+                MainMenuUI.Instance.ShowMenu();
+            }
+            else
+            {
+                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            }
+        }
+
+        private void ToggleMute()
+        {
+            if (volumeSlider != null)
+            {
+                if (volumeSlider.value > 0.01f)
+                {
+                    _lastNonZeroVolume = volumeSlider.value;
+                    volumeSlider.value = 0f;
+                }
+                else
+                {
+                    volumeSlider.value = Mathf.Max(0.25f, _lastNonZeroVolume);
+                }
+            }
+        }
+
+        private void OnVolumeChanged(float val)
+        {
+            AudioManager.Instance?.SetMasterVolume(val);
+            AudioListener.volume = val;
+
+            if (volumePercentText != null)
+            {
+                volumePercentText.text = $"{Mathf.RoundToInt(val * 100f)}%";
+            }
+
+            if (speakerIconText != null)
+            {
+                if (val <= 0.001f)
+                    speakerIconText.text = "<color=#EF4444>🔇</color>";
+                else if (val < 0.5f)
+                    speakerIconText.text = "<color=#FBBF24>🔉</color>";
+                else
+                    speakerIconText.text = "<color=#38BDF8>🔊</color>";
+            }
+        }
+
         public void BuildUI()
         {
             if (modalRoot != null) return;
@@ -168,25 +268,45 @@ namespace InfiniteDungeon.UI
 
             // Background overlay
             var bgImg = modalRoot.AddComponent<Image>();
-            bgImg.color = new Color(0f, 0f, 0f, 0.75f);
+            bgImg.color = new Color(0f, 0f, 0f, 0.82f);
 
-            // Container Box
+            // Container Box lớn chứa 2 cột: Cột Trái điều khiển & Cột Phải danh sách Thần kỹ
             var box = new GameObject("Box", typeof(RectTransform));
             box.transform.SetParent(modalRoot.transform, false);
             var boxRt = box.GetComponent<RectTransform>();
-            boxRt.sizeDelta = new Vector2(360, 260);
+            boxRt.sizeDelta = new Vector2(820, 500);
             boxRt.anchoredPosition = Vector2.zero;
             var boxImg = box.AddComponent<Image>();
-            boxImg.color = new Color(0.12f, 0.12f, 0.16f, 0.95f);
+            boxImg.color = new Color(0.08f, 0.10f, 0.14f, 0.98f);
+
+            // Viền ngoài sang trọng
+            var borderObj = new GameObject("Border", typeof(RectTransform), typeof(Image));
+            borderObj.transform.SetParent(box.transform, false);
+            var bRt = borderObj.GetComponent<RectTransform>();
+            bRt.anchorMin = Vector2.zero;
+            bRt.anchorMax = Vector2.one;
+            bRt.sizeDelta = Vector2.zero;
+            var bImg = borderObj.GetComponent<Image>();
+            bImg.color = new Color(0.25f, 0.45f, 0.65f, 0.4f);
+            bImg.raycastTarget = false;
+
+            // =========================================================================
+            // CỘT TRÁI: ĐIỀU KHIỂN & THÔNG SỐ (X: -240, Width: 280)
+            // =========================================================================
+            var leftCol = new GameObject("LeftColumn", typeof(RectTransform));
+            leftCol.transform.SetParent(box.transform, false);
+            var lRt = leftCol.GetComponent<RectTransform>();
+            lRt.anchoredPosition = new Vector2(-250f, 0f);
+            lRt.sizeDelta = new Vector2(280f, 460f);
 
             // Title
             var titleObj = new GameObject("Title", typeof(RectTransform));
-            titleObj.transform.SetParent(box.transform, false);
+            titleObj.transform.SetParent(leftCol.transform, false);
             var titleRt = titleObj.GetComponent<RectTransform>();
-            titleRt.sizeDelta = new Vector2(320, 50);
-            titleRt.anchoredPosition = new Vector2(0, 75);
+            titleRt.anchoredPosition = new Vector2(0, 195f);
+            titleRt.sizeDelta = new Vector2(280, 45);
             titleText = titleObj.AddComponent<TextMeshProUGUI>();
-            titleText.text = "TẠM DỪNG (PAUSED)";
+            titleText.text = "TẠM DỪNG";
             titleText.fontSize = UIFontConfig.PAUSE_TITLE_FONT_SIZE;
             titleText.fontStyle = FontStyles.Bold;
             titleText.alignment = TextAlignmentOptions.Center;
@@ -195,27 +315,152 @@ namespace InfiniteDungeon.UI
 
             // Subtitle
             var subObj = new GameObject("Subtitle", typeof(RectTransform));
-            subObj.transform.SetParent(box.transform, false);
+            subObj.transform.SetParent(leftCol.transform, false);
             var subRt = subObj.GetComponent<RectTransform>();
-            subRt.sizeDelta = new Vector2(320, 30);
-            subRt.anchoredPosition = new Vector2(0, 35);
+            subRt.anchoredPosition = new Vector2(0, 160f);
+            subRt.sizeDelta = new Vector2(280, 25);
             var subText = subObj.AddComponent<TextMeshProUGUI>();
-            subText.text = "Nhấn [ESC], [Space] hoặc bấm nút bên dưới";
-            subText.fontSize = Mathf.RoundToInt(UIFontConfig.PAUSE_BUTTON_FONT_SIZE * 0.75f);
+            subText.text = "Bấm [ESC] / [Space] để tiếp tục";
+            subText.fontSize = 13f;
             subText.alignment = TextAlignmentOptions.Center;
-            subText.color = new Color(0.7f, 0.7f, 0.7f);
+            subText.color = new Color(0.7f, 0.75f, 0.85f);
             subText.raycastTarget = false;
 
+            // Stats summary card
+            var statsBox = new GameObject("StatsBox", typeof(RectTransform), typeof(Image));
+            statsBox.transform.SetParent(leftCol.transform, false);
+            var sRt = statsBox.GetComponent<RectTransform>();
+            sRt.anchoredPosition = new Vector2(0, 78f);
+            sRt.sizeDelta = new Vector2(260, 146);
+            var sImg = statsBox.GetComponent<Image>();
+            sImg.color = new Color(0.04f, 0.06f, 0.09f, 0.85f);
+
+            var sTextObj = new GameObject("StatsText", typeof(RectTransform));
+            sTextObj.transform.SetParent(statsBox.transform, false);
+            var stRt = sTextObj.GetComponent<RectTransform>();
+            stRt.anchorMin = Vector2.zero;
+            stRt.anchorMax = Vector2.one;
+            stRt.sizeDelta = new Vector2(-20, -14);
+            _statsSummaryText = sTextObj.AddComponent<TextMeshProUGUI>();
+            _statsSummaryText.fontSize = 12f;
+            _statsSummaryText.lineSpacing = 2f;
+            _statsSummaryText.alignment = TextAlignmentOptions.TopLeft;
+            _statsSummaryText.color = new Color(0.9f, 0.95f, 1f);
+            _statsSummaryText.raycastTarget = false;
+
+            // =========================================================================
+            // THANH ÂM LƯỢNG KÈM BIỂU TƯỢNG LOA & THƯỚC CĂN CHỈNH
+            // =========================================================================
+            var volumeBox = new GameObject("VolumeBox", typeof(RectTransform), typeof(Image));
+            volumeBox.transform.SetParent(leftCol.transform, false);
+            var vRt = volumeBox.GetComponent<RectTransform>();
+            vRt.anchoredPosition = new Vector2(0, -22f);
+            vRt.sizeDelta = new Vector2(260, 40);
+            var vImg = volumeBox.GetComponent<Image>();
+            vImg.color = new Color(0.08f, 0.12f, 0.18f, 0.95f);
+
+            // Nút bấm biểu tượng Loa (Click để bật/tắt tiếng - Mute/Unmute)
+            var spkBtnObj = new GameObject("SpeakerBtn", typeof(RectTransform), typeof(Image), typeof(Button));
+            spkBtnObj.transform.SetParent(volumeBox.transform, false);
+            var spkRt = spkBtnObj.GetComponent<RectTransform>();
+            spkRt.sizeDelta = new Vector2(32, 32);
+            spkRt.anchoredPosition = new Vector2(-104f, 0f);
+            var spkImg = spkBtnObj.GetComponent<Image>();
+            spkImg.color = new Color(0.15f, 0.22f, 0.32f, 0.9f);
+            spkImg.raycastTarget = true;
+            speakerButton = spkBtnObj.GetComponent<Button>();
+            speakerButton.onClick.AddListener(ToggleMute);
+
+            var spkTextObj = new GameObject("SpeakerIcon", typeof(RectTransform));
+            spkTextObj.transform.SetParent(spkBtnObj.transform, false);
+            var spkTextRt = spkTextObj.GetComponent<RectTransform>();
+            spkTextRt.sizeDelta = spkRt.sizeDelta;
+            speakerIconText = spkTextObj.AddComponent<TextMeshProUGUI>();
+            speakerIconText.text = "🔊";
+            speakerIconText.fontSize = 17f;
+            speakerIconText.alignment = TextAlignmentOptions.Center;
+            speakerIconText.raycastTarget = false;
+
+            // Slider thước trượt căn chỉnh âm lượng
+            var sliderObj = new GameObject("VolumeSlider", typeof(RectTransform), typeof(Slider));
+            sliderObj.transform.SetParent(volumeBox.transform, false);
+            _volumeSliderRt = sliderObj.GetComponent<RectTransform>();
+            _volumeSliderRt.sizeDelta = new Vector2(130, 20);
+            _volumeSliderRt.anchoredPosition = new Vector2(-6f, 0f);
+            volumeSlider = sliderObj.GetComponent<Slider>();
+            volumeSlider.minValue = 0f;
+            volumeSlider.maxValue = 1f;
+            volumeSlider.value = AudioListener.volume > 0.001f ? AudioListener.volume : 1f;
+
+            // Background track
+            var bgTrack = new GameObject("Background", typeof(RectTransform), typeof(Image));
+            bgTrack.transform.SetParent(sliderObj.transform, false);
+            var bgTrackRt = bgTrack.GetComponent<RectTransform>();
+            bgTrackRt.anchorMin = new Vector2(0f, 0.35f);
+            bgTrackRt.anchorMax = new Vector2(1f, 0.65f);
+            bgTrackRt.sizeDelta = Vector2.zero;
+            var bgTrackImg = bgTrack.GetComponent<Image>();
+            bgTrackImg.color = new Color(0.22f, 0.28f, 0.38f, 1f);
+
+            // Fill Area
+            var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+            fillArea.transform.SetParent(sliderObj.transform, false);
+            var fillAreaRt = fillArea.GetComponent<RectTransform>();
+            fillAreaRt.anchorMin = new Vector2(0f, 0.35f);
+            fillAreaRt.anchorMax = new Vector2(1f, 0.65f);
+            fillAreaRt.sizeDelta = Vector2.zero;
+
+            var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fill.transform.SetParent(fillArea.transform, false);
+            var fillRt = fill.GetComponent<RectTransform>();
+            fillRt.sizeDelta = Vector2.zero;
+            var fillImg = fill.GetComponent<Image>();
+            fillImg.color = new Color(0.22f, 0.74f, 0.97f, 1f); // #38BDF8
+            volumeSlider.fillRect = fillRt;
+
+            // Handle Slide Area
+            var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+            handleArea.transform.SetParent(sliderObj.transform, false);
+            var handleAreaRt = handleArea.GetComponent<RectTransform>();
+            handleAreaRt.anchorMin = new Vector2(0f, 0f);
+            handleAreaRt.anchorMax = new Vector2(1f, 1f);
+            handleAreaRt.sizeDelta = Vector2.zero;
+
+            var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+            handle.transform.SetParent(handleArea.transform, false);
+            var handleRt = handle.GetComponent<RectTransform>();
+            handleRt.sizeDelta = new Vector2(14, 18);
+            var handleImg = handle.GetComponent<Image>();
+            handleImg.color = Color.white;
+            volumeSlider.handleRect = handleRt;
+            volumeSlider.targetGraphic = handleImg;
+            volumeSlider.direction = Slider.Direction.LeftToRight;
+            volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
+
+            // Số phần trăm âm lượng hiển thị bên phải
+            var pctTextObj = new GameObject("VolumePercent", typeof(RectTransform));
+            pctTextObj.transform.SetParent(volumeBox.transform, false);
+            var pctRt = pctTextObj.GetComponent<RectTransform>();
+            pctRt.sizeDelta = new Vector2(44, 24);
+            pctRt.anchoredPosition = new Vector2(96f, 0f);
+            volumePercentText = pctTextObj.AddComponent<TextMeshProUGUI>();
+            volumePercentText.fontSize = 12f;
+            volumePercentText.fontStyle = FontStyles.Bold;
+            volumePercentText.alignment = TextAlignmentOptions.Center;
+            volumePercentText.color = new Color(0.85f, 0.92f, 1f);
+            volumePercentText.text = $"{Mathf.RoundToInt(volumeSlider.value * 100f)}%";
+            volumePercentText.raycastTarget = false;
+
             // Resume Button
-            var resumeObj = new GameObject("BtnResume", typeof(RectTransform));
-            resumeObj.transform.SetParent(box.transform, false);
+            var resumeObj = new GameObject("BtnResume", typeof(RectTransform), typeof(Image), typeof(Button));
+            resumeObj.transform.SetParent(leftCol.transform, false);
             var resRt = resumeObj.GetComponent<RectTransform>();
-            resRt.sizeDelta = new Vector2(240, 42);
-            resRt.anchoredPosition = new Vector2(0, -15);
-            var resImg = resumeObj.AddComponent<Image>();
-            resImg.color = new Color(0.16f, 0.55f, 0.32f);
+            resRt.sizeDelta = new Vector2(250, 38);
+            resRt.anchoredPosition = new Vector2(0, -72f);
+            var resImg = resumeObj.GetComponent<Image>();
+            resImg.color = new Color(0.12f, 0.58f, 0.32f);
             resImg.raycastTarget = true;
-            resumeButton = resumeObj.AddComponent<Button>();
+            resumeButton = resumeObj.GetComponent<Button>();
             resumeButton.onClick.AddListener(Resume);
 
             var resTextObj = new GameObject("Label", typeof(RectTransform));
@@ -231,15 +476,15 @@ namespace InfiniteDungeon.UI
             resText.raycastTarget = false;
 
             // Restart Button
-            var restartObj = new GameObject("BtnRestart", typeof(RectTransform));
-            restartObj.transform.SetParent(box.transform, false);
+            var restartObj = new GameObject("BtnRestart", typeof(RectTransform), typeof(Image), typeof(Button));
+            restartObj.transform.SetParent(leftCol.transform, false);
             var rstRt = restartObj.GetComponent<RectTransform>();
-            rstRt.sizeDelta = new Vector2(240, 38);
-            rstRt.anchoredPosition = new Vector2(0, -68);
-            var rstImg = restartObj.AddComponent<Image>();
-            rstImg.color = new Color(0.6f, 0.2f, 0.2f);
+            rstRt.sizeDelta = new Vector2(250, 38);
+            rstRt.anchoredPosition = new Vector2(0, -118f);
+            var rstImg = restartObj.GetComponent<Image>();
+            rstImg.color = new Color(0.65f, 0.22f, 0.22f);
             rstImg.raycastTarget = true;
-            restartButton = restartObj.AddComponent<Button>();
+            restartButton = restartObj.GetComponent<Button>();
             restartButton.onClick.AddListener(Restart);
 
             var rstTextObj = new GameObject("Label", typeof(RectTransform));
@@ -254,7 +499,257 @@ namespace InfiniteDungeon.UI
             rstText.color = Color.white;
             rstText.raycastTarget = false;
 
+            // Main Menu Button
+            var mainMenuObj = new GameObject("BtnMainMenu", typeof(RectTransform), typeof(Image), typeof(Button));
+            mainMenuObj.transform.SetParent(leftCol.transform, false);
+            var mmRt = mainMenuObj.GetComponent<RectTransform>();
+            mmRt.sizeDelta = new Vector2(250, 38);
+            mmRt.anchoredPosition = new Vector2(0, -164f);
+            var mmImg = mainMenuObj.GetComponent<Image>();
+            mmImg.color = new Color(0.30f, 0.38f, 0.48f);
+            mmImg.raycastTarget = true;
+            mainMenuButton = mainMenuObj.GetComponent<Button>();
+            mainMenuButton.onClick.AddListener(ReturnToMainMenu);
+
+            var mmTextObj = new GameObject("Label", typeof(RectTransform));
+            mmTextObj.transform.SetParent(mainMenuObj.transform, false);
+            var mmTextRt = mmTextObj.GetComponent<RectTransform>();
+            mmTextRt.sizeDelta = mmRt.sizeDelta;
+            var mmText = mmTextObj.AddComponent<TextMeshProUGUI>();
+            mmText.text = "MENU CHÍNH (MAIN MENU)";
+            mmText.fontSize = 13.5f;
+            mmText.enableWordWrapping = false;
+            mmText.fontStyle = FontStyles.Bold;
+            mmText.alignment = TextAlignmentOptions.Center;
+            mmText.color = Color.white;
+            mmText.raycastTarget = false;
+
+            // =========================================================================
+            // CỘT PHẢI: DANH SÁCH THẺ NÂNG CẤP ĐÃ CHỌN (X: 130, Width: 490)
+            // =========================================================================
+            var rightCol = new GameObject("RightColumn", typeof(RectTransform));
+            rightCol.transform.SetParent(box.transform, false);
+            var rRt = rightCol.GetComponent<RectTransform>();
+            rRt.anchoredPosition = new Vector2(145f, 0f);
+            rRt.sizeDelta = new Vector2(490f, 460f);
+
+            var upHeaderObj = new GameObject("UpgradesHeader", typeof(RectTransform));
+            upHeaderObj.transform.SetParent(rightCol.transform, false);
+            var uhRt = upHeaderObj.GetComponent<RectTransform>();
+            uhRt.anchoredPosition = new Vector2(0, 205f);
+            uhRt.sizeDelta = new Vector2(480, 35);
+            var uhText = upHeaderObj.AddComponent<TextMeshProUGUI>();
+            uhText.text = "★ THẦN KỸ ĐÃ NÂNG CẤP TRONG RUN NÀY ★";
+            uhText.fontSize = 16f;
+            uhText.fontStyle = FontStyles.Bold;
+            uhText.alignment = TextAlignmentOptions.Center;
+            uhText.color = new Color(0.4f, 0.9f, 1f);
+            uhText.raycastTarget = false;
+
+            // Khung chứa Scroll / List nâng cấp với ScrollRect và thanh cuộn lướt xuống bên phải
+            var scrollRoot = new GameObject("UpgradesScrollArea", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
+            scrollRoot.transform.SetParent(rightCol.transform, false);
+            var scrRt = scrollRoot.GetComponent<RectTransform>();
+            scrRt.anchoredPosition = new Vector2(0, -10f);
+            scrRt.sizeDelta = new Vector2(480, 380);
+            var scrImg = scrollRoot.GetComponent<Image>();
+            scrImg.color = new Color(0.04f, 0.06f, 0.08f, 0.95f);
+
+            _upgradesScrollRect = scrollRoot.GetComponent<ScrollRect>();
+            _upgradesScrollRect.horizontal = false;
+            _upgradesScrollRect.vertical = true;
+            _upgradesScrollRect.movementType = ScrollRect.MovementType.Clamped;
+            _upgradesScrollRect.scrollSensitivity = 28f;
+
+            // Viewport
+            var viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            viewportGo.transform.SetParent(scrollRoot.transform, false);
+            var vpRt = viewportGo.GetComponent<RectTransform>();
+            vpRt.anchorMin = Vector2.zero;
+            vpRt.anchorMax = Vector2.one;
+            vpRt.offsetMin = Vector2.zero;
+            vpRt.offsetMax = new Vector2(-16f, 0f); // chừa chỗ cho thanh cuộn bên phải
+            var vpImg = viewportGo.GetComponent<Image>();
+            vpImg.color = Color.white;
+            var vpMask = viewportGo.GetComponent<Mask>();
+            vpMask.showMaskGraphic = false;
+            _upgradesScrollRect.viewport = vpRt;
+
+            // Container chứa các hàng thẻ nâng cấp
+            _upgradesContainer = new GameObject("UpgradesContainer", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            _upgradesContainer.transform.SetParent(viewportGo.transform, false);
+            var cRt = _upgradesContainer.GetComponent<RectTransform>();
+            cRt.anchorMin = new Vector2(0, 1);
+            cRt.anchorMax = new Vector2(1, 1);
+            cRt.pivot = new Vector2(0.5f, 1);
+            cRt.anchoredPosition = Vector2.zero;
+            cRt.sizeDelta = new Vector2(0, 0);
+            _upgradesScrollRect.content = cRt;
+
+            var vlg = _upgradesContainer.GetComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(6, 6, 8, 8);
+            vlg.spacing = 8f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            var csf = _upgradesContainer.GetComponent<ContentSizeFitter>();
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // Thanh cuộn lướt xuống bên phải (Vertical Scrollbar)
+            var scrollbarGo = new GameObject("ScrollbarVertical", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+            scrollbarGo.transform.SetParent(scrollRoot.transform, false);
+            var sbRt = scrollbarGo.GetComponent<RectTransform>();
+            sbRt.anchorMin = new Vector2(1f, 0f);
+            sbRt.anchorMax = new Vector2(1f, 1f);
+            sbRt.pivot = new Vector2(1f, 0.5f);
+            sbRt.anchoredPosition = new Vector2(-2f, 0f);
+            sbRt.sizeDelta = new Vector2(10f, -8f);
+
+            var sbBgImg = scrollbarGo.GetComponent<Image>();
+            sbBgImg.color = new Color(0.10f, 0.15f, 0.22f, 0.85f);
+
+            var slidingAreaGo = new GameObject("SlidingArea", typeof(RectTransform));
+            slidingAreaGo.transform.SetParent(scrollbarGo.transform, false);
+            var saRt = slidingAreaGo.GetComponent<RectTransform>();
+            saRt.anchorMin = Vector2.zero;
+            saRt.anchorMax = Vector2.one;
+            saRt.sizeDelta = Vector2.zero;
+
+            var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+            handleGo.transform.SetParent(slidingAreaGo.transform, false);
+            var sbHandleRt = handleGo.GetComponent<RectTransform>();
+            sbHandleRt.sizeDelta = Vector2.zero;
+            var sbHandleImg = handleGo.GetComponent<Image>();
+            sbHandleImg.color = new Color(0.35f, 0.65f, 0.95f, 0.90f);
+
+            var scrollbar = scrollbarGo.GetComponent<Scrollbar>();
+            scrollbar.targetGraphic = sbHandleImg;
+            scrollbar.handleRect = sbHandleRt;
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+
+            _upgradesScrollRect.verticalScrollbar = scrollbar;
+            _upgradesScrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+
             modalRoot.SetActive(false);
+        }
+
+        private void RefreshUpgradesList()
+        {
+            if (_upgradesContainer == null) return;
+
+            // Dọn dẹp danh sách cũ
+            for (int i = _upgradesContainer.transform.childCount - 1; i >= 0; i--)
+            {
+                Destroy(_upgradesContainer.transform.GetChild(i).gameObject);
+            }
+
+            var player = Entities.PlayerController2D.Instance;
+            var run = player != null ? player.Run : null;
+
+            // Cập nhật tóm tắt thông số
+            if (_statsSummaryText != null && run != null)
+            {
+                int carriage = Dungeon.CarriageManager.Instance != null ? Dungeon.CarriageManager.Instance.currentCarriage : 1;
+                int wave = Dungeon.CarriageManager.Instance != null ? Dungeon.CarriageManager.Instance.currentWave : 1;
+                string wName = run.equippedWeapon != null ? run.equippedWeapon.weaponName : "Chưa trang bị";
+
+                _statsSummaryText.text =
+                    $"<b>Toa tàu:</b> Toa {carriage} (Đợt {wave})\n" +
+                    $"<b>Cấp độ:</b> Cấp {run.level} ({run.xp}/{run.xpToNextLevel} XP)\n" +
+                    $"<b>Máu:</b> <color=#EF4444>{(int)run.playerStats.currentHp}/{run.playerStats.maxHp}</color>\n" +
+                    $"<b>Giáp:</b> <color=#38BDF8>{(int)run.playerStats.currentArmor}/{run.playerStats.maxArmor}</color>\n" +
+                    $"<b>Tiền vàng:</b> <color=#FBBF24>{run.gold} Vàng</color>\n" +
+                    $"<b>Vũ khí:</b> <color=#34D399>{wName}</color>";
+            }
+
+            if (run == null || run.activeUpgrades.Count == 0)
+            {
+                var emptyObj = new GameObject("EmptyNotice", typeof(RectTransform));
+                emptyObj.transform.SetParent(_upgradesContainer.transform, false);
+                var emptyRt = emptyObj.GetComponent<RectTransform>();
+                emptyRt.sizeDelta = new Vector2(446, 60);
+                var emptyTmp = emptyObj.AddComponent<TextMeshProUGUI>();
+                emptyTmp.text = "<color=#94A3B8>Chưa có thẻ nâng cấp nào.\nHãy tiêu diệt quái vật để lên cấp và nhận Thần kỹ!</color>";
+                emptyTmp.fontSize = 14f;
+                emptyTmp.alignment = TextAlignmentOptions.Center;
+                emptyTmp.raycastTarget = false;
+                return;
+            }
+
+            // Hiển thị từng thẻ nâng cấp với icon, tên, cấp độ và mô tả
+            foreach (var kvp in run.activeUpgrades)
+            {
+                string id = kvp.Key;
+                int stacks = kvp.Value;
+                var def = Data.Database.UpgradeDatabase.GetUpgrade(id);
+                if (def == null) continue;
+
+                var item = def.Value;
+
+                var cardObj = new GameObject($"Upgrade_{id}", typeof(RectTransform), typeof(Image));
+                cardObj.transform.SetParent(_upgradesContainer.transform, false);
+                var cardRt = cardObj.GetComponent<RectTransform>();
+                cardRt.sizeDelta = new Vector2(446, 52);
+                var cardImg = cardObj.GetComponent<Image>();
+                cardImg.color = new Color(0.12f, 0.16f, 0.22f, 0.95f);
+                cardImg.raycastTarget = false;
+
+                // Khung viền icon
+                var iconFrame = new GameObject("IconFrame", typeof(RectTransform), typeof(Image));
+                iconFrame.transform.SetParent(cardObj.transform, false);
+                var ifRt = iconFrame.GetComponent<RectTransform>();
+                ifRt.anchorMin = new Vector2(0, 0.5f);
+                ifRt.anchorMax = new Vector2(0, 0.5f);
+                ifRt.pivot = new Vector2(0, 0.5f);
+                ifRt.anchoredPosition = new Vector2(8f, 0f);
+                ifRt.sizeDelta = new Vector2(38f, 38f);
+                var ifImg = iconFrame.GetComponent<Image>();
+                ifImg.color = new Color(0.06f, 0.08f, 0.12f, 0.9f);
+                ifImg.raycastTarget = false;
+
+                // Icon pixel art
+                var iconGo = new GameObject("PixelIcon", typeof(RectTransform), typeof(Image));
+                iconGo.transform.SetParent(iconFrame.transform, false);
+                var iRt = iconGo.GetComponent<RectTransform>();
+                iRt.anchorMin = Vector2.zero;
+                iRt.anchorMax = Vector2.one;
+                iRt.sizeDelta = new Vector2(-6f, -6f);
+                var iImg = iconGo.GetComponent<Image>();
+                iImg.raycastTarget = false;
+                iImg.preserveAspect = true;
+
+                string sprName = !string.IsNullOrEmpty(item.iconSprite) ? item.iconSprite : "Sprites/pickup_xp";
+                iImg.sprite = Resources.Load<Sprite>(sprName) ?? Resources.Load<Sprite>("Sprites/pickup_xp");
+                iImg.color = Color.white;
+
+                // Chữ thông tin (Tên + Số stack + Mô tả)
+                var textObj = new GameObject("CardText", typeof(RectTransform));
+                textObj.transform.SetParent(cardObj.transform, false);
+                var tRt = textObj.GetComponent<RectTransform>();
+                tRt.anchorMin = new Vector2(0, 0);
+                tRt.anchorMax = new Vector2(1, 1);
+                tRt.pivot = new Vector2(0, 0.5f);
+                tRt.offsetMin = new Vector2(54f, 4f);
+                tRt.offsetMax = new Vector2(-8f, -4f);
+
+                var tmp = textObj.AddComponent<TextMeshProUGUI>();
+                tmp.fontSize = 12f;
+                tmp.lineSpacing = 2f;
+                tmp.alignment = TextAlignmentOptions.TopLeft;
+                tmp.raycastTarget = false;
+
+                string themeTag = !string.IsNullOrEmpty(item.theme) ? $"<color={item.themeColor ?? "#38BDF8"}>[{item.theme}]</color> " : "";
+                string stackBadge = stacks > 1 ? $" <color=#FDE047>(x{stacks})</color>" : "";
+                tmp.text = $"{themeTag}<b><color=#F1F5F9>{item.name}</color></b>{stackBadge}\n<color=#94A3B8><size=11>{item.description}</size></color>";
+            }
+
+            Canvas.ForceUpdateCanvases();
+            if (_upgradesScrollRect != null)
+            {
+                _upgradesScrollRect.verticalNormalizedPosition = 1f;
+            }
         }
     }
 }

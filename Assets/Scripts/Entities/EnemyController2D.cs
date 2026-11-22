@@ -30,6 +30,8 @@ namespace InfiniteDungeon.Entities
         private float _flinchTimer = 0f;
         private float _telegraphTimer = 0f;
 
+        public static readonly System.Collections.Generic.List<EnemyController2D> ActiveEnemies = new System.Collections.Generic.List<EnemyController2D>(64);
+
         public bool IsAlive => !_isDead && currentHp > 0;
         public Rigidbody2D Rb => _rb;
         public StatusEffectManager StatusManager => _statusManager;
@@ -40,6 +42,21 @@ namespace InfiniteDungeon.Entities
         }
 
         public event Action<EnemyController2D> OnDeath;
+
+        private void OnEnable()
+        {
+            if (!ActiveEnemies.Contains(this)) ActiveEnemies.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveEnemies.Remove(this);
+        }
+
+        private void OnDestroy()
+        {
+            ActiveEnemies.Remove(this);
+        }
 
         private void Awake()
         {
@@ -161,6 +178,10 @@ namespace InfiniteDungeon.Entities
                     enemySprite = EnemyVisuals.GetSprite(type);
                     scale = 1.15f;
                     break;
+                case EnemyType.BARRICADE_GOLEM:
+                    enemySprite = EnemyVisuals.GetSprite(type);
+                    scale = 1.35f;
+                    break;
 
                 // =========================================================
                 // BIOME ELITES & BOSSES
@@ -175,7 +196,6 @@ namespace InfiniteDungeon.Entities
                     scale = 0.9f;
                     break;
                 case EnemyType.CHARGER:
-                case EnemyType.BARRICADE_GOLEM:
                     enemySprite = Resources.Load<Sprite>("Sprites/enemy_charger");
                     scale = 1.3f;
                     break;

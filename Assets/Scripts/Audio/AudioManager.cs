@@ -58,6 +58,7 @@ namespace InfiniteDungeon.Audio
         private AudioClip _sfxHealthPickup;
         private AudioClip _sfxCarriageCleared;
         private AudioClip _sfxChestOpen;
+        private AudioClip _sfxDash;
 
         private Coroutine _musicFadeCoroutine;
         private bool _isBossMusicActive = false;
@@ -85,6 +86,12 @@ namespace InfiniteDungeon.Audio
 
         private void InitializeAudioSources()
         {
+            if (PlayerPrefs.HasKey("MasterVolume"))
+            {
+                masterVolume = PlayerPrefs.GetFloat("MasterVolume", 1.0f);
+            }
+            AudioListener.volume = masterVolume;
+
             // Đảm bảo luôn có AudioListener trong Scene tránh cảnh báo Unity
             if (FindObjectOfType<AudioListener>() == null)
             {
@@ -124,6 +131,23 @@ namespace InfiniteDungeon.Audio
                 src.spatialBlend = 0f;
                 _sfxPool[i] = src;
             }
+        }
+
+        public void SetMasterVolume(float vol)
+        {
+            masterVolume = Mathf.Clamp01(vol);
+            AudioListener.volume = masterVolume;
+            if (_musicSource != null) _musicSource.volume = musicVolume * masterVolume;
+            if (_sfxSource != null) _sfxSource.volume = sfxVolume * masterVolume;
+            if (_sfxPool != null)
+            {
+                for (int i = 0; i < _sfxPool.Length; i++)
+                {
+                    if (_sfxPool[i] != null) _sfxPool[i].volume = sfxVolume * masterVolume;
+                }
+            }
+            PlayerPrefs.SetFloat("MasterVolume", masterVolume);
+            PlayerPrefs.Save();
         }
 
         // =========================================================================
@@ -230,6 +254,14 @@ namespace InfiniteDungeon.Audio
             PlaySfx(_sfxRangedShoot, 0.70f, UnityEngine.Random.Range(0.95f, 1.15f));
         }
 
+        /// <summary>
+        /// Âm thanh lướt né đòn (Dash Whoosh)
+        /// </summary>
+        public void PlayDash()
+        {
+            PlaySfx(_sfxDash, 0.75f, UnityEngine.Random.Range(1.0f, 1.25f));
+        }
+
         // =========================================================================
         // 3. HIỆU ỨNG GIAO DIỆN & LÊN CẤP (UI & LEVEL UP SFX)
         // =========================================================================
@@ -316,6 +348,28 @@ namespace InfiniteDungeon.Audio
             _sfxHealthPickup = Resources.Load<AudioClip>("Audio/sfx_heal") ?? SynthHealthPickup();
             _sfxCarriageCleared = Resources.Load<AudioClip>("Audio/sfx_carriage_clear") ?? SynthCarriageClear();
             _sfxChestOpen = Resources.Load<AudioClip>("Audio/sfx_chest") ?? SynthChestOpen();
+            _sfxDash = Resources.Load<AudioClip>("Audio/sfx_dash") ?? SynthDash();
+        }
+
+        private AudioClip SynthDash()
+        {
+            int sampleRate = 22050;
+            float duration = 0.18f;
+            int count = (int)(sampleRate * duration);
+            float[] samples = new float[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / count;
+                float noise = (UnityEngine.Random.value * 2f - 1f);
+                float envelope = Mathf.Sin(t * Mathf.PI);
+                float tone = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(450f, 180f, t) * ((float)i / sampleRate));
+                samples[i] = (noise * 0.4f + tone * 0.6f) * envelope * 0.5f;
+            }
+
+            var clip = AudioClip.Create("Synth_Dash", count, 1, sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         // --- Synth BGM Toa Tàu Hầm Ngục (Không Bass - Ethereal Ambient & Chime, 6.4 giây lặp liền mạch) ---

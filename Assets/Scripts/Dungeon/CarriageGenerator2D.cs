@@ -103,7 +103,8 @@ namespace InfiniteDungeon.Dungeon
 
             floorSprite = Resources.Load<Sprite>($"Sprites/tile_floor{suffix}") ?? Resources.Load<Sprite>("Sprites/tile_floor");
             wallSprite = Resources.Load<Sprite>($"Sprites/tile_wall{suffix}") ?? Resources.Load<Sprite>("Sprites/tile_wall");
-            railSprite = Resources.Load<Sprite>($"Sprites/tile_rail{suffix}") ?? Resources.Load<Sprite>("Sprites/tile_rail");
+            // Luôn sử dụng tile_rail chuẩn đồng nhất cho mọi toa tàu, không phân biệt theme
+            railSprite = Resources.Load<Sprite>("Sprites/tile_rail");
             crateSprite = Resources.Load<Sprite>($"Sprites/obstacle_crate{suffix}") ?? Resources.Load<Sprite>("Sprites/obstacle_crate");
             pillarSprite = Resources.Load<Sprite>($"Sprites/obstacle_pillar{suffix}") ?? Resources.Load<Sprite>("Sprites/obstacle_pillar");
             rockSprite = Resources.Load<Sprite>($"Sprites/obstacle_rock{suffix}") ?? Resources.Load<Sprite>("Sprites/obstacle_rock");
@@ -613,6 +614,8 @@ namespace InfiniteDungeon.Dungeon
     [RequireComponent(typeof(BoxCollider2D), typeof(SpriteRenderer))]
     public class DestructibleObstacle2D : MonoBehaviour
     {
+        public static readonly System.Collections.Generic.List<DestructibleObstacle2D> ActiveObstacles = new System.Collections.Generic.List<DestructibleObstacle2D>(32);
+
         public int maxHp = 25;
         public int currentHp = 25;
         public string obstacleName = "Thùng Gỗ";
@@ -620,6 +623,21 @@ namespace InfiniteDungeon.Dungeon
         private SpriteRenderer _sr;
         private Color _baseColor;
         private bool _isDestroyed = false;
+
+        private void OnEnable()
+        {
+            if (!ActiveObstacles.Contains(this)) ActiveObstacles.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveObstacles.Remove(this);
+        }
+
+        private void OnDestroy()
+        {
+            ActiveObstacles.Remove(this);
+        }
 
         private void Awake()
         {
@@ -677,46 +695,24 @@ namespace InfiniteDungeon.Dungeon
             if (_isDestroyed) return;
             _isDestroyed = true;
 
-            // Spawn loot drops
+            // Spawn loot drops (tỷ lệ rơi thấp, gọn gàng để tránh tràn ngập rác trên sàn tàu)
             var lootMgr = LootDropManager.Instance;
             if (lootMgr != null)
             {
                 float roll = Random.value;
-                if (roll < 0.25f && lootMgr.healthPickupPrefab != null)
+                if (roll < 0.08f && lootMgr.healthPickupPrefab != null)
                 {
                     var hpObj = Instantiate(lootMgr.healthPickupPrefab, transform.position, Quaternion.identity);
                     if (hpObj != null) Destroy(hpObj, Core.GameConstants.ITEM_FLOOR_DESPAWN_TIME);
                 }
-                else if (roll < 0.65f && lootMgr.xpPickupPrefab != null)
+                else if (roll < 0.25f && lootMgr.xpPickupPrefab != null)
                 {
                     var xpObj = Instantiate(lootMgr.xpPickupPrefab, transform.position, Quaternion.identity);
                     if (xpObj != null)
                     {
                         var xp = xpObj.GetComponent<XPPickup2D>();
-                        if (xp != null) xp.xpAmount = Random.Range(3, 8);
+                        if (xp != null) xp.xpAmount = Random.Range(2, 5);
                         Destroy(xpObj, Core.GameConstants.ITEM_FLOOR_DESPAWN_TIME);
-                    }
-                }
-                else if (roll < 0.80f)
-                {
-                    // Small chance to drop Rune or Food
-                    int carriage = CarriageManager.Instance != null ? CarriageManager.Instance.currentCarriage : 1;
-                    var rng = new System.Random();
-                    if (Random.value < 0.5f)
-                    {
-                        var rune = Data.Database.RuneDatabase.RollRuneDrop(rng, carriage);
-                        if (rune != null)
-                        {
-                            lootMgr.SpawnFloorItem(transform.position, Data.Instances.InventoryItemInstance.CreateRune(rune));
-                        }
-                    }
-                    else
-                    {
-                        var food = Data.Database.PetDatabase.RollPetFoodDrop(rng);
-                        if (food != null)
-                        {
-                            lootMgr.SpawnFloorItem(transform.position, Data.Instances.InventoryItemInstance.CreatePetFood(food));
-                        }
                     }
                 }
             }

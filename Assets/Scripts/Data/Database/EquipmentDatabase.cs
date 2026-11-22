@@ -737,5 +737,25 @@ namespace InfiniteDungeon.Data.Database
             if (matching.Count == 0) matching = Bags.Values.ToList();
             return matching[rng.Next(matching.Count)];
         }
+
+        /// <summary>
+        /// Đồng bộ sprite trang bị chính xác giữa Túi đồ (Inventory) và Chiến đấu ngoài bản đồ (Combat).
+        /// </summary>
+        public static UnityEngine.Sprite GetGearSprite(string templateId, EquipmentSlot slot)
+        {
+            if (!string.IsNullOrEmpty(templateId))
+            {
+                var s = UnityEngine.Resources.Load<UnityEngine.Sprite>($"Sprites/{templateId}");
+                if (s != null) return s;
+            }
+            switch (slot)
+            {
+                case EquipmentSlot.HEAD: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_head");
+                case EquipmentSlot.CHEST: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_chest");
+                case EquipmentSlot.BOOTS: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_boots");
+                case EquipmentSlot.ACCESSORY: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_ring");
+                default: return null;
+            }
+        }
     }
 }

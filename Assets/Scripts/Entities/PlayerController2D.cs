@@ -1,6 +1,7 @@
 using UnityEngine;
 using InfiniteDungeon.Combat;
 using InfiniteDungeon.Core;
+using InfiniteDungeon.Data.Database;
 using InfiniteDungeon.Data.Instances;
 using InfiniteDungeon.Systems;
 using InfiniteDungeon.UI;
@@ -24,6 +25,56 @@ namespace InfiniteDungeon.Entities
         private float _lastAttackTime = 0f;
         private bool _isInvulnerable = false;
 
+        // Chế độ tấn công: Tự động đánh khi đứng yên HOẶC Đánh thủ công chuột trái (không bao giờ đồng thời)
+        public enum AttackMode
+        {
+            AUTO_STATIONARY = 0,
+            MANUAL_LEFT_CLICK = 1
+        }
+        public AttackMode currentAttackMode = AttackMode.AUTO_STATIONARY;
+
+        private static Material _sharedLineMaterial;
+        public static Material SharedLineMaterial
+        {
+            get
+            {
+                if (_sharedLineMaterial == null)
+                {
+                    _sharedLineMaterial = new Material(Shader.Find("Sprites/Default"));
+                }
+                return _sharedLineMaterial;
+            }
+        }
+
+        private float _lastAttackModeToggleTime = -1f;
+
+        public void ToggleAttackMode()
+        {
+            // Chống hiện tượng click đúp / double trigger trong cùng 1 khoảng thời gian
+            if (Time.unscaledTime - _lastAttackModeToggleTime < 0.25f) return;
+            _lastAttackModeToggleTime = Time.unscaledTime;
+
+            currentAttackMode = (currentAttackMode == AttackMode.AUTO_STATIONARY)
+                ? AttackMode.MANUAL_LEFT_CLICK
+                : AttackMode.AUTO_STATIONARY;
+
+            string msg = currentAttackMode == AttackMode.AUTO_STATIONARY
+                ? "CHẾ ĐỘ: TỰ ĐỘNG ĐÁNH"
+                : "CHẾ ĐỘ: ĐÁNH THỦ CÔNG";
+            FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.8f, msg,
+                currentAttackMode == AttackMode.AUTO_STATIONARY ? new Color(1f, 0.85f, 0.2f) : new Color(0.35f, 0.85f, 1f));
+        }
+
+        // Dash (Lướt) Mechanics
+        private bool _isDashing = false;
+        private float _dashTimer = 0f;
+        private float _dashCooldownTimer = 0f;
+        private Vector2 _dashDir;
+        private const float DASH_DURATION = 0.18f;
+        private const float DASH_SPEED = 23f; // 23 * 0.18s = 4.14m lướt tiến đáng kể
+        private const float DASH_COOLDOWN = 1.0f; // 1 giây hồi chiêu
+        private float _ghostSpawnTimer = 0f;
+
         // Gear Skill Cooldown Timers
         private float _cdSkill1 = 0f;
         private float _cdSkill2 = 0f;
@@ -43,6 +94,11 @@ namespace InfiniteDungeon.Entities
         private PetCompanion2D[] _activePets = new PetCompanion2D[GameConstants.MAX_EQUIPPED_PETS];
         private float _playerFlinchTimer = 0f;
         private float _attackThrustTimer = 0f;
+        private float _attackAnimTimer = 0f;
+        private float _attackAnimDuration = 0.20f;
+        private Vector2 _attackAimDir = Vector2.right;
+        private float _attackAimAngle = 0f;
+        private bool _attackComboSwing = false;
 
         // 3-Stage Frame-by-Frame Spritesheet (Row 1: Idle, Row 2: Run, Row 3: Attack)
         private Sprite[] _idleSprites = new Sprite[4];
@@ -130,18 +186,58 @@ namespace InfiniteDungeon.Entities
             if (Input.GetKeyDown(KeyCode.Alpha3)) TriggerGearSkill(EquipmentSlot.BOOTS, 3, ref _cdSkill3);
             if (Input.GetKeyDown(KeyCode.Alpha4)) TriggerGearSkill(EquipmentSlot.ACCESSORY, 4, ref _cdSkill4);
 
-            // Manual Left-Click Attack (only when not clicking on UI)
-            if (Input.GetMouseButtonDown(0))
+            // Hotkey SHIFT: Kỹ năng Lướt (Dash) về phía con trỏ chuột
+            if ((Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift)) && _dashCooldownTimer <= 0f && !_isDashing && IsAlive)
             {
-                if (UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+                StartDash();
+            }
+
+            if (_isDashing)
+            {
+                _dashTimer -= Time.deltaTime;
+                _ghostSpawnTimer -= Time.deltaTime;
+                if (_ghostSpawnTimer <= 0f)
                 {
-                    var mainCam = Camera.main;
-                    if (mainCam != null)
+                    _ghostSpawnTimer = 0.04f;
+                    SpawnDashGhost();
+                }
+
+                if (_dashTimer <= 0f)
+                {
+                    EndDash();
+                }
+            }
+
+            // Phím tắt 'Z' hoặc 'T' để chuyển đổi nhanh giữa 2 chế độ đánh (hoặc nhấp icon trên HUD)
+            if (Input.GetKeyDown(KeyCode.Z) || Input.GetKeyDown(KeyCode.T))
+            {
+                ToggleAttackMode();
+            }
+
+            // Xử lý tấn công theo đúng 1 trong 2 chế độ (không bao giờ đồng thời xuất hiện)
+            if (currentAttackMode == AttackMode.MANUAL_LEFT_CLICK)
+            {
+                // Chế độ 2: Chỉ nhận Chuột Trái để tấn công (hoàn toàn không tự động đánh khi đứng yên)
+                if (Input.GetMouseButtonDown(0))
+                {
+                    if (UnityEngine.EventSystems.EventSystem.current == null || !UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
                     {
-                        Vector3 mouseWorld = mainCam.ScreenToWorldPoint(Input.mousePosition);
-                        Vector2 aimDir = ((Vector2)mouseWorld - (Vector2)transform.position).normalized;
-                        PerformAttack(aimDir);
+                        var clickCam = Camera.main;
+                        if (clickCam != null)
+                        {
+                            Vector3 mouseWorld = clickCam.ScreenToWorldPoint(Input.mousePosition);
+                            Vector2 aimDir = ((Vector2)mouseWorld - (Vector2)transform.position).normalized;
+                            PerformAttack(aimDir);
+                        }
                     }
+                }
+            }
+            else // currentAttackMode == AttackMode.AUTO_STATIONARY
+            {
+                // Chế độ 1: Tự động đánh khi không di chuyển (không nhận click chuột trái tấn công)
+                if (_moveInput.sqrMagnitude < 0.01f)
+                {
+                    HandleAutoAttack();
                 }
             }
 
@@ -151,51 +247,140 @@ namespace InfiniteDungeon.Entities
                 TriggerWeaponSkill();
             }
 
-            // Auto-attack when stationary
-            if (_moveInput.sqrMagnitude < 0.01f)
+            // 1. Aim Direction Calculation
+            Vector2 currentAimDir = Vector2.right;
+            var mainCam = Camera.main;
+            if (mainCam != null)
             {
-                HandleAutoAttack();
+                Vector3 mouseWorld = mainCam.ScreenToWorldPoint(Input.mousePosition);
+                Vector2 diff = (Vector2)mouseWorld - (Vector2)transform.position;
+                if (diff.sqrMagnitude > 0.001f)
+                    currentAimDir = diff.normalized;
             }
+            float currentAimAngle = Mathf.Atan2(currentAimDir.y, currentAimDir.x) * Mathf.Rad2Deg;
 
             // Dynamic Sprite Flip & Bounce (Soul Knight / Archero style)
             if (_spriteRenderer != null)
             {
+                bool facingLeft = _spriteRenderer.flipX;
                 if (Mathf.Abs(_moveInput.x) > 0.05f)
                 {
-                    _spriteRenderer.flipX = _moveInput.x < 0f;
+                    facingLeft = _moveInput.x < 0f;
                 }
-                else
+                else if (Mathf.Abs(currentAimDir.x) > 0.15f)
                 {
-                    var mainCam = Camera.main;
-                    if (mainCam != null)
-                    {
-                        Vector3 mouseWorld = mainCam.ScreenToWorldPoint(Input.mousePosition);
-                        if (Mathf.Abs(mouseWorld.x - transform.position.x) > 0.3f)
-                        {
-                            _spriteRenderer.flipX = mouseWorld.x < transform.position.x;
-                        }
-                    }
+                    facingLeft = currentAimDir.x < 0f;
                 }
 
-                bool facingLeft = _spriteRenderer.flipX;
+                _spriteRenderer.flipX = facingLeft;
                 if (_headVisualSr != null) _headVisualSr.flipX = facingLeft;
                 if (_chestVisualSr != null) _chestVisualSr.flipX = facingLeft;
                 if (_bootsVisualSr != null) _bootsVisualSr.flipX = facingLeft;
 
-                // Procedural weapon thrust & swing feedback
-                float thrust = 0f;
-                if (_attackThrustTimer > 0f)
+                // Tự động khôi phục cấu trúc Paperdoll chiến đấu nếu bị reload hoặc null
+                if (_weaponPivotTransform == null || _weaponVisualTransform == null || _weaponVisualSr == null || _headVisualSr == null)
                 {
-                    _attackThrustTimer -= Time.deltaTime;
-                    thrust = Mathf.Sin((_attackThrustTimer / 0.14f) * Mathf.PI) * 0.22f;
+                    EnsureCombatPaperDoll();
+                    UpdateCombatPaperDoll();
                 }
 
-                if (_weaponVisualTransform != null)
+                // 2. Realistic Procedural Weapon Animation & Aim System (Soul Knight style)
+                if (_weaponPivotTransform != null && _weaponVisualTransform != null)
                 {
-                    float weaponX = facingLeft ? (-0.42f - thrust) : (0.42f + thrust);
-                    _weaponVisualTransform.localPosition = new Vector3(weaponX, -0.05f + thrust * 0.5f, 0);
-                    _weaponVisualTransform.localRotation = Quaternion.Euler(0, 0, facingLeft ? (thrust * 40f) : (-thrust * 40f));
-                    if (_weaponVisualSr != null) _weaponVisualSr.flipX = facingLeft;
+                    float baseGripDist = 0.26f;
+                    Vector3 baseScale = new Vector3(0.68f, 0.68f, 1f);
+                    float finalAngle = currentAimAngle;
+                    float currentGrip = baseGripDist;
+                    Vector3 currentScale = baseScale;
+
+                    if (_attackAnimTimer > 0f)
+                    {
+                        _attackAnimTimer -= Time.deltaTime;
+                        _attackThrustTimer = _attackAnimTimer;
+                        float t = 1f - Mathf.Clamp01(_attackAnimTimer / Mathf.Max(0.01f, _attackAnimDuration));
+                        var style = GetWeaponAnimStyle();
+
+                        switch (style)
+                        {
+                            case WeaponAnimStyle.SLASH:
+                            {
+                                // Dynamic swing arc across the cursor
+                                float startOffset = _attackComboSwing ? 68f : -68f;
+                                float endOffset = _attackComboSwing ? -72f : 72f;
+                                float tEase = Mathf.SmoothStep(0f, 1f, t);
+                                float curOffset = Mathf.Lerp(startOffset, endOffset, tEase);
+                                finalAngle = _attackAimAngle + (facingLeft ? -curOffset : curOffset);
+                                float lunge = Mathf.Sin(t * Mathf.PI) * 0.35f;
+                                currentGrip = baseGripDist + lunge;
+                                break;
+                            }
+                            case WeaponAnimStyle.THRUST:
+                            {
+                                finalAngle = _attackAimAngle;
+                                float lunge = 0f;
+                                if (t < 0.25f)
+                                    lunge = -0.10f * (t / 0.25f);
+                                else if (t <= 0.55f)
+                                    lunge = Mathf.Lerp(-0.10f, 0.46f, (t - 0.25f) / 0.30f);
+                                else
+                                    lunge = Mathf.Lerp(0.46f, 0f, (t - 0.55f) / 0.45f);
+                                currentGrip = baseGripDist + lunge;
+                                break;
+                            }
+                            case WeaponAnimStyle.RECOIL:
+                            {
+                                float recoilKick = Mathf.Exp(-t * 6f) * 0.22f;
+                                float muzzleRise = Mathf.Sin(t * Mathf.PI) * 12f * (facingLeft ? -1f : 1f);
+                                finalAngle = _attackAimAngle + muzzleRise;
+                                currentGrip = baseGripDist - recoilKick;
+                                break;
+                            }
+                            case WeaponAnimStyle.CHANNEL:
+                            {
+                                float pulse = Mathf.Sin(t * Mathf.PI);
+                                float lift = pulse * 0.12f;
+                                float pop = 1f + pulse * 0.22f;
+                                finalAngle = _attackAimAngle + pulse * 14f * (facingLeft ? -1f : 1f);
+                                currentGrip = baseGripDist + lift;
+                                currentScale = baseScale * pop;
+                                break;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        _attackThrustTimer = 0f;
+                        // Natural Idle / Walk breathing and footstep bobbing
+                        if (_moveInput.sqrMagnitude > 0.01f)
+                        {
+                            float bob = Mathf.Sin(Time.time * 10f) * 0.035f;
+                            float tilt = Mathf.Sin(Time.time * 5f) * 3f;
+                            finalAngle = currentAimAngle + tilt;
+                            currentGrip = baseGripDist + bob;
+                        }
+                        else
+                        {
+                            float breath = Mathf.Sin(Time.time * 2.8f) * 0.015f;
+                            finalAngle = currentAimAngle;
+                            currentGrip = baseGripDist + breath;
+                        }
+                    }
+
+                    // Apply rotation and position
+                    _weaponPivotTransform.localRotation = Quaternion.Euler(0, 0, finalAngle);
+                    _weaponVisualTransform.localPosition = new Vector3(currentGrip, 0, 0);
+
+                    // Upright orientation: flip vertical when aiming left
+                    bool shouldFlipY = Mathf.Abs(finalAngle) > 90f;
+                    if (_weaponVisualSr != null)
+                    {
+                        _weaponVisualSr.flipX = false;
+                        _weaponVisualSr.flipY = shouldFlipY;
+                        // Dynamic sorting: weapon is in front (9) except when aiming upwards behind head (4)
+                        float angleRad = finalAngle * Mathf.Deg2Rad;
+                        _weaponVisualSr.sortingOrder = Mathf.Sin(angleRad) > 0.6f ? 4 : 9;
+                    }
+                    _weaponVisualTransform.localScale = currentScale;
                 }
 
                 // 3-Stage Character Sprite Animation (Row 1: Idle, Row 2: Run, Row 3: Attack)
@@ -265,6 +450,12 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
+            if (_isDashing && _rb != null)
+            {
+                _rb.velocity = _dashDir * DASH_SPEED;
+                return;
+            }
+
             if (_rb != null && _runState != null)
             {
                 _rb.velocity = _moveInput * (_runState.playerStats.speed * 0.05f);
@@ -279,14 +470,171 @@ namespace InfiniteDungeon.Entities
             _cdSkill3 = Mathf.Max(0f, _cdSkill3 - dt);
             _cdSkill4 = Mathf.Max(0f, _cdSkill4 - dt);
             _cdWeaponSkill = Mathf.Max(0f, _cdWeaponSkill - dt);
+            if (_dashCooldownTimer > 0f) _dashCooldownTimer = Mathf.Max(0f, _dashCooldownTimer - dt);
         }
 
-        private bool IsMeleeWeapon(WeaponKind kind)
+        private void StartDash()
+        {
+            Vector2 dir = Vector2.zero;
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                Vector3 mouseWorld = cam.ScreenToWorldPoint(Input.mousePosition);
+                mouseWorld.z = 0;
+                dir = ((Vector2)mouseWorld - (Vector2)transform.position).normalized;
+            }
+            if (dir.sqrMagnitude < 0.001f)
+            {
+                dir = _moveInput.sqrMagnitude > 0.01f ? _moveInput.normalized : (Vector2.right * (_spriteRenderer != null && _spriteRenderer.flipX ? -1f : 1f));
+            }
+
+            _dashDir = dir;
+            _isDashing = true;
+            _dashTimer = DASH_DURATION;
+            _dashCooldownTimer = DASH_COOLDOWN;
+            _ghostSpawnTimer = 0.03f;
+
+            AudioManager.Instance?.PlayDash();
+            SpawnDashWindBurst();
+            SpawnDashGhost();
+
+            // Cho phép người chơi lướt xuyên quái vật (không bị kẹt bởi thân quái vật)
+            var myCollider = GetComponent<Collider2D>();
+            if (myCollider != null)
+            {
+                var enemies = EnemyController2D.ActiveEnemies;
+                for (int i = 0; i < enemies.Count; i++)
+                {
+                    if (enemies[i] != null)
+                    {
+                        var enemyCol = enemies[i].GetComponent<Collider2D>();
+                        if (enemyCol != null)
+                        {
+                            Physics2D.IgnoreCollision(myCollider, enemyCol, true);
+                        }
+                    }
+                }
+            }
+        }
+
+        private void EndDash()
+        {
+            _isDashing = false;
+            var myCollider = GetComponent<Collider2D>();
+            if (myCollider != null)
+            {
+                var enemies = EnemyController2D.ActiveEnemies;
+                for (int i = 0; i < enemies.Count; i++)
+                {
+                    if (enemies[i] != null)
+                    {
+                        var enemyCol = enemies[i].GetComponent<Collider2D>();
+                        if (enemyCol != null)
+                        {
+                            Physics2D.IgnoreCollision(myCollider, enemyCol, false);
+                        }
+                    }
+                }
+            }
+            if (_rb != null)
+            {
+                _rb.velocity = _moveInput * (_runState != null ? _runState.playerStats.speed * 0.05f : 7f);
+            }
+        }
+
+        private void SpawnDashGhost()
+        {
+            if (_spriteRenderer == null || _spriteRenderer.sprite == null) return;
+            var ghostGo = new GameObject("DashGhost");
+            ghostGo.transform.position = transform.position;
+            ghostGo.transform.rotation = transform.rotation;
+            ghostGo.transform.localScale = transform.localScale;
+
+            var sr = ghostGo.AddComponent<SpriteRenderer>();
+            sr.sprite = _spriteRenderer.sprite;
+            sr.flipX = _spriteRenderer.flipX;
+            sr.sortingLayerID = _spriteRenderer.sortingLayerID;
+            sr.sortingOrder = Mathf.Max(0, _spriteRenderer.sortingOrder - 1);
+            sr.color = new Color(0.35f, 0.8f, 1f, 0.65f);
+
+            StartCoroutine(FadeAndDestroyGhost(ghostGo, sr, 0.22f));
+        }
+
+        private System.Collections.IEnumerator FadeAndDestroyGhost(GameObject go, SpriteRenderer sr, float duration)
+        {
+            float elapsed = 0f;
+            Color startCol = sr != null ? sr.color : Color.cyan;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / duration;
+                if (sr != null)
+                {
+                    sr.color = new Color(startCol.r, startCol.g, startCol.b, Mathf.Lerp(startCol.a, 0f, t));
+                }
+                yield return null;
+            }
+            if (go != null) Destroy(go);
+        }
+
+        private void SpawnDashWindBurst()
+        {
+            var windGo = new GameObject("DashWindTrail");
+            windGo.transform.position = transform.position;
+            var lr = windGo.AddComponent<LineRenderer>();
+            lr.useWorldSpace = true;
+            lr.startWidth = 0.35f;
+            lr.endWidth = 0.05f;
+            lr.material = SharedLineMaterial;
+            lr.startColor = new Color(0.5f, 0.85f, 1f, 0.8f);
+            lr.endColor = new Color(1f, 1f, 1f, 0f);
+            lr.positionCount = 2;
+            lr.SetPosition(0, (Vector3)((Vector2)transform.position - _dashDir * 0.8f));
+            lr.SetPosition(1, (Vector3)((Vector2)transform.position + _dashDir * 0.2f));
+            Destroy(windGo, 0.15f);
+        }
+
+        public static bool IsMeleeWeapon(WeaponKind kind)
         {
             return kind == WeaponKind.SWORD || kind == WeaponKind.AXE ||
                    kind == WeaponKind.DAGGER || kind == WeaponKind.SPEAR ||
                    kind == WeaponKind.MACE || kind == WeaponKind.SCYTHE ||
-                   kind == WeaponKind.HAMMER;
+                   kind == WeaponKind.HAMMER || kind == WeaponKind.WHIP ||
+                   kind == WeaponKind.GREATSWORD;
+        }
+
+        public static float GetMeleeReach(WeaponKind kind)
+        {
+            switch (kind)
+            {
+                case WeaponKind.SPEAR: return 4.4f; // Cận chiến tầm xa
+                case WeaponKind.HAMMER:
+                case WeaponKind.GREATSWORD:
+                case WeaponKind.AXE:
+                case WeaponKind.MACE: return 3.6f; // Quạt lớn hơn kiếm
+                case WeaponKind.SCYTHE: return 3.3f;
+                case WeaponKind.WHIP: return 3.2f;
+                case WeaponKind.SWORD: return 2.8f; // Chuẩn kiếm
+                case WeaponKind.DAGGER: return 1.9f; // Dao ngắn tầm nhỏ
+                default: return 2.8f;
+            }
+        }
+
+        public static float GetMeleeHalfArc(WeaponKind kind)
+        {
+            switch (kind)
+            {
+                case WeaponKind.HAMMER:
+                case WeaponKind.GREATSWORD:
+                case WeaponKind.AXE:
+                case WeaponKind.MACE: return 75f; // Quạt rộng 150 độ
+                case WeaponKind.SCYTHE: return 70f;
+                case WeaponKind.SWORD: return 55f; // Quạt trung bình 110 độ
+                case WeaponKind.DAGGER: return 38f; // Quạt nhỏ 76 độ
+                case WeaponKind.WHIP: return 35f;
+                case WeaponKind.SPEAR: return 15f; // Hitbox hẹp nhắm thẳng 30 độ
+                default: return 55f;
+            }
         }
 
         private void PerformAttack(Vector2 dir)
@@ -297,7 +645,12 @@ namespace InfiniteDungeon.Entities
             float effectiveCooldown = (cooldownMs / Mathf.Max(0.1f, _runState.playerStats.attackSpeed)) / 1000f;
             if (Time.time - _lastAttackTime < effectiveCooldown) return;
             _lastAttackTime = Time.time;
-            _attackThrustTimer = 0.14f;
+            _attackAnimDuration = Mathf.Clamp(effectiveCooldown * 0.65f, 0.12f, 0.28f);
+            _attackAnimTimer = _attackAnimDuration;
+            _attackThrustTimer = _attackAnimDuration;
+            _attackAimDir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right;
+            _attackAimAngle = Mathf.Atan2(_attackAimDir.y, _attackAimDir.x) * Mathf.Rad2Deg;
+            _attackComboSwing = !_attackComboSwing;
 
             var dmgResult = DamageCalculator.CalculatePlayerAttackDamage(_runState.weaponStats, _runState.playerStats);
 
@@ -322,19 +675,21 @@ namespace InfiniteDungeon.Entities
 
         private void ExecuteMeleeSlash(Vector2 dir, DamageResult dmgResult)
         {
-            float reach = 2.8f;
-            float halfArc = 60f; // 120-degree frontal cone
+            var kind = _runState.equippedWeapon != null ? _runState.equippedWeapon.kind : WeaponKind.SWORD;
+            float reach = GetMeleeReach(kind);
+            float halfArc = GetMeleeHalfArc(kind);
             Vector2 playerPos = transform.position;
 
-            SpawnSlashEffect(playerPos, dir, reach);
+            SpawnSlashEffect(playerPos, dir, reach, kind);
             AudioManager.Instance?.PlayAttackSlash();
 
             // [SOUL KNIGHT]: Kiếm Khí Phản Đạn (Phản xạ đạn của quái ngược trở lại)
             if (_runState != null && _runState.HasUpgrade("sk_reflect_melee"))
             {
-                var projectiles = FindObjectsOfType<Combat.Projectile2D>();
-                foreach (var proj in projectiles)
+                var projectiles = Combat.Projectile2D.ActiveProjectiles;
+                for (int pIdx = 0; pIdx < projectiles.Count; pIdx++)
                 {
+                    var proj = projectiles[pIdx];
                     if (proj == null || proj.isPlayerProjectile) continue;
                     Vector2 toProj = (Vector2)proj.transform.position - playerPos;
                     if (toProj.magnitude <= reach)
@@ -376,9 +731,10 @@ namespace InfiniteDungeon.Entities
                 _comboTimer = 2.5f;
             }
 
-            var enemies = FindObjectsOfType<EnemyController2D>();
-            foreach (var enemy in enemies)
+            var enemies = EnemyController2D.ActiveEnemies;
+            for (int eIdx = 0; eIdx < enemies.Count; eIdx++)
             {
+                var enemy = enemies[eIdx];
                 if (enemy == null || !enemy.IsAlive) continue;
                 Vector2 toEnemy = (Vector2)enemy.transform.position - playerPos;
                 if (toEnemy.magnitude <= reach)
@@ -387,6 +743,21 @@ namespace InfiniteDungeon.Entities
                     if (angle <= halfArc)
                     {
                         int slashDmg = dmgResult.finalDamage;
+
+                        // Apply weapon-specific trait multiplier against target enemy!
+                        if (_runState != null && _runState.equippedWeapon != null)
+                        {
+                            float traitMul = WeaponDatabase.GetWeaponTraitDamageMultiplier(_runState.equippedWeapon, enemy, out string traitPopup);
+                            if (traitMul > 1.0f)
+                            {
+                                slashDmg = (int)(slashDmg * traitMul);
+                                if (!string.IsNullOrEmpty(traitPopup))
+                                {
+                                    FloatingTextManager2D.Instance?.SpawnFloatingText(enemy.transform.position + Vector3.up * 0.5f, traitPopup, new Color(1f, 0.85f, 0.2f));
+                                }
+                            }
+                        }
+
                         // [DEAD CELLS]: Áp Sát Trảm Sát (Point Blank bonus cự ly gần)
                         if (_runState != null && _runState.HasUpgrade("dc_point_blank") && toEnemy.magnitude <= 2.2f)
                         {
@@ -421,9 +792,10 @@ namespace InfiniteDungeon.Entities
             }
 
             // Damage nearby destructible obstacles
-            var obstacles = FindObjectsOfType<InfiniteDungeon.Dungeon.DestructibleObstacle2D>();
-            foreach (var obs in obstacles)
+            var obstacles = InfiniteDungeon.Dungeon.DestructibleObstacle2D.ActiveObstacles;
+            for (int oIdx = 0; oIdx < obstacles.Count; oIdx++)
             {
+                var obs = obstacles[oIdx];
                 if (obs == null) continue;
                 Vector2 toObs = (Vector2)obs.transform.position - playerPos;
                 if (toObs.magnitude <= reach)
@@ -437,49 +809,190 @@ namespace InfiniteDungeon.Entities
             }
         }
 
-        private void SpawnSlashEffect(Vector2 center, Vector2 dir, float reach)
+        private void SpawnSlashEffect(Vector2 center, Vector2 dir, float reach, WeaponKind kind = WeaponKind.SWORD)
         {
             float baseAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
 
-            // 1. Crescent Slash Sprite
-            var slashSprite = Resources.Load<Sprite>("Sprites/projectile_slash");
-            if (slashSprite != null)
+            if (kind == WeaponKind.SPEAR)
             {
-                var iconGo = new GameObject("SlashArcSprite");
-                iconGo.transform.position = (Vector3)center + (Vector3)dir * (reach * 0.7f);
-                iconGo.transform.rotation = Quaternion.Euler(0, 0, baseAngle);
-                iconGo.transform.localScale = Vector3.one * (reach * 0.9f);
-                var sr = iconGo.AddComponent<SpriteRenderer>();
-                sr.sprite = slashSprite;
-                sr.color = new Color(1f, 1f, 1f, 0.9f);
-                sr.sortingOrder = 6;
-                Destroy(iconGo, 0.15f);
+                // 1. Spear: Sharp straight thrust beam
+                var spearGo = new GameObject("SpearThrustEffect");
+                spearGo.transform.position = center;
+                var lr = spearGo.AddComponent<LineRenderer>();
+                lr.useWorldSpace = true;
+                lr.startWidth = 0.45f;
+                lr.endWidth = 0.08f;
+                lr.material = SharedLineMaterial;
+                lr.startColor = new Color(1f, 0.95f, 0.4f, 1.0f);
+                lr.endColor = new Color(0.2f, 0.8f, 1f, 0.0f);
+                lr.positionCount = 2;
+                lr.SetPosition(0, center);
+                lr.SetPosition(1, center + dir * reach);
+                Destroy(spearGo, 0.12f);
+
+                var slashSprite = Resources.Load<Sprite>("Sprites/projectile_slash");
+                if (slashSprite != null)
+                {
+                    var glintGo = new GameObject("SpearGlint");
+                    glintGo.transform.position = (Vector3)center + (Vector3)dir * reach;
+                    glintGo.transform.rotation = Quaternion.Euler(0, 0, baseAngle);
+                    glintGo.transform.localScale = new Vector3(0.7f, 0.25f, 1f);
+                    var sr = glintGo.AddComponent<SpriteRenderer>();
+                    sr.sprite = slashSprite;
+                    sr.color = new Color(1f, 1f, 0.6f, 0.95f);
+                    sr.sortingOrder = 6;
+                    Destroy(glintGo, 0.12f);
+                }
+                return;
             }
 
-            // 2. Trailing Light Arc
-            var slashGo = new GameObject("MeleeSlashEffect");
-            slashGo.transform.position = center;
-            var lr = slashGo.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
-            lr.startWidth = 0.35f;
-            lr.endWidth = 0.05f;
-            lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startColor = new Color(0.95f, 0.98f, 1f, 0.9f);
-            lr.endColor = new Color(0.3f, 0.7f, 1f, 0.0f);
-            lr.positionCount = 13;
-
-            float startAngle = (baseAngle - 55f) * Mathf.Deg2Rad;
-            float endAngle = (baseAngle + 55f) * Mathf.Deg2Rad;
-
-            for (int i = 0; i < 13; i++)
+            if (kind == WeaponKind.DAGGER)
             {
-                float t = i / 12f;
-                float a = Mathf.Lerp(startAngle, endAngle, t);
-                Vector3 p = (Vector3)center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * reach;
-                lr.SetPosition(i, p);
+                // 2. Dagger: Quick small silver arc
+                var slashSprite = Resources.Load<Sprite>("Sprites/projectile_slash");
+                if (slashSprite != null)
+                {
+                    var iconGo = new GameObject("DaggerSlashSprite");
+                    iconGo.transform.position = (Vector3)center + (Vector3)dir * (reach * 0.75f);
+                    iconGo.transform.rotation = Quaternion.Euler(0, 0, baseAngle);
+                    iconGo.transform.localScale = Vector3.one * (reach * 0.7f);
+                    var sr = iconGo.AddComponent<SpriteRenderer>();
+                    sr.sprite = slashSprite;
+                    sr.color = new Color(0.9f, 0.95f, 1f, 0.95f);
+                    sr.sortingOrder = 6;
+                    Destroy(iconGo, 0.08f);
+                }
+
+                var slashGo = new GameObject("DaggerSlashLine");
+                slashGo.transform.position = center;
+                var lr = slashGo.AddComponent<LineRenderer>();
+                lr.useWorldSpace = true;
+                lr.startWidth = 0.2f;
+                lr.endWidth = 0.04f;
+                lr.material = SharedLineMaterial;
+                lr.startColor = new Color(1f, 1f, 1f, 0.9f);
+                lr.endColor = new Color(0.7f, 0.8f, 1f, 0.0f);
+                lr.positionCount = 9;
+
+                float startAngle = (baseAngle - 38f) * Mathf.Deg2Rad;
+                float endAngle = (baseAngle + 38f) * Mathf.Deg2Rad;
+                for (int i = 0; i < 9; i++)
+                {
+                    float t = i / 8f;
+                    float a = Mathf.Lerp(startAngle, endAngle, t);
+                    Vector3 p = (Vector3)center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * reach;
+                    lr.SetPosition(i, p);
+                }
+                Destroy(slashGo, 0.08f);
+                return;
             }
 
-            Destroy(slashGo, 0.15f);
+            if (kind == WeaponKind.HAMMER || kind == WeaponKind.GREATSWORD || kind == WeaponKind.AXE || kind == WeaponKind.MACE)
+            {
+                // 3. Hammer / Greatsword: Huge, heavy golden cleave
+                var slashSprite = Resources.Load<Sprite>("Sprites/projectile_slash");
+                if (slashSprite != null)
+                {
+                    var iconGo = new GameObject("HeavyCleaveSprite");
+                    iconGo.transform.position = (Vector3)center + (Vector3)dir * (reach * 0.7f);
+                    iconGo.transform.rotation = Quaternion.Euler(0, 0, baseAngle);
+                    iconGo.transform.localScale = Vector3.one * (reach * 1.25f);
+                    var sr = iconGo.AddComponent<SpriteRenderer>();
+                    sr.sprite = slashSprite;
+                    sr.color = new Color(1f, 0.75f, 0.2f, 0.95f);
+                    sr.sortingOrder = 6;
+                    Destroy(iconGo, 0.20f);
+                }
+
+                var slashGo = new GameObject("HeavyCleaveLine");
+                slashGo.transform.position = center;
+                var lr = slashGo.AddComponent<LineRenderer>();
+                lr.useWorldSpace = true;
+                lr.startWidth = 0.65f;
+                lr.endWidth = 0.10f;
+                lr.material = SharedLineMaterial;
+                lr.startColor = new Color(1f, 0.8f, 0.25f, 0.95f);
+                lr.endColor = new Color(1f, 0.3f, 0.1f, 0.0f);
+                lr.positionCount = 17;
+
+                float startAngle = (baseAngle - 75f) * Mathf.Deg2Rad;
+                float endAngle = (baseAngle + 75f) * Mathf.Deg2Rad;
+                for (int i = 0; i < 17; i++)
+                {
+                    float t = i / 16f;
+                    float a = Mathf.Lerp(startAngle, endAngle, t);
+                    Vector3 p = (Vector3)center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * reach;
+                    lr.SetPosition(i, p);
+                }
+                Destroy(slashGo, 0.20f);
+                return;
+            }
+
+            if (kind == WeaponKind.WHIP)
+            {
+                // 4. Whip: Fast electric/purple streak lash
+                var whipGo = new GameObject("WhipLashLine");
+                whipGo.transform.position = center;
+                var lr = whipGo.AddComponent<LineRenderer>();
+                lr.useWorldSpace = true;
+                lr.startWidth = 0.28f;
+                lr.endWidth = 0.05f;
+                lr.material = SharedLineMaterial;
+                lr.startColor = new Color(0.9f, 0.3f, 1.0f, 0.95f);
+                lr.endColor = new Color(0.3f, 0.9f, 1.0f, 0.0f);
+                lr.positionCount = 11;
+
+                float startAngle = (baseAngle - 35f) * Mathf.Deg2Rad;
+                float endAngle = (baseAngle + 35f) * Mathf.Deg2Rad;
+                for (int i = 0; i < 11; i++)
+                {
+                    float t = i / 10f;
+                    float a = Mathf.Lerp(startAngle, endAngle, t);
+                    Vector3 p = (Vector3)center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * reach;
+                    lr.SetPosition(i, p);
+                }
+                Destroy(whipGo, 0.10f);
+                return;
+            }
+
+            // Default / Sword: Medium crescent slash
+            {
+                var slashSprite = Resources.Load<Sprite>("Sprites/projectile_slash");
+                if (slashSprite != null)
+                {
+                    var iconGo = new GameObject("SlashArcSprite");
+                    iconGo.transform.position = (Vector3)center + (Vector3)dir * (reach * 0.7f);
+                    iconGo.transform.rotation = Quaternion.Euler(0, 0, baseAngle);
+                    iconGo.transform.localScale = Vector3.one * (reach * 0.9f);
+                    var sr = iconGo.AddComponent<SpriteRenderer>();
+                    sr.sprite = slashSprite;
+                    sr.color = new Color(0.85f, 0.95f, 1f, 0.9f);
+                    sr.sortingOrder = 6;
+                    Destroy(iconGo, 0.15f);
+                }
+
+                var slashGo = new GameObject("MeleeSlashEffect");
+                slashGo.transform.position = center;
+                var lr = slashGo.AddComponent<LineRenderer>();
+                lr.useWorldSpace = true;
+                lr.startWidth = 0.35f;
+                lr.endWidth = 0.05f;
+                lr.material = SharedLineMaterial;
+                lr.startColor = new Color(0.95f, 0.98f, 1f, 0.9f);
+                lr.endColor = new Color(0.3f, 0.7f, 1f, 0.0f);
+                lr.positionCount = 13;
+
+                float startAngle = (baseAngle - 55f) * Mathf.Deg2Rad;
+                float endAngle = (baseAngle + 55f) * Mathf.Deg2Rad;
+                for (int i = 0; i < 13; i++)
+                {
+                    float t = i / 12f;
+                    float a = Mathf.Lerp(startAngle, endAngle, t);
+                    Vector3 p = (Vector3)center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * reach;
+                    lr.SetPosition(i, p);
+                }
+                Destroy(slashGo, 0.15f);
+            }
         }
 
         private void ExecuteRangedAttack(Vector2 dir, DamageResult dmgResult)
@@ -493,31 +1006,53 @@ namespace InfiniteDungeon.Entities
 
             float projSpeed = 10f;
             float projScale = 1.0f;
+            float lifetime = 2.0f;
             Color projColor = Color.white;
             Sprite projSprite = null;
 
             switch (kind)
             {
                 case WeaponKind.BOW:
-                case WeaponKind.CROSSBOW:
-                    projSpeed = kind == WeaponKind.CROSSBOW ? 16.0f : 14.0f;
-                    projScale = 0.9f;
+                    projSpeed = 15.0f;
+                    projScale = 0.85f;
+                    lifetime = 1.6f;
                     projColor = Color.white;
                     projSprite = Resources.Load<Sprite>("Sprites/projectile_arrow");
                     break;
+                case WeaponKind.CROSSBOW:
+                    projSpeed = 17.5f;
+                    projScale = 0.95f;
+                    lifetime = 1.7f;
+                    projColor = new Color(1f, 0.9f, 0.7f);
+                    projSprite = Resources.Load<Sprite>("Sprites/projectile_arrow");
+                    break;
                 case WeaponKind.WAND:
-                    projSpeed = 6.2f;
-                    projScale = 1.35f;
+                    // Gậy phép: tầm đánh và tốc đánh thấp hơn cung nhưng sát thương và hitbox to hơn
+                    projSpeed = 7.5f;
+                    projScale = 1.85f;
+                    lifetime = 1.35f;
                     projColor = new Color(0.35f, 0.95f, 1f);
                     projSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
                     break;
                 case WeaponKind.STAFF:
-                    projSpeed = 7.5f;
-                    projScale = 1.25f;
-                    projColor = new Color(0.85f, 0.4f, 1f);
+                    // Trượng phép: sát thương uy lực, hitbox siêu lớn
+                    projSpeed = 8.0f;
+                    projScale = 2.15f;
+                    lifetime = 1.4f;
+                    projColor = new Color(0.85f, 0.45f, 1f);
+                    projSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
+                    break;
+                case WeaponKind.TOME:
+                    projSpeed = 7.0f;
+                    projScale = 1.65f;
+                    lifetime = 1.4f;
+                    projColor = new Color(1f, 0.6f, 0.2f);
                     projSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
                     break;
                 default:
+                    projSpeed = 12.0f;
+                    projScale = 1.0f;
+                    lifetime = 1.5f;
                     projSprite = Resources.Load<Sprite>("Sprites/projectile_pulse");
                     break;
             }
@@ -533,7 +1068,7 @@ namespace InfiniteDungeon.Entities
                 Vector2 fireDir = new Vector2(Mathf.Cos(finalAngle), Mathf.Sin(finalAngle));
 
                 var projObj = Instantiate(projectilePrefab, transform.position, Quaternion.identity);
-                var proj = projObj.GetComponent<Projectile2D>();
+                var proj = projObj.GetComponent<Combat.Projectile2D>();
                 if (proj != null)
                 {
                     int rangedDmg = dmgResult.finalDamage;
@@ -542,6 +1077,8 @@ namespace InfiniteDungeon.Entities
                     proj.Initialize(fireDir, projSpeed, rangedDmg, dmgResult.isCrit,
                         _runState.playerStats.piercingCount + _runState.weaponStats.piercingCount,
                         _runState.weaponStats.knockback, true);
+                    proj.lifetime = lifetime;
+                    proj.sourceWeapon = _runState.equippedWeapon;
                     proj.SetVisual(projSprite, projColor, new Vector3(projScale, projScale, 1f));
 
                     if (_runState != null)
@@ -566,7 +1103,9 @@ namespace InfiniteDungeon.Entities
             if (Time.time - _lastAttackTime < effectiveCooldown) return;
 
             bool isMelee = _runState.equippedWeapon == null || IsMeleeWeapon(_runState.equippedWeapon.kind);
-            float minDist = isMelee ? 3.2f : Mathf.Max(6f, _runState.weaponStats.range * 0.1f);
+            float minDist = isMelee 
+                ? GetMeleeReach(_runState.equippedWeapon != null ? _runState.equippedWeapon.kind : WeaponKind.SWORD) 
+                : Mathf.Max(5.5f, _runState.weaponStats.range * 0.08f);
             EnemyController2D nearest = null;
 
             if (Dungeon.CarriageManager.Instance != null && Dungeon.CarriageManager.Instance.ActiveEnemies.Count > 0)
@@ -588,9 +1127,10 @@ namespace InfiniteDungeon.Entities
             }
             else
             {
-                var enemies = FindObjectsOfType<EnemyController2D>();
-                foreach (var e in enemies)
+                var enemies = EnemyController2D.ActiveEnemies;
+                for (int i = 0; i < enemies.Count; i++)
                 {
+                    var e = enemies[i];
                     if (e != null && e.IsAlive)
                     {
                         float d = Vector2.Distance(transform.position, e.transform.position);
@@ -814,7 +1354,7 @@ namespace InfiniteDungeon.Entities
 
         public void TakeDamage(int amount)
         {
-            if (_isInvulnerable || !IsAlive) return;
+            if (_isInvulnerable || _isDashing || !IsAlive) return;
 
             // [SOUL KNIGHT]: Thánh Tượng Paladin Hộ Thể cản phá hoàn toàn 1 lần sát thương
             if (_hasPaladinStatueShield)
@@ -927,9 +1467,10 @@ namespace InfiniteDungeon.Entities
                 _runState.playerStats.currentHp = reviveHp;
 
                 // Đóng băng toàn bộ quái vật trên sàn đấu
-                var allEnemies = FindObjectsOfType<EnemyController2D>();
-                foreach (var em in allEnemies)
+                var allEnemies = EnemyController2D.ActiveEnemies;
+                for (int eIdx = 0; eIdx < allEnemies.Count; eIdx++)
                 {
+                    var em = allEnemies[eIdx];
                     if (em != null && em.IsAlive) em.ApplyStatusEffect(Core.StatusEffectType.FREEZE, 3.5f, 0f);
                 }
 
@@ -1077,32 +1618,107 @@ namespace InfiniteDungeon.Entities
         // ==========================================
         private SpriteRenderer _weaponVisualSr;
         private Transform _weaponVisualTransform;
+        private Transform _weaponPivotTransform;
         private SpriteRenderer _headVisualSr;
         private SpriteRenderer _chestVisualSr;
         private SpriteRenderer _bootsVisualSr;
         private SpriteRenderer _auraVisualSr;
 
+        public enum WeaponAnimStyle
+        {
+            SLASH,
+            THRUST,
+            RECOIL,
+            CHANNEL
+        }
+
+        private WeaponAnimStyle GetWeaponAnimStyle()
+        {
+            if (_runState == null || _runState.equippedWeapon == null) return WeaponAnimStyle.SLASH;
+            string id = (_runState.equippedWeapon.templateId ?? "").ToLowerInvariant();
+            var kind = _runState.equippedWeapon.kind;
+
+            // Thrust weapons
+            if (kind == WeaponKind.SPEAR || id.Contains("rapier") || id.Contains("christmas_tree") ||
+                id.Contains("dagger") || id.Contains("scissors") || id.Contains("saw_blade"))
+            {
+                return WeaponAnimStyle.THRUST;
+            }
+
+            // Recoil / firearm / bow weapons
+            if (kind == WeaponKind.BOW || kind == WeaponKind.CROSSBOW || id.Contains("pistol") ||
+                id.Contains("shark_gun") || id.Contains("soul_calibre"))
+            {
+                return WeaponAnimStyle.RECOIL;
+            }
+
+            // Channel / magic weapons
+            if (kind == WeaponKind.STAFF || kind == WeaponKind.WAND || kind == WeaponKind.TOME ||
+                id.Contains("staff") || id.Contains("spellbook") || id.Contains("wand"))
+            {
+                return WeaponAnimStyle.CHANNEL;
+            }
+
+            // Default melee slash (swords, greatswords, axes, scythes, maces, meat, laser swords)
+            return WeaponAnimStyle.SLASH;
+        }
+
         public void EnsureCombatPaperDoll()
         {
-            // 1. Weapon in hand
-            if (_weaponVisualTransform == null)
+            // 1. Weapon Pivot & Hand Grip
+            if (_weaponPivotTransform == null)
             {
-                var wObj = transform.Find("CombatWeaponVisual");
+                var pObj = transform.Find("CombatWeaponPivot");
+                if (pObj == null)
+                {
+                    var pGo = new GameObject("CombatWeaponPivot");
+                    pGo.transform.SetParent(transform, false);
+                    pGo.transform.localPosition = new Vector3(0f, -0.06f, 0f);
+                    _weaponPivotTransform = pGo.transform;
+                }
+                else
+                {
+                    _weaponPivotTransform = pObj;
+                }
+            }
+
+            if (_weaponVisualTransform == null && _weaponPivotTransform != null)
+            {
+                var wObj = _weaponPivotTransform.Find("CombatWeaponVisual");
                 if (wObj == null)
                 {
-                    var go = new GameObject("CombatWeaponVisual");
-                    go.transform.SetParent(transform, false);
-                    _weaponVisualTransform = go.transform;
-                    _weaponVisualTransform.localPosition = new Vector3(0.42f, -0.05f, 0);
-                    _weaponVisualTransform.localScale = new Vector3(0.75f, 0.75f, 1f);
-                    _weaponVisualSr = go.AddComponent<SpriteRenderer>();
-                    _weaponVisualSr.sortingOrder = 7;
+                    var oldObj = transform.Find("CombatWeaponVisual");
+                    if (oldObj != null)
+                    {
+                        oldObj.SetParent(_weaponPivotTransform, false);
+                        _weaponVisualTransform = oldObj;
+                        _weaponVisualSr = oldObj.GetComponent<SpriteRenderer>();
+                    }
+                    else
+                    {
+                        var go = new GameObject("CombatWeaponVisual");
+                        go.transform.SetParent(_weaponPivotTransform, false);
+                        _weaponVisualTransform = go.transform;
+                        _weaponVisualSr = go.AddComponent<SpriteRenderer>();
+                    }
                 }
                 else
                 {
                     _weaponVisualTransform = wObj;
                     _weaponVisualSr = wObj.GetComponent<SpriteRenderer>();
                 }
+            }
+
+            if (_weaponVisualTransform != null && _weaponPivotTransform != null)
+            {
+                if (_weaponVisualTransform.parent != _weaponPivotTransform)
+                {
+                    _weaponVisualTransform.SetParent(_weaponPivotTransform, false);
+                }
+                _weaponVisualTransform.localPosition = new Vector3(0.26f, 0f, 0f);
+                _weaponVisualTransform.localRotation = Quaternion.identity;
+                _weaponVisualTransform.localScale = new Vector3(0.68f, 0.68f, 1f);
+                if (_weaponVisualSr != null) _weaponVisualSr.sortingOrder = 9;
             }
 
             // 2. Headgear Overlay
@@ -1193,28 +1809,7 @@ namespace InfiniteDungeon.Entities
                 if (_runState.equippedWeapon != null)
                 {
                     _weaponVisualSr.gameObject.SetActive(true);
-                    var customW = Resources.Load<Sprite>($"Sprites/{_runState.equippedWeapon.templateId}");
-                    if (customW != null)
-                    {
-                        _weaponVisualSr.sprite = customW;
-                    }
-                    else
-                    {
-                        switch (_runState.equippedWeapon.kind)
-                        {
-                            case WeaponKind.BOW:
-                            case WeaponKind.CROSSBOW:
-                                _weaponVisualSr.sprite = Resources.Load<Sprite>("Sprites/weapon_bow");
-                                break;
-                            case WeaponKind.WAND:
-                            case WeaponKind.STAFF:
-                                _weaponVisualSr.sprite = Resources.Load<Sprite>("Sprites/weapon_wand");
-                                break;
-                            default:
-                                _weaponVisualSr.sprite = Resources.Load<Sprite>("Sprites/weapon_sword");
-                                break;
-                        }
-                    }
+                    _weaponVisualSr.sprite = WeaponDatabase.GetWeaponSprite(_runState.equippedWeapon.templateId, _runState.equippedWeapon.kind);
                     _weaponVisualSr.color = Color.white;
                 }
                 else

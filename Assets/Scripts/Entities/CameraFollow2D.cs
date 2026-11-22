@@ -19,6 +19,10 @@ namespace InfiniteDungeon.Entities
         private void Awake()
         {
             Instance = this;
+            if (GetComponent<AudioListener>() == null && FindObjectOfType<AudioListener>() == null)
+            {
+                gameObject.AddComponent<AudioListener>();
+            }
         }
 
         public void SetBounds(float minX, float maxX, float minY, float maxY)
