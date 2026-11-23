@@ -20,7 +20,10 @@ namespace InfiniteDungeon.Entities
         public float moveSpeed;
         public int xpValue;
         public bool isBoss;
+        public float attackRange;
+        public float attackCooldown;
 
+        private float _contactDamageCooldown = 0f;
         private Rigidbody2D _rb;
         private SpriteRenderer _spriteRenderer;
         private StatusEffectManager _statusManager = new StatusEffectManager();
@@ -75,6 +78,9 @@ namespace InfiniteDungeon.Entities
             moveSpeed = stats.speed;
             xpValue = stats.xpValue;
             isBoss = stats.isBoss;
+            attackRange = stats.attackRange;
+            attackCooldown = stats.attackCooldown;
+            _contactDamageCooldown = 0f;
             _isDead = false;
             _flinchTimer = 0f;
             _telegraphTimer = 0f;
@@ -303,6 +309,22 @@ namespace InfiniteDungeon.Entities
 
             _statusManager.Update(Time.deltaTime);
 
+            if (_contactDamageCooldown > 0f)
+            {
+                _contactDamageCooldown -= Time.deltaTime;
+            }
+
+            // [SOUL KNIGHT / ROGUELIKE] Tướng áp sát gây sát thương trực tiếp lên người chơi
+            if (IsAlive && PlayerController2D.Instance != null && PlayerController2D.Instance.IsAlive)
+            {
+                float contactDist = isBoss ? 1.6f : (enemyRole == EnemyRole.TANK_SHIELD ? 1.35f : (enemyRole == EnemyRole.MELEE_DPS ? 1.15f : 0.90f));
+                float distSq = ((Vector2)transform.position - (Vector2)PlayerController2D.Instance.transform.position).sqrMagnitude;
+                if (distSq <= contactDist * contactDist)
+                {
+                    DealContactDamage(PlayerController2D.Instance);
+                }
+            }
+
             // Soul Knight / Archero style: face direction of movement or target player
             if (_spriteRenderer != null)
             {
@@ -438,10 +460,69 @@ namespace InfiniteDungeon.Entities
             }
         }
 
+        public void DealContactDamage(PlayerController2D player)
+        {
+            if (player == null || !player.IsAlive || !IsAlive) return;
+            if (_contactDamageCooldown > 0f) return;
+
+            int dmg = contactDamage > 0 ? contactDamage : 8;
+
+            // Tướng cận chiến và đỡ đòn áp sát gây thêm sát thương uy lực
+            if (enemyRole == EnemyRole.MELEE_DPS)
+            {
+                dmg = Mathf.RoundToInt(dmg * 1.15f);
+            }
+            else if (enemyRole == EnemyRole.TANK_SHIELD)
+            {
+                dmg = Mathf.RoundToInt(dmg * 1.10f);
+            }
+
+            player.TakeDamage(dmg);
+            _contactDamageCooldown = 0.60f; // Nhịp tick gây sát thương áp sát (0.6s)
+
+            // Đẩy nhẹ người chơi khi va chạm để tạo phản lực vật lý chân thật
+            var pRb = player.GetComponent<Rigidbody2D>();
+            if (pRb != null)
+            {
+                Vector2 pushDir = ((Vector2)player.transform.position - (Vector2)transform.position).normalized;
+                pRb.AddForce(pushDir * 2.8f, ForceMode2D.Impulse);
+            }
+        }
+
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            var player = collision.gameObject.GetComponent<PlayerController2D>();
+            if (player != null)
+            {
+                DealContactDamage(player);
+            }
+        }
+
         private void OnCollisionStay2D(Collision2D collision)
         {
-            // Note: Hitbox contact does NOT deal passive damage to player.
-            // Damage is ONLY dealt when enemies actively attack (melee strike, charger rush, or shoot projectiles).
+            var player = collision.gameObject.GetComponent<PlayerController2D>();
+            if (player != null)
+            {
+                DealContactDamage(player);
+            }
+        }
+
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            var player = other.GetComponent<PlayerController2D>();
+            if (player != null)
+            {
+                DealContactDamage(player);
+            }
+        }
+
+        private void OnTriggerStay2D(Collider2D other)
+        {
+            var player = other.GetComponent<PlayerController2D>();
+            if (player != null)
+            {
+                DealContactDamage(player);
+            }
         }
     }
 }

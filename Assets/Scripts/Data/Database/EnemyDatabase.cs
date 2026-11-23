@@ -8,11 +8,11 @@ namespace InfiniteDungeon.Data.Database
     {
         public static readonly Dictionary<EnemyType, EnemyStats> Definitions = new Dictionary<EnemyType, EnemyStats>
         {
-            // === NORMAL / ELITE MOBS (Tăng sát thương quái cận chiến, tăng sát thương chung 10%) ===
+            // === NORMAL / ELITE MOBS (Tướng cận chiến, đỡ đòn tăng tầm theo đuổi, tốc độ đánh nhanh hơn 10%) ===
             [EnemyType.CRAWLER] = new EnemyStats
             {
                 id = "crawler", name = "Crawler", type = EnemyType.CRAWLER, role = EnemyRole.MELEE_DPS,
-                hp = 30, contactDamage = 8, speed = 65f, xpValue = 5, attackRange = 25f
+                hp = 30, contactDamage = 8, speed = 65f, xpValue = 5, attackRange = 32f, attackCooldown = 1350f
             },
             [EnemyType.DART_BEETLE] = new EnemyStats
             {
@@ -22,7 +22,7 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.CHARGER] = new EnemyStats
             {
                 id = "charger", name = "Iron Charger", type = EnemyType.CHARGER, role = EnemyRole.TANK_SHIELD,
-                hp = 85, contactDamage = 13, speed = 45f, xpValue = 14, attackRange = 30f
+                hp = 85, contactDamage = 13, speed = 45f, xpValue = 14, attackRange = 40f, attackCooldown = 1350f
             },
             [EnemyType.WISP] = new EnemyStats
             {
@@ -32,7 +32,7 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.GUARD] = new EnemyStats
             {
                 id = "guard", name = "Dungeon Guard", type = EnemyType.GUARD, role = EnemyRole.TANK_SHIELD,
-                hp = 110, contactDamage = 12, speed = 40f, xpValue = 18, attackRange = 35f
+                hp = 110, contactDamage = 12, speed = 40f, xpValue = 18, attackRange = 45f, attackCooldown = 1350f
             },
             [EnemyType.SHAMAN] = new EnemyStats
             {
@@ -47,7 +47,7 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.BARRICADE_GOLEM] = new EnemyStats
             {
                 id = "barricade_golem", name = "Golem Nham Thạch Núi Lửa", type = EnemyType.BARRICADE_GOLEM, role = EnemyRole.TANK_SHIELD,
-                hp = 160, contactDamage = 14, speed = 30f, xpValue = 25, attackRange = 40f
+                hp = 160, contactDamage = 14, speed = 30f, xpValue = 25, attackRange = 52f, attackCooldown = 1350f
             },
             [EnemyType.SLIME_SPLITTER] = new EnemyStats
             {
@@ -62,19 +62,19 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.BAT_SWARM] = new EnemyStats
             {
                 id = "bat_swarm", name = "Bat Swarm", type = EnemyType.BAT_SWARM, role = EnemyRole.MELEE_DPS,
-                hp = 18, contactDamage = 6, speed = 105f, xpValue = 4, attackRange = 20f
+                hp = 18, contactDamage = 6, speed = 105f, xpValue = 4, attackRange = 26f, attackCooldown = 1350f
             },
             [EnemyType.MINI_GOLEM] = new EnemyStats
             {
                 id = "mini_golem", name = "Mini Golem", type = EnemyType.MINI_GOLEM, role = EnemyRole.TANK_SHIELD,
-                hp = 60, contactDamage = 10, speed = 40f, xpValue = 10, attackRange = 30f
+                hp = 60, contactDamage = 10, speed = 40f, xpValue = 10, attackRange = 40f, attackCooldown = 1350f
             },
 
             // === 1. JUNGLE BIOME MOBS (Rừng Rậm Nguyên Sinh) ===
             [EnemyType.JUNGLE_GOLEM] = new EnemyStats
             {
                 id = "jungle_golem", name = "Người Đá Rừng Rêu Xanh", type = EnemyType.JUNGLE_GOLEM, role = EnemyRole.TANK_SHIELD,
-                hp = 120, contactDamage = 13, speed = 36f, xpValue = 18, attackRange = 35f
+                hp = 120, contactDamage = 13, speed = 36f, xpValue = 18, attackRange = 45f, attackCooldown = 1350f
             },
             [EnemyType.JUNGLE_TRIBESMAN] = new EnemyStats
             {
@@ -84,7 +84,7 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.DIRE_WOLF] = new EnemyStats
             {
                 id = "dire_wolf", name = "Sói Rừng Hoang Dã", type = EnemyType.DIRE_WOLF, role = EnemyRole.MELEE_DPS,
-                hp = 28, contactDamage = 8, speed = 100f, xpValue = 6, attackRange = 22f
+                hp = 28, contactDamage = 8, speed = 100f, xpValue = 6, attackRange = 30f, attackCooldown = 1350f
             },
             [EnemyType.TOXIC_LIZARD] = new EnemyStats
             {
@@ -96,12 +96,12 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.PIRATE_SAILOR] = new EnemyStats
             {
                 id = "pirate_sailor", name = "Thủy Thủ Hải Tặc", type = EnemyType.PIRATE_SAILOR, role = EnemyRole.MELEE_DPS,
-                hp = 40, contactDamage = 9, speed = 65f, xpValue = 8, attackRange = 30f
+                hp = 40, contactDamage = 9, speed = 65f, xpValue = 8, attackRange = 40f, attackCooldown = 1350f
             },
             [EnemyType.ARMORED_CRAB] = new EnemyStats
             {
                 id = "armored_crab", name = "Cua Bọc Thép Càng Gai", type = EnemyType.ARMORED_CRAB, role = EnemyRole.TANK_SHIELD,
-                hp = 95, contactDamage = 11, speed = 42f, xpValue = 15, attackRange = 32f
+                hp = 95, contactDamage = 11, speed = 42f, xpValue = 15, attackRange = 42f, attackCooldown = 1350f
             },
             [EnemyType.POISON_PUFFERFISH] = new EnemyStats
             {
@@ -113,12 +113,12 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.SNOW_APE] = new EnemyStats
             {
                 id = "snow_ape", name = "Người Tuyết Băng", type = EnemyType.SNOW_APE, role = EnemyRole.TANK_SHIELD,
-                hp = 80, contactDamage = 12, speed = 50f, xpValue = 14, attackRange = 35f
+                hp = 80, contactDamage = 12, speed = 50f, xpValue = 14, attackRange = 45f, attackCooldown = 1350f
             },
             [EnemyType.FROST_WOLF] = new EnemyStats
             {
                 id = "frost_wolf", name = "Sói Băng Tuyết Trắng", type = EnemyType.FROST_WOLF, role = EnemyRole.MELEE_DPS,
-                hp = 28, contactDamage = 8, speed = 105f, xpValue = 8, attackRange = 24f
+                hp = 28, contactDamage = 8, speed = 105f, xpValue = 8, attackRange = 32f, attackCooldown = 1350f
             },
             [EnemyType.CRYSTAL_BEETLE] = new EnemyStats
             {
@@ -130,12 +130,12 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.PUMPKIN_HEAD] = new EnemyStats
             {
                 id = "pumpkin_head", name = "Quái Đầu Bí Ngô", type = EnemyType.PUMPKIN_HEAD, role = EnemyRole.MELEE_DPS,
-                hp = 42, contactDamage = 9, speed = 64f, xpValue = 9, attackRange = 28f
+                hp = 42, contactDamage = 9, speed = 64f, xpValue = 9, attackRange = 36f, attackCooldown = 1350f
             },
             [EnemyType.SKELETON_WARRIOR] = new EnemyStats
             {
                 id = "skeleton_warrior", name = "Kỵ Sĩ Xương Nghĩa Địa", type = EnemyType.SKELETON_WARRIOR, role = EnemyRole.TANK_SHIELD,
-                hp = 75, contactDamage = 11, speed = 48f, xpValue = 13, attackRange = 34f
+                hp = 75, contactDamage = 11, speed = 48f, xpValue = 13, attackRange = 45f, attackCooldown = 1350f
             },
             [EnemyType.SHADOW_SPECTER] = new EnemyStats
             {
@@ -147,7 +147,7 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.HELL_IMP] = new EnemyStats
             {
                 id = "hell_imp", name = "Quỷ Lửa Địa Ngục", type = EnemyType.HELL_IMP, role = EnemyRole.MELEE_DPS,
-                hp = 32, contactDamage = 10, speed = 85f, xpValue = 8, attackRange = 28f
+                hp = 32, contactDamage = 10, speed = 85f, xpValue = 8, attackRange = 36f, attackCooldown = 1350f
             },
             [EnemyType.MAGMA_SLIME] = new EnemyStats
             {
@@ -164,7 +164,7 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.GOLEM] = new EnemyStats
             {
                 id = "boss_golem", name = "Earth Titan Golem", type = EnemyType.GOLEM, role = EnemyRole.TANK_SHIELD,
-                hp = 650, contactDamage = 14, speed = 38f, xpValue = 120, isBoss = true, attackRange = 70f
+                hp = 650, contactDamage = 14, speed = 38f, xpValue = 120, isBoss = true, attackRange = 90f, attackCooldown = 1350f
             },
             [EnemyType.SLIME_KING] = new EnemyStats
             {
@@ -179,7 +179,7 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.VAMPIRE_LORD] = new EnemyStats
             {
                 id = "boss_vampire_lord", name = "Vampire Lord", type = EnemyType.VAMPIRE_LORD, role = EnemyRole.MELEE_DPS,
-                hp = 580, contactDamage = 13, speed = 75f, xpValue = 140, isBoss = true, attackRange = 55f
+                hp = 580, contactDamage = 13, speed = 75f, xpValue = 140, isBoss = true, attackRange = 72f, attackCooldown = 1350f
             },
             [EnemyType.SPIDER_QUEEN] = new EnemyStats
             {
@@ -189,7 +189,7 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.PHANTOM_KNIGHT] = new EnemyStats
             {
                 id = "boss_phantom_knight", name = "Phantom Dread Knight", type = EnemyType.PHANTOM_KNIGHT, role = EnemyRole.MELEE_DPS,
-                hp = 680, contactDamage = 16, speed = 65f, xpValue = 160, isBoss = true, attackRange = 65f
+                hp = 680, contactDamage = 16, speed = 65f, xpValue = 160, isBoss = true, attackRange = 85f, attackCooldown = 1350f
             },
             [EnemyType.VOID_CULTIST] = new EnemyStats
             {
@@ -199,7 +199,7 @@ namespace InfiniteDungeon.Data.Database
             [EnemyType.SHADOW_ASSASSIN] = new EnemyStats
             {
                 id = "boss_shadow_assassin", name = "Grand Shadow Assassin", type = EnemyType.SHADOW_ASSASSIN, role = EnemyRole.MELEE_DPS,
-                hp = 460, contactDamage = 17, speed = 88f, xpValue = 150, isBoss = true, attackRange = 50f
+                hp = 460, contactDamage = 17, speed = 88f, xpValue = 150, isBoss = true, attackRange = 65f, attackCooldown = 1350f
             },
             [EnemyType.GOBLIN_KING] = new EnemyStats
             {
@@ -231,6 +231,16 @@ namespace InfiniteDungeon.Data.Database
                 dmgMultiplier *= 0.30f;
             }
 
+            float scaledAttackRange = baseStats.attackRange;
+            float scaledAttackCooldown = baseStats.attackCooldown;
+
+            // Tướng cận chiến và đỡ đòn: Tầm theo đuổi lớn hơn (+30%) và tốc độ đánh/kỹ năng nhanh hơn 10% (cooldown -10%)
+            if (baseStats.role == EnemyRole.MELEE_DPS || baseStats.role == EnemyRole.TANK_SHIELD)
+            {
+                scaledAttackRange *= 1.30f;
+                scaledAttackCooldown *= 0.90f;
+            }
+
             return new EnemyStats
             {
                 id = baseStats.id,
@@ -241,8 +251,8 @@ namespace InfiniteDungeon.Data.Database
                 contactDamage = Math.Max(1, (int)Math.Round(baseStats.contactDamage * dmgMultiplier)),
                 speed = baseStats.speed,
                 xpValue = (int)Math.Round(baseStats.xpValue * (1f + (carriage - 1) * 0.12f)),
-                attackRange = baseStats.attackRange,
-                attackCooldown = baseStats.attackCooldown,
+                attackRange = scaledAttackRange,
+                attackCooldown = scaledAttackCooldown,
                 isBoss = baseStats.isBoss
             };
         }

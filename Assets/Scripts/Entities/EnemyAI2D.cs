@@ -91,7 +91,8 @@ namespace InfiniteDungeon.Entities
         {
             if (_isWindingUp)
             {
-                _controller.Rb.velocity = Vector2.zero;
+                // Khi vung đòn, vẫn giữ quán tính trượt nhẹ về phía trước để áp sát mục tiêu
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.025f);
                 _meleeWindupTimer -= Time.deltaTime;
                 if (_meleeWindupTimer <= 0f)
                 {
@@ -101,20 +102,25 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
-            if (dist > 1.4f)
+            // TẦM THEO ĐUỔI LỚN HƠN & ÁP SÁT LIÊN TỤC:
+            // Tướng cận chiến truy đuổi người chơi quyết liệt và áp sát tì đè
+            if (dist > 0.85f)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.052f); // Tăng tốc độ & cự ly truy đuổi cận chiến
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.056f);
             }
             else
             {
-                _controller.Rb.velocity = Vector2.zero;
-                if (_actionCooldownTimer <= 0f)
-                {
-                    _isWindingUp = true;
-                    _meleeWindupTimer = 0.22f; // Telegraph
-                    _actionCooldownTimer = 1.35f;
-                    _controller.TelegraphAttack();
-                }
+                // Khi đã vào sát (< 0.85m), duy trì áp lực va chạm liên tục
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.030f);
+            }
+
+            // TỐC ĐỘ ĐÁNH NHANH HƠN 10%: Cooldown giảm từ 1.35s xuống 1.20s, vung đòn nhanh hơn (0.19s)
+            if (_actionCooldownTimer <= 0f && dist <= 2.2f)
+            {
+                _isWindingUp = true;
+                _meleeWindupTimer = 0.19f; // Telegraph vung kiếm/cào nhanh hơn 10% (trước 0.22s)
+                _actionCooldownTimer = 1.20f; // Hồi đòn đánh nhanh hơn 10% (trước 1.35s)
+                _controller.TelegraphAttack();
             }
         }
 
@@ -122,16 +128,16 @@ namespace InfiniteDungeon.Entities
         {
             if (_controller.Rb != null)
             {
-                _controller.Rb.AddForce(dir * 2.5f, ForceMode2D.Impulse);
+                _controller.Rb.AddForce(dir * 3.5f, ForceMode2D.Impulse);
             }
 
             if (_playerTransform != null)
             {
                 Vector2 toPlayer = (Vector2)_playerTransform.position - (Vector2)transform.position;
-                if (toPlayer.magnitude <= 1.7f)
+                if (toPlayer.magnitude <= 2.3f) // Tầm đánh chém trúng mở rộng (từ 1.7f lên 2.3f)
                 {
                     float angle = Vector2.Angle(dir, toPlayer.normalized);
-                    if (angle <= 75f)
+                    if (angle <= 90f) // Góc chém rộng 180 độ phía trước
                     {
                         var player = _playerTransform.GetComponent<PlayerController2D>();
                         if (player != null && player.IsAlive)
@@ -148,9 +154,10 @@ namespace InfiniteDungeon.Entities
             if (_isCharging)
             {
                 _chargeDuration -= Time.deltaTime;
-                _controller.Rb.velocity = _chargeDir * (_controller.moveSpeed * 0.08f);
+                // Lao húc cực nhanh về phía người chơi (tăng tốc độ lao)
+                _controller.Rb.velocity = _chargeDir * (_controller.moveSpeed * 0.10f);
 
-                if (_playerTransform != null && Vector2.Distance(transform.position, _playerTransform.position) < 1.5f)
+                if (_playerTransform != null && Vector2.Distance(transform.position, _playerTransform.position) < 2.0f)
                 {
                     var player = _playerTransform.GetComponent<PlayerController2D>();
                     if (player != null && player.IsAlive)
@@ -159,7 +166,7 @@ namespace InfiniteDungeon.Entities
                         var playerRb = player.GetComponent<Rigidbody2D>();
                         if (playerRb != null)
                         {
-                            playerRb.AddForce(_chargeDir * 6f, ForceMode2D.Impulse);
+                            playerRb.AddForce(_chargeDir * 7f, ForceMode2D.Impulse);
                         }
                         _isCharging = false;
                         _controller.Rb.velocity = Vector2.zero;
@@ -174,22 +181,26 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
-            // TĂNG TẦM TRUY ĐUỔI THÊM 30% CHO TANK (từ 4.5f lên 5.85f):
-            if (dist > 5.85f)
+            // TẦM THEO ĐUỔI LỚN HƠN & BƯỚC TIẾN ÁP SÁT BẤT BẠI:
+            // Tướng đỡ đòn liên tục tiến về phía người chơi, không bị dừng lại ở cự ly xa!
+            if (dist > 1.2f)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.042f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.050f);
             }
             else
             {
-                _controller.Rb.velocity = Vector2.zero;
-                if (_actionCooldownTimer <= 0f)
-                {
-                    _actionCooldownTimer = 2.8f;
-                    _isCharging = true;
-                    _chargeDir = dir;
-                    _chargeDuration = 0.55f;
-                    _controller.TelegraphAttack();
-                }
+                // Khi đã vào sát người chơi, duy trì húc tì đè liên tục
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.025f);
+            }
+
+            // KỸ NĂNG HÚC NHANH HƠN 10%: Cooldown giảm 10% (từ 2.8s xuống 2.5s), cự ly húc mở rộng lên 6.5f
+            if (_actionCooldownTimer <= 0f && dist <= 6.5f)
+            {
+                _actionCooldownTimer = 2.50f; // Nhanh hơn 10% (trước 2.80s)
+                _isCharging = true;
+                _chargeDir = dir;
+                _chargeDuration = 0.65f; // Quãng đường lao xa và dứt khoát hơn
+                _controller.TelegraphAttack();
             }
         }
 
@@ -498,28 +509,45 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
-            // 3. Boss Active Movement (Pursue player or reposition - tăng tầm truy đuổi 30% từ 3.5f lên 4.6f)
-            if (dist > 4.6f)
+            // 3. Boss Active Movement (Pursue player or reposition)
+            bool isMeleeOrTankBoss = _controller.enemyRole == EnemyRole.MELEE_DPS || _controller.enemyRole == EnemyRole.TANK_SHIELD;
+            if (isMeleeOrTankBoss)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.048f);
-            }
-            else if (dist < 2.2f)
-            {
-                _controller.Rb.velocity = -dir * (_controller.moveSpeed * 0.035f);
+                // Tướng cận chiến / đỡ đòn Boss áp sát người chơi quyết liệt
+                if (dist > 1.35f)
+                {
+                    _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.055f);
+                }
+                else
+                {
+                    _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.025f);
+                }
             }
             else
             {
-                _controller.Rb.velocity = Vector2.zero;
+                // Boss đánh xa / triệu hồi giữ khoảng cách
+                if (dist > 5.0f)
+                {
+                    _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.048f);
+                }
+                else if (dist < 2.2f)
+                {
+                    _controller.Rb.velocity = -dir * (_controller.moveSpeed * 0.035f);
+                }
+                else
+                {
+                    _controller.Rb.velocity = Vector2.zero;
+                }
             }
 
-            // 4. Trigger Next Boss Skill
+            // 4. Trigger Next Boss Skill (Tốc độ ra chiêu nhanh hơn 10%: Cooldown giảm 10% từ 2.0s xuống 1.8s)
             _bossSkillCooldown -= Time.deltaTime;
             if (_bossSkillCooldown <= 0f)
             {
                 _currentBossSkill = _bossSkillStep;
                 _bossSkillStep = (_bossSkillStep + 1) % 4; // Cycles through 0, 1, 2, 3
                 _isBossTelegraphing = true;
-                _bossTelegraphTimer = 0.45f;
+                _bossTelegraphTimer = 0.40f; // Telegraph nhanh hơn 10% (trước 0.45s)
                 _controller.TelegraphAttack();
             }
         }
@@ -537,22 +565,22 @@ namespace InfiniteDungeon.Entities
                     break;
 
                 case 1:
-                    // Skill 2: Bão Đạn Hư Vô 360 Độ (Spiral Void Barrage)
+                    // Skill 2: Bão Đạn Hư Vô 360 Độ (Spiral Void Barrage - nhanh hơn 10%)
                     CastSpiralVoidBarrage();
-                    _bossSkillCooldown = 2.4f;
+                    _bossSkillCooldown = 2.15f;
                     break;
 
                 case 2:
-                    // Skill 3: Tia Pháo Năng Lượng Thần Tốc (Piercing Beam Blast)
+                    // Skill 3: Tia Pháo Năng Lượng Thần Tốc (Piercing Beam Blast - nhanh hơn 10%)
                     CastPiercingBeamBlast(dir);
-                    _bossSkillCooldown = 2.2f;
+                    _bossSkillCooldown = 1.95f;
                     break;
 
                 case 3:
-                    // Skill 4: Triệu Hồi Đàn Hộ Vệ & Nổ Gai Axit (Summon Minions & Toxic Acid Nova)
+                    // Skill 4: Triệu Hồi Đàn Hộ Vệ & Nổ Gai Axit (Summon Minions & Toxic Acid Nova - nhanh hơn 10%)
                     SummonMinions();
                     CastAcidThornNova(dir);
-                    _bossSkillCooldown = 2.8f;
+                    _bossSkillCooldown = 2.50f;
                     break;
             }
         }
