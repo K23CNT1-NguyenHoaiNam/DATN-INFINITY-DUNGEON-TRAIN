@@ -48,7 +48,7 @@ namespace InfiniteDungeon.Dungeon
         private void UpdatePrompt()
         {
             if (_promptTmp == null) return;
-            _promptTmp.text = "<color=#FB923C><b>LÒ RÈN NGƯỜI LÙN</b></color>\n<size=2.2><color=#FCD34D>[E / F]</color> Đập Búa Rèn & Dung Hợp Trang Bị</size>";
+            _promptTmp.text = "<color=#FB923C><b>LÒ RÈN BẬC THẦY NGƯỜI LÙN</b></color>\n<size=2.2><color=#FCD34D>[E / F]</color> Mở Bảng Rèn & Dung Hợp Trang Bị</size>";
         }
 
         private void Update()
@@ -64,115 +64,10 @@ namespace InfiniteDungeon.Dungeon
 
         private void InteractForge()
         {
-            var run = _nearbyPlayer?.Run;
-            if (run == null) return;
+            if (_nearbyPlayer == null || _nearbyPlayer.Run == null) return;
 
-            // 1. Kiểm tra dung hợp vũ khí trùng lặp trong túi đồ
-            for (int i = 0; i < run.inventory.Count; i++)
-            {
-                var itemA = run.inventory[i];
-                if (itemA == null || itemA.kind != ItemKind.WEAPON || itemA.weapon == null) continue;
-
-                for (int j = i + 1; j < run.inventory.Count; j++)
-                {
-                    var itemB = run.inventory[j];
-                    if (itemB == null || itemB.kind != ItemKind.WEAPON || itemB.weapon == null) continue;
-
-                    if (WeaponDatabase.CanFuseWeapons(itemA.weapon, itemB.weapon))
-                    {
-                        var fusion = WeaponDatabase.FuseWeapons(itemA.weapon, itemB.weapon);
-                        if (fusion != null)
-                        {
-                            run.inventory[i] = InventoryItemInstance.CreateWeapon(fusion.newWeapon);
-                            run.inventory[j] = null;
-                            TriggerForgeSuccess($"DUNG HỢP THÀNH CÔNG: {fusion.newWeapon.weaponName} [{fusion.newWeapon.rarity}]!");
-                            return;
-                        }
-                    }
-                }
-            }
-
-            // 2. Kiểm tra dung hợp trang bị (Giáp, Mũ, Giày) trùng lặp trong túi đồ
-            for (int i = 0; i < run.inventory.Count; i++)
-            {
-                var itemA = run.inventory[i];
-                if (itemA == null || itemA.kind != ItemKind.GEAR || itemA.gear == null) continue;
-
-                for (int j = i + 1; j < run.inventory.Count; j++)
-                {
-                    var itemB = run.inventory[j];
-                    if (itemB == null || itemB.kind != ItemKind.GEAR || itemB.gear == null) continue;
-
-                    if (EquipmentDatabase.CanFuseEquipment(itemA.gear, itemB.gear))
-                    {
-                        var fusion = EquipmentDatabase.FuseEquipment(itemA.gear, itemB.gear);
-                        if (fusion != null)
-                        {
-                            run.inventory[i] = InventoryItemInstance.CreateGear(fusion.newGear);
-                            run.inventory[j] = null;
-                            TriggerForgeSuccess($"DUNG HỢP TRANG BỊ: {fusion.newGear.equipmentName} [{fusion.newGear.rarity}]!");
-                            return;
-                        }
-                    }
-                }
-            }
-
-            // 3. Rèn trang bị mới bằng Nguyên liệu rèn (Mảnh Sắt Rèn, Lõi Aether, Đá Cổ Ngữ)
-            int ironScrapIndex = run.inventory.FindIndex(it => it != null && it.kind == ItemKind.CRAFT_MATERIAL && it.craftMaterial != null && it.craftMaterial.id == "iron_scrap");
-            int aetherCoreIndex = run.inventory.FindIndex(it => it != null && it.kind == ItemKind.CRAFT_MATERIAL && it.craftMaterial != null && it.craftMaterial.id == "aether_core");
-            int forgeRuneIndex = run.inventory.FindIndex(it => it != null && it.kind == ItemKind.CRAFT_MATERIAL && it.craftMaterial != null && it.craftMaterial.id == "forge_rune");
-
-            var rng = new System.Random();
-
-            // Nếu có Đá Cổ Ngữ Lò Rèn: Rèn trang bị Sử Thi (Epic)
-            if (forgeRuneIndex != -1)
-            {
-                ConsumeCraftMaterial(run, forgeRuneIndex);
-                var epicGear = EquipmentDatabase.RollEquipmentOfRarity(rng, Rarity.EPIC);
-                run.AddToInventory(InventoryItemInstance.CreateGear(epicGear));
-                TriggerForgeSuccess($"RÈN THÀNH CÔNG: {epicGear.equipmentName} [SỬ THI]!");
-                return;
-            }
-
-            // Nếu có Lõi Tinh Thể Aether: Rèn vũ khí Hiếm (Rare)
-            if (aetherCoreIndex != -1)
-            {
-                ConsumeCraftMaterial(run, aetherCoreIndex);
-                var rareWpn = WeaponDatabase.RollWeaponOfRarity(rng, Rarity.RARE);
-                run.AddToInventory(InventoryItemInstance.CreateWeapon(rareWpn));
-                TriggerForgeSuccess($"RÈN VŨ KHÍ: {rareWpn.weaponName} [HIẾM]!");
-                return;
-            }
-
-            // Nếu có 2+ Mảnh Sắt Rèn: Rèn trang bị Thường/Không phổ biến
-            if (ironScrapIndex != -1 && run.inventory[ironScrapIndex].craftMaterial.count >= 2)
-            {
-                run.inventory[ironScrapIndex].craftMaterial.count -= 2;
-                if (run.inventory[ironScrapIndex].craftMaterial.count <= 0) run.inventory[ironScrapIndex] = null;
-
-                var gear = EquipmentDatabase.RollEquipmentOfRarity(rng, Rarity.UNCOMMON);
-                run.AddToInventory(InventoryItemInstance.CreateGear(gear));
-                TriggerForgeSuccess($"RÈN GIÁP TỪ SẮT VỤN: {gear.equipmentName} [UNCOMMON]!");
-                return;
-            }
-
-            FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, "CHƯA ĐỦ NGUYÊN LIỆU HOẶC ĐỒ TRÙNG ĐỂ RÈN!", Color.yellow);
-        }
-
-        private void ConsumeCraftMaterial(Systems.RunState run, int slotIndex)
-        {
-            var mat = run.inventory[slotIndex].craftMaterial;
-            mat.count--;
-            if (mat.count <= 0)
-            {
-                run.inventory[slotIndex] = null;
-            }
-        }
-
-        private void TriggerForgeSuccess(string msg)
-        {
-            FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.8f, msg, new Color(1f, 0.8f, 0.2f));
-            HUDManager.Instance?.ShowWaveBanner(msg);
+            // Mở Bảng giao diện Rèn & Dung hợp Người Lùn
+            DwarfForgeUI.Instance?.OpenForge(_nearbyPlayer);
         }
 
         private void OnTriggerEnter2D(Collider2D collision)
@@ -192,6 +87,10 @@ namespace InfiniteDungeon.Dungeon
             {
                 _isPlayerInRange = false;
                 _nearbyPlayer = null;
+                if (DwarfForgeUI.Instance != null && DwarfForgeUI.Instance.IsOpen)
+                {
+                    DwarfForgeUI.Instance.CloseForge();
+                }
             }
         }
     }

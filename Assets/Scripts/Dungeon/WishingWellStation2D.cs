@@ -11,11 +11,13 @@ namespace InfiniteDungeon.Dungeon
     [RequireComponent(typeof(Collider2D))]
     public class WishingWellStation2D : MonoBehaviour
     {
-        public int wishCost = 1; // 1 Đồng Vàng / 1 lượt cầu nguyện
+        private int _currentWishCost = 5; // Bắt đầu từ 5 Đồng Vàng, mỗi lần tăng thêm 5 (5, 10, 15, 20...)
         private TextMeshPro _promptTmp;
         private bool _isPlayerInRange = false;
         private PlayerController2D _nearbyPlayer;
         private SpriteRenderer _sr;
+
+        public int CurrentWishCost => _currentWishCost;
 
         private void Awake()
         {
@@ -49,7 +51,7 @@ namespace InfiniteDungeon.Dungeon
         private void UpdatePrompt()
         {
             if (_promptTmp == null) return;
-            _promptTmp.text = "<color=#38BDF8><b>GIẾNG ƯỚC NGUYỆN MA THUẬT</b></color>\n<size=2.2><color=#FCD34D>[E / F]</color> Thả 1 Đồng Vàng Cầu Nguyện</size>";
+            _promptTmp.text = $"<color=#38BDF8><b>GIẾNG ƯỚC NGUYỆN MA THUẬT</b></color>\n<size=2.2><color=#FCD34D>[E / F]</color> Thả <color=#FBBF24><b>{_currentWishCost} Vàng</b></color> Cầu Nguyện</size>";
         }
 
         private void Update()
@@ -68,14 +70,20 @@ namespace InfiniteDungeon.Dungeon
             if (_nearbyPlayer == null || _nearbyPlayer.Run == null) return;
 
             var run = _nearbyPlayer.Run;
-            if (run.gold < wishCost)
+            if (run.gold < _currentWishCost)
             {
-                FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, "KHÔNG ĐỦ ĐỒNG VÀNG! (CẦN 1 VÀNG)", Color.red);
+                FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, $"KHÔNG ĐỦ ĐỒNG VÀNG! (CẦN {_currentWishCost} VÀNG)", Color.red);
                 return;
             }
 
-            // Trừ 1 đồng vàng
-            run.SpendGold(wishCost);
+            int costPaid = _currentWishCost;
+
+            // Trừ vàng theo mức chi phí hiện tại (5, 10, 15, 20...)
+            run.SpendGold(costPaid);
+
+            // Tăng giá cho lần ước nguyện tiếp theo (+5 Vàng mỗi lần)
+            _currentWishCost += 5;
+            UpdatePrompt();
 
             // Tỷ lệ phẩm cấp từ Hồ Nước Cầu Nguyện: 40% Common, 30% Uncommon, 18% Rare, 9% Epic, 3% Legendary
             var rng = new System.Random();
@@ -105,7 +113,7 @@ namespace InfiniteDungeon.Dungeon
 
             string rarityColor = wishRarity == Rarity.LEGENDARY ? "#F59E0B" : (wishRarity == Rarity.EPIC ? "#A855F7" : (wishRarity == Rarity.RARE ? "#3B82F6" : "#10B981"));
             FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.8f, $"<color={rarityColor}>HỒ NƯỚC BAN TẶNG: {wishItem.GetName()} [{wishRarity}]!</color>", Color.white);
-            HUDManager.Instance?.ShowWaveBanner($"CẦU NGUYỆN THÀNH CÔNG: NHẬN {wishItem.GetName()} [{wishRarity}]!");
+            HUDManager.Instance?.ShowWaveBanner($"ƯỚC NGUYỆN (-{costPaid} VÀNG): NHẬN {wishItem.GetName()} [{wishRarity}]! (Lần sau: {_currentWishCost} Vàng)");
         }
 
         private void OnTriggerEnter2D(Collider2D collision)

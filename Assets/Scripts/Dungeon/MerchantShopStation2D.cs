@@ -63,10 +63,12 @@ namespace InfiniteDungeon.Dungeon
             _promptTmp.sortingOrder = 15;
             _promptTmp.outlineColor = Color.black;
             _promptTmp.outlineWidth = 0.25f;
-            _promptTmp.text = "<color=#C084FC><b>CỬA HÀNG THƯƠNG NHÂN BÍ ẨN</b></color>";
+            _promptTmp.text = "<color=#C084FC><b>CỬA HÀNG THƯƠNG NHÂN BÍ ẨN</b></color>\n<size=2.0><color=#FCD34D>[E / F]</color> Xem Chi Tiết Cửa Hàng | <color=#93C5FD>[1] [2] [3]</color> Mua Nhanh</size>";
 
             UpdatePedestalsUI();
         }
+
+        public List<ShopItem> GetWares() => _wares;
 
         private void GenerateWares()
         {
@@ -88,8 +90,8 @@ namespace InfiniteDungeon.Dungeon
 
         private void BuildShopPedestals()
         {
-            // Bố trí 3 bục phía trước mặt Thương Nhân: Trái (-1.8), Giữa (0), Phải (1.8)
-            float[] xOffsets = { -1.8f, 0f, 1.8f };
+            // Bố trí 3 bục phía trước mặt Thương Nhân: Trái (-2.1), Giữa (0), Phải (2.1)
+            float[] xOffsets = { -2.1f, 0f, 2.1f };
 
             for (int i = 0; i < 3; i++)
             {
@@ -105,21 +107,23 @@ namespace InfiniteDungeon.Dungeon
                 // Vật phẩm đặt trên bục
                 var itemIconGo = new GameObject("DisplayItem");
                 itemIconGo.transform.SetParent(ped.transform, false);
-                itemIconGo.transform.localPosition = new Vector3(0, 0.45f, 0);
+                itemIconGo.transform.localPosition = new Vector3(0, 0.40f, 0);
                 var itemSr = itemIconGo.AddComponent<SpriteRenderer>();
                 itemSr.sortingOrder = 6;
                 itemIconGo.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
                 _itemSrs[i] = itemSr;
 
-                // Bong bóng giá tiền nhỏ gọn, canh lề chuẩn xác
+                // Bảng thông tin vật phẩm và giá tiền nhỏ gọn, căn giữa, không bị che/đè chữ
                 var priceGo = new GameObject("PriceTagBubble");
                 priceGo.transform.SetParent(ped.transform, false);
-                priceGo.transform.localPosition = new Vector3(0, 0.95f, 0);
+                priceGo.transform.localPosition = new Vector3(0, 0.85f, 0);
                 var priceTmp = priceGo.AddComponent<TextMeshPro>();
-                priceTmp.enableWordWrapping = false;
-                priceTmp.alignment = TextAlignmentOptions.Center;
-                priceTmp.fontSize = 2.4f;
-                priceTmp.lineSpacing = 5f;
+                priceTmp.rectTransform.sizeDelta = new Vector2(1.95f, 1.4f);
+                priceTmp.rectTransform.pivot = new Vector2(0.5f, 0f);
+                priceTmp.enableWordWrapping = true;
+                priceTmp.alignment = TextAlignmentOptions.Top;
+                priceTmp.fontSize = 1.35f;
+                priceTmp.lineSpacing = -5f;
                 if (GameFontManager.VietnameseFont != null) priceTmp.font = GameFontManager.VietnameseFont;
                 priceTmp.sortingOrder = 16;
                 priceTmp.outlineColor = Color.black;
@@ -143,24 +147,60 @@ namespace InfiniteDungeon.Dungeon
                 {
                     if (ware.isSold)
                     {
-                        _priceTags[i].text = "<color=#9CA3AF>ĐÃ BÁN</color>";
+                        _priceTags[i].text = "<color=#9CA3AF><b>[ĐÃ BÁN]</b></color>";
                     }
-                    else
+                    else if (ware.item != null)
                     {
-                        _priceTags[i].text = $"<color=#FACC15><b>{ware.price} Vàng</b></color>\n<size=1.8><color=#93C5FD>[Phím {i + 1}]</color></size>";
+                        string rHex = ColorUtility.ToHtmlStringRGB(GetRarityColor(ware.item.GetRarity()));
+                        string statBrief = "";
+                        if (ware.item.kind == ItemKind.WEAPON && ware.item.weapon != null)
+                        {
+                            statBrief = $"ST: <color=#EF4444>{ware.item.weapon.stats.damage}</color> | Bền: {ware.item.weapon.durability}";
+                        }
+                        else if (ware.item.kind == ItemKind.GEAR && ware.item.gear != null)
+                        {
+                            if (ware.item.gear.modifiers != null && ware.item.gear.modifiers.modArmor > 0)
+                                statBrief = $"Giáp: <color=#38BDF8>+{ware.item.gear.modifiers.modArmor}</color>";
+                            else if (ware.item.gear.modifiers != null && ware.item.gear.modifiers.modMaxHp > 0)
+                                statBrief = $"Máu: <color=#10B981>+{ware.item.gear.modifiers.modMaxHp}</color>";
+                            else
+                                statBrief = "Trang Bị";
+                        }
+
+                        _priceTags[i].text = $"<color=#{rHex}><b>{ware.item.GetName()}</b></color>\n" +
+                                             $"<size=1.1><color=#CBD5E1>{statBrief}</color></size>\n" +
+                                             $"<size=1.25><color=#FACC15>💰 <b>{ware.price} Vàng</b></color></size>\n" +
+                                             $"<size=1.0><color=#93C5FD>[Phím {i + 1}]</color></size>";
                     }
                 }
             }
         }
 
+        private Color GetRarityColor(Rarity r)
+        {
+            switch (r)
+            {
+                case Rarity.UNCOMMON: return new Color(0.25f, 0.95f, 0.35f);
+                case Rarity.RARE: return new Color(0.25f, 0.65f, 1f);
+                case Rarity.EPIC: return new Color(0.75f, 0.3f, 1f);
+                case Rarity.LEGENDARY: return new Color(1f, 0.65f, 0.15f);
+                default: return Color.white;
+            }
+        }
+
         private void Update()
         {
+            if (MerchantShopUI.Instance != null && MerchantShopUI.Instance.IsOpen) return;
+
             if (_isPlayerInRange && _nearbyPlayer != null && _nearbyPlayer.IsAlive)
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1)) TryBuy(0);
                 if (Input.GetKeyDown(KeyCode.Alpha2)) TryBuy(1);
                 if (Input.GetKeyDown(KeyCode.Alpha3)) TryBuy(2);
-                if (Input.GetKeyDown(KeyCode.F)) TryBuyFirstAvailable();
+                if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.E))
+                {
+                    MerchantShopUI.Instance?.OpenShop(this);
+                }
             }
         }
 
@@ -176,7 +216,7 @@ namespace InfiniteDungeon.Dungeon
             }
         }
 
-        private void TryBuy(int index)
+        public void TryBuy(int index)
         {
             if (index < 0 || index >= _wares.Count) return;
             var ware = _wares[index];
@@ -186,7 +226,7 @@ namespace InfiniteDungeon.Dungeon
                 return;
             }
 
-            var run = _nearbyPlayer?.Run;
+            var run = _nearbyPlayer != null ? _nearbyPlayer.Run : PlayerController2D.Instance?.Run;
             if (run == null) return;
 
             if (run.gold < ware.price)
@@ -210,6 +250,7 @@ namespace InfiniteDungeon.Dungeon
             FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.5f, $"ĐÃ MUA: {ware.item.GetName()}!", Color.green);
             HUDManager.Instance?.ShowWaveBanner($"MUA THÀNH CÔNG: {ware.item.GetName()} (-{ware.price} VÀNG)");
             UpdatePedestalsUI();
+            MerchantShopUI.Instance?.RefreshShop();
         }
 
         private void OnTriggerEnter2D(Collider2D collision)
@@ -229,6 +270,10 @@ namespace InfiniteDungeon.Dungeon
             {
                 _isPlayerInRange = false;
                 _nearbyPlayer = null;
+                if (MerchantShopUI.Instance != null && MerchantShopUI.Instance.IsOpen)
+                {
+                    MerchantShopUI.Instance.CloseShop();
+                }
             }
         }
     }
