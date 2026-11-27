@@ -29,7 +29,8 @@ namespace InfiniteDungeon.Core
         JUNGLE_TRIBESMAN,    // Thổ dân phi lao rừng xanh
         DIRE_WOLF,           // Sói rừng hoang dã
         TOXIC_LIZARD,        // Kỳ giông gai độc
-        JUNGLE_GOLEM,        // Người đá rêu xanh rừng rậm (TANK_SHIELD)
+        JUNGLE_GOLEM,        // Người đá rêu xanh
+        HEADMAN,             // Tù trưởng
 
         // === 2. Beach Biome Minions (Hải Tặc, Cua Sắt, Cá Nóc Biển) ===
         PIRATE_SAILOR,       // Thủy thủ hải tặc móc sắt

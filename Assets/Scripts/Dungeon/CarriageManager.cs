@@ -198,10 +198,6 @@ namespace InfiniteDungeon.Dungeon
         }
 
         /// <summary>
-        /// Sinh vị trí ngẫu nhiên rộng rãi trên khắp bản đồ sàn tàu:
-        /// - Tránh đè lên vị trí người chơi (cách tối thiểu 3.2m).
-        /// - Tránh sinh đè lên nhau giữa các con quái (cách tối thiểu 1.15m).
-        /// - Nằm gọn trong lòng sàn tàu hợp lệ.
         /// </summary>
         private Vector2 GetRandomCarriageSpawnPosition(List<Vector2> existingPositions)
         {
@@ -215,10 +211,10 @@ namespace InfiniteDungeon.Dungeon
                 float y = UnityEngine.Random.Range(-7.5f, 9.5f);
                 Vector2 candidate = new Vector2(x, y);
 
-                // Giữ khoảng cách an toàn với Người chơi
+
                 if (Vector2.Distance(candidate, playerPos) < 3.2f) continue;
 
-                // Tránh sinh chồng đè lên quái khác
+
                 bool tooClose = false;
                 for (int j = 0; j < existingPositions.Count; j++)
                 {
@@ -236,7 +232,7 @@ namespace InfiniteDungeon.Dungeon
                 }
             }
 
-            // Fallback ngẫu nhiên an toàn nếu sàn tàu đông đúc
+
             Vector2 fallback = new Vector2(UnityEngine.Random.Range(-4.2f, 4.2f), UnityEngine.Random.Range(-6.5f, 8.5f));
             existingPositions.Add(fallback);
             return fallback;
@@ -253,9 +249,7 @@ namespace InfiniteDungeon.Dungeon
             if (enemy != null)
             {
                 var stats = EnemyDatabase.GetScaledStats(type, currentCarriage, currentWave);
-                stats.isBoss = isBoss; // Đảm bảo quái wave thông thường tuyệt đối không bị nhận nhầm là Boss!
-
-                // Apply exact balancing scaling (sát thương và máu tăng tiến chuẩn từ EnemyDatabase)
+                stats.isBoss = isBoss;
                 stats.hp = Mathf.RoundToInt(stats.hp * (isBoss ? BalancingDatabase.BOSS_HP_MULTIPLIER : 1f));
                 stats.contactDamage = Mathf.Max(1, Mathf.RoundToInt(stats.contactDamage * (isBoss ? BalancingDatabase.BOSS_DAMAGE_MULTIPLIER : 1f)));
                 stats.speed = stats.speed * diff.speedMultiplier;
@@ -330,7 +324,7 @@ namespace InfiniteDungeon.Dungeon
             _isCarriageCleared = true;
             _isWaveTransitioning = false;
 
-            // Audio Fanfare khi dọn sạch toa tàu
+
             AudioManager.Instance?.PlayCarriageCleared();
             if (isBossCarriage)
             {
@@ -381,7 +375,7 @@ namespace InfiniteDungeon.Dungeon
                 player.Run.carriagesCleared++;
             }
 
-            // 1. Nếu đang ở trong Toa Nghỉ và bước vào Cổng Cổ Đại: Dọn dẹp sạch sẽ và chuyển sang toa chiến đấu tiếp theo (6, 16, 26, 36...)
+
             if (isRestCarriage)
             {
                 isRestCarriage = false;
@@ -390,8 +384,7 @@ namespace InfiniteDungeon.Dungeon
                 return;
             }
 
-            // 2. Kích hoạt TOA NGHỈ DƯỠNG ĐẶC BIỆT giữa các toa thứ 5 và 6 (5 và 6, 15 và 16, 25 và 26, 35 và 36...)
-            // Cụ thể: Vừa dọn sạch toa có số thứ tự tận cùng là 5 (currentCarriage % 10 == 5)
+
             if (!isRestCarriage && (currentCarriage % 10 == 5) && _lastRestCarriageCleared != currentCarriage)
             {
                 _lastRestCarriageCleared = currentCarriage;
@@ -399,7 +392,7 @@ namespace InfiniteDungeon.Dungeon
                 return;
             }
 
-            // 3. Tiến vào toa thông thường tiếp theo
+
             StartCarriage(currentCarriage + 1);
         }
 
@@ -428,7 +421,7 @@ namespace InfiniteDungeon.Dungeon
                 exitDoor = generator.ExitDoorTrigger.gameObject;
                 generator.ExitDoorTrigger.SetDoorOpen(true);
 
-                // Trang trí Cổng Cổ Đại (Ancient Portal - Image 1) ở cửa ra
+
                 var portalObj = new GameObject("Deco_AncientPortal", typeof(SpriteRenderer));
                 portalObj.transform.position = (Vector3)generator.CurrentExitPosition + new Vector3(0, -0.2f, 0);
                 var portalSr = portalObj.GetComponent<SpriteRenderer>();
@@ -444,8 +437,7 @@ namespace InfiniteDungeon.Dungeon
             }
 
             // =========================================================================
-            // LUÂN PHIÊN NGẪU NHIÊN 1 TRONG 3 CHỨC NĂNG CHO TOA NGHỈ THƯỢNG LƯU
-            // Không đồng thời xuất hiện cả 3 trạm để không gian thoáng đãng, sang trọng
+            // LUÂN PHIÊN NGẪU NHIÊN 1 TRONG 3 CHỨC NĂNG CHO TOA NGHỈ 
             // =========================================================================
             var availableStations = new List<RestStationKind> {
                 RestStationKind.MERCHANT_SHOP,
@@ -520,7 +512,7 @@ namespace InfiniteDungeon.Dungeon
                     wellRug.transform.localScale = new Vector3(1.6f, 1.6f, 1f);
                     _restStationObjects.Add(wellRug);
 
-                    // Trạm Giếng ước nguyện ma thuật
+                    // Trạm Giếng ước nguyện
                     var wellObj = new GameObject("Station_WishingWell", typeof(CircleCollider2D), typeof(SpriteRenderer), typeof(WishingWellStation2D));
                     wellObj.transform.position = new Vector3(0f, 0.8f, 0f);
                     var wellCol = wellObj.GetComponent<CircleCollider2D>();
@@ -537,8 +529,6 @@ namespace InfiniteDungeon.Dungeon
         }
 
         /// <summary>
-        /// Dọn dẹp triệt để 100% các trạm chức năng, thảm trải sàn và cổng cổ đại của Toa Nghỉ
-        /// đảm bảo không bao giờ rò rỉ sang các toa chiến đấu thông thường!
         /// </summary>
         public void CleanupRestStations()
         {
@@ -554,7 +544,6 @@ namespace InfiniteDungeon.Dungeon
                 _restStationObjects.Clear();
             }
 
-            // Quét dọn triệt để mọi Station, Rug hoặc Portal còn sót trong Scene
             var shops = FindObjectsOfType<MerchantShopStation2D>();
             foreach (var s in shops) if (s != null) Destroy(s.gameObject);
 
@@ -667,8 +656,8 @@ namespace InfiniteDungeon.Dungeon
                     tank = EnemyType.JUNGLE_GOLEM,        // Người Đá Rừng Rêu Xanh
                     melee = EnemyType.DIRE_WOLF,          // Sói Rừng Hoang Dã
                     ranged = EnemyType.JUNGLE_TRIBESMAN,  // Thổ Dân Phi Lao Tre
-                    caster = EnemyType.TOXIC_LIZARD,      // Kỳ Giông Gai Độc
-                    support = EnemyType.SHAMAN            // Phù Thủy Shaman Buff
+                    caster = new[] { EnemyType.TOXIC_LIZARD, EnemyType.HEADMAN }, // Kỳ Giông Gai Độc & Tù Trưởng Headman!
+                    support = EnemyType.SHAMAN            // Phù Thủy Shaman
                 },
                 BiomeTheme.BEACH => new BiomeRoleSquad
                 {

@@ -119,7 +119,7 @@ namespace InfiniteDungeon.Entities
                 case EnemyType.TOXIC_LIZARD:
                     enemySprite = EnemyVisuals.GetSprite(type);
                     scale = 1.1f;
-                    break;
+                    break;    
 
                 // =========================================================
                 // 2. BEACH BIOME MINIONS (Bờ Biển Hải Tặc)
@@ -266,6 +266,11 @@ namespace InfiniteDungeon.Entities
                     customTint = new Color(0.65f, 1.0f, 0.55f);
                     scale = 1.15f;
                     break;
+                case EnemyType.HEADMAN:
+                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_shaman") ?? Resources.Load<Sprite>("Sprites/enemy_bone_mage");
+                    customTint = new Color(0.70f, 1.0f, 0.60f);
+                    scale = 1.20f;
+                    break;    
                 case EnemyType.VAMPIRE_LORD:
                     enemySprite = Resources.Load<Sprite>("Sprites/enemy_vampire_lord") ?? Resources.Load<Sprite>("Sprites/enemy_bone_mage");
                     customTint = new Color(1.0f, 0.45f, 0.55f); // Huyết sắc ma cà rồng

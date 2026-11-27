@@ -70,7 +70,7 @@ namespace InfiniteDungeon.Data.Database
                 hp = 60, contactDamage = 10, speed = 40f, xpValue = 10, attackRange = 40f, attackCooldown = 1350f
             },
 
-            // === 1. JUNGLE BIOME MOBS (Rừng Rậm Nguyên Sinh) ===
+            //JUNGLE BIOME MOBS
             [EnemyType.JUNGLE_GOLEM] = new EnemyStats
             {
                 id = "jungle_golem", name = "Người Đá Rừng Rêu Xanh", type = EnemyType.JUNGLE_GOLEM, role = EnemyRole.TANK_SHIELD,
@@ -91,8 +91,12 @@ namespace InfiniteDungeon.Data.Database
                 id = "toxic_lizard", name = "Kỳ Giông Gai Độc", type = EnemyType.TOXIC_LIZARD, role = EnemyRole.CASTER_AOE,
                 hp = 32, contactDamage = 5, speed = 62f, xpValue = 9, attackRange = 145f, attackCooldown = 2000f
             },
-
-            // === 2. BEACH BIOME MOBS (Bờ Biển Hải Tặc) ===
+            [EnemyType.HEADMAN] = new EnemyStats
+            {
+                id = "headman", name = "Tù Trưởng", type = EnemyType.HEADMAN, role = EnemyRole.CASTER_AOE,
+                hp = 100, contactDamage = 5, speed = 62f, xpValue = 9, attackRange = 145f, attackCooldown = 2000f
+            },
+            //BEACH BIOME MOBS
             [EnemyType.PIRATE_SAILOR] = new EnemyStats
             {
                 id = "pirate_sailor", name = "Thủy Thủ Hải Tặc", type = EnemyType.PIRATE_SAILOR, role = EnemyRole.MELEE_DPS,
