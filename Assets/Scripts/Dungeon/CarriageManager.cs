@@ -624,13 +624,38 @@ namespace InfiniteDungeon.Dungeon
             }
         }
 
+        /// <summary>
+        /// Hệ thống Nhóm Quái Vật (EnemyPool): Cho phép 1 vai trò (Tank, Melee, Ranged, Caster, Support)
+        /// chứa 1 quái đơn lẻ HOẶC một danh sách nhiều quái khác nhau!
+        /// - Viết 1 quái: melee = EnemyType.DIRE_WOLF
+        /// - Viết nhiều quái: melee = new[] { EnemyType.DIRE_WOLF, EnemyType.HEADMAN }
+        /// </summary>
+        public struct EnemyPool
+        {
+            public EnemyType[] types;
+
+            public EnemyPool(params EnemyType[] types)
+            {
+                this.types = types;
+            }
+
+            public static implicit operator EnemyPool(EnemyType single) => new EnemyPool(single);
+            public static implicit operator EnemyPool(EnemyType[] array) => new EnemyPool(array);
+
+            public EnemyType PickRandom(System.Random rng)
+            {
+                if (types == null || types.Length == 0) return EnemyType.CRAWLER;
+                return types[rng.Next(0, types.Length)];
+            }
+        }
+
         public struct BiomeRoleSquad
         {
-            public EnemyType tank;       // TANK_SHIELD: Đỡ đòn phía trước (Người đá, Cua sắt, Vượn tuyết, Kỵ sĩ xương, Golem dung nham)
-            public EnemyType melee;      // MELEE_DPS: Cận chiến áp sát (Sói rừng, Thủy thủ, Sói băng, Bí ngô, Bọ dung nham)
-            public EnemyType ranged;     // RANGED_SNIPER: Bắn tỉa tầm xa (Thổ dân phi lao, Cá nóc bắn gai, Bọ tinh thể, Cung thủ xương, Quỷ lửa)
-            public EnemyType caster;     // CASTER_AOE: Niệm phép diện rộng (Kỳ giông gai độc, Thủy tinh biển, Pháp sư băng, Hồn ma u linh, Giáo sĩ hắc hỏa)
-            public EnemyType support;    // BUFFER_SUPPORT / SUMMONER: Hỗ trợ / Triệu hồi (Shaman, Thủy quái phân bào, Thiết kỵ băng, Dơi quỷ, Slime dung nham)
+            public EnemyPool tank;       // TANK_SHIELD: Đỡ đòn phía trước (Người đá, Cua sắt, Vượn tuyết, Kỵ sĩ xương, Golem dung nham)
+            public EnemyPool melee;      // MELEE_DPS: Cận chiến áp sát (Sói rừng, Thủy thủ, Sói băng, Bí ngô, Bọ dung nham, v.v.)
+            public EnemyPool ranged;     // RANGED_SNIPER: Bắn tỉa tầm xa (Thổ dân phi lao, Cá nóc bắn gai, Bọ tinh thể, Cung thủ xương, Quỷ lửa)
+            public EnemyPool caster;     // CASTER_AOE: Niệm phép diện rộng (Kỳ giông gai độc, Thủy tinh biển, Pháp sư băng, Hồn ma u linh, Giáo sĩ hắc hỏa)
+            public EnemyPool support;    // BUFFER_SUPPORT / SUMMONER: Hỗ trợ / Triệu hồi (Shaman, Thủy quái phân bào, Thiết kỵ băng, Dơi quỷ, Slime dung nham)
         }
 
         private BiomeRoleSquad GetSquadForBiome(BiomeTheme biome)
@@ -699,20 +724,21 @@ namespace InfiniteDungeon.Dungeon
             int roleModulo = slotIndex % 5;
             switch (roleModulo)
             {
-                case 0: return squad.tank;
-                case 1: return squad.ranged;
-                case 2: return squad.melee;
-                case 3: return squad.caster;
+                case 0: return squad.tank.PickRandom(_rng);
+                case 1: return squad.ranged.PickRandom(_rng);
+                case 2: return squad.melee.PickRandom(_rng);
+                case 3: return squad.caster.PickRandom(_rng);
                 case 4:
-                default: return squad.support;
+                default: return squad.support.PickRandom(_rng);
             }
         }
 
         private EnemyType PickThemedEnemyType(BiomeTheme biome, float eliteChance)
         {
             var squad = GetSquadForBiome(biome);
-            EnemyType[] allRoles = { squad.tank, squad.melee, squad.ranged, squad.caster, squad.support };
-            return allRoles[_rng.Next(0, allRoles.Length)];
+            EnemyPool[] allRoles = { squad.tank, squad.melee, squad.ranged, squad.caster, squad.support };
+            var selectedPool = allRoles[_rng.Next(0, allRoles.Length)];
+            return selectedPool.PickRandom(_rng);
         }
 
         /// <summary>
