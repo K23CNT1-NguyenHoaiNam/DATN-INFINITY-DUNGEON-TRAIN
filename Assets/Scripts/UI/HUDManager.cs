@@ -63,6 +63,11 @@ namespace InfiniteDungeon.UI
         private static Sprite _autoModeSprite;
         private static Sprite _manualModeSprite;
 
+        private GameObject _fpsBadgeGo;
+        private TextMeshProUGUI _fpsBadgeText;
+        private float _fpsTimer = 0f;
+        private int _fpsFrames = 0;
+
         private void Awake()
         {
             _instance = this;
@@ -247,8 +252,56 @@ namespace InfiniteDungeon.UI
             // 8. Cảnh báo Máu Thấp (Low HP Critical Red Vignette)
             EnsureLowHpVignette(hudCanvasTr);
 
+            // 9. Bộ đếm FPS góc trên bên phải
+            EnsureFpsBadge(hudCanvasTr);
+
             // Apply Vietnamese font and enlarged sizes to all HUD labels
             GameFontManager.ApplyToHierarchy(gameObject);
+        }
+
+        private void EnsureFpsBadge(Transform hudCanvasTr)
+        {
+            Transform fpsTr = hudCanvasTr.Find("HUD_FpsBadge");
+            if (fpsTr == null)
+            {
+                _fpsBadgeGo = new GameObject("HUD_FpsBadge", typeof(RectTransform), typeof(Image), typeof(Outline));
+                _fpsBadgeGo.transform.SetParent(hudCanvasTr, false);
+                var rt = _fpsBadgeGo.GetComponent<RectTransform>();
+                rt.anchorMin = new Vector2(1f, 1f);
+                rt.anchorMax = new Vector2(1f, 1f);
+                rt.pivot = new Vector2(1f, 1f);
+                rt.anchoredPosition = new Vector2(-20f, -92f);
+                rt.sizeDelta = new Vector2(106f, 26f);
+
+                var bg = _fpsBadgeGo.GetComponent<Image>();
+                bg.color = new Color(0.04f, 0.07f, 0.13f, 0.88f);
+                bg.raycastTarget = false;
+
+                var outline = _fpsBadgeGo.GetComponent<Outline>();
+                outline.effectColor = new Color(0.25f, 0.55f, 0.85f, 0.55f);
+                outline.effectDistance = new Vector2(1f, -1f);
+
+                var txtGo = new GameObject("FpsText", typeof(RectTransform), typeof(TextMeshProUGUI));
+                txtGo.transform.SetParent(_fpsBadgeGo.transform, false);
+                var trt = txtGo.GetComponent<RectTransform>();
+                trt.anchorMin = Vector2.zero;
+                trt.anchorMax = Vector2.one;
+                trt.sizeDelta = Vector2.zero;
+
+                _fpsBadgeText = txtGo.GetComponent<TextMeshProUGUI>();
+                _fpsBadgeText.fontSize = 13f;
+                _fpsBadgeText.fontStyle = FontStyles.Bold;
+                _fpsBadgeText.alignment = TextAlignmentOptions.Center;
+                _fpsBadgeText.color = new Color(0.35f, 0.95f, 0.55f);
+                _fpsBadgeText.raycastTarget = false;
+                if (GameFontManager.VietnameseFont != null) _fpsBadgeText.font = GameFontManager.VietnameseFont;
+            }
+            else
+            {
+                _fpsBadgeGo = fpsTr.gameObject;
+                _fpsBadgeText = _fpsBadgeGo.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+            _fpsBadgeGo.SetActive(Core.GameSettingsManager.ShowFpsCounter);
         }
 
         private void EnsureLowHpVignette(Transform hudCanvasTr)
@@ -829,6 +882,8 @@ namespace InfiniteDungeon.UI
 
         private void Update()
         {
+            UpdateFpsBadge();
+
             // Kiểm tra trạng thái Menu Chính: nếu đang mở (chưa bắt đầu chơi), ẩn toàn bộ HUD và dừng cập nhật
             if (MainMenuUI.Instance != null && MainMenuUI.Instance.IsOpen)
             {
@@ -958,6 +1013,28 @@ namespace InfiniteDungeon.UI
                         }
                     }
                 }
+            }
+        }
+
+        private void UpdateFpsBadge()
+        {
+            if (_fpsBadgeGo == null) return;
+            bool shouldShow = Core.GameSettingsManager.ShowFpsCounter;
+            if (_fpsBadgeGo.activeSelf != shouldShow)
+            {
+                _fpsBadgeGo.SetActive(shouldShow);
+            }
+            if (!shouldShow || _fpsBadgeText == null) return;
+
+            _fpsFrames++;
+            _fpsTimer += Time.unscaledDeltaTime;
+            if (_fpsTimer >= 0.4f)
+            {
+                int fps = Mathf.RoundToInt(_fpsFrames / _fpsTimer);
+                string hex = fps >= 50 ? "#4ADE80" : (fps >= 30 ? "#FACC15" : "#F87171");
+                _fpsBadgeText.text = $"<color={hex}>FPS: {fps}</color>";
+                _fpsFrames = 0;
+                _fpsTimer = 0f;
             }
         }
 

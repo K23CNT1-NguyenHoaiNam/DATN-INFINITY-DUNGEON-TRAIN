@@ -19,6 +19,8 @@ namespace InfiniteDungeon.Entities
         private void Awake()
         {
             Instance = this;
+            Core.GameSettingsManager.EnsureInitialized();
+            smoothSpeed = 8f * Core.GameSettingsManager.CameraSmoothFactor;
             if (GetComponent<AudioListener>() == null && FindObjectOfType<AudioListener>() == null)
             {
                 gameObject.AddComponent<AudioListener>();
@@ -36,6 +38,7 @@ namespace InfiniteDungeon.Entities
         /// </summary>
         public void Shake(float duration, float magnitude)
         {
+            if (!Core.GameSettingsManager.CameraShakeEnabled) return;
             _shakeTimer = duration;
             _shakeMagnitude = magnitude;
         }
@@ -46,6 +49,7 @@ namespace InfiniteDungeon.Entities
         /// </summary>
         public void HitStop(float duration = 0.04f)
         {
+            if (!Core.GameSettingsManager.HitStopEnabled) return;
             if (_isHitStopping) return; // Đang khựng hình thì không kích hoạt lại
             if (_hitStopRoutine != null) StopCoroutine(_hitStopRoutine);
             _hitStopRoutine = StartCoroutine(HitStopRoutine(duration));
@@ -59,6 +63,7 @@ namespace InfiniteDungeon.Entities
 
             // Kiểm tra xem có menu hoặc túi đồ nào đang mở không
             bool isModalOpen = (UI.PauseUI.Instance != null && UI.PauseUI.Instance.IsOpen) ||
+                               (UI.SettingsUI.Instance != null && UI.SettingsUI.Instance.IsOpen) ||
                                (UI.InventoryUI.Instance != null && UI.InventoryUI.Instance.IsOpen) ||
                                (UI.LevelUpUI.Instance != null && UI.LevelUpUI.Instance.IsOpen) ||
                                (UI.GameOverUI.Instance != null && UI.GameOverUI.Instance.IsOpen) ||

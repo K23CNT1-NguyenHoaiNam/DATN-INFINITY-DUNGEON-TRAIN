@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using TMPro;
@@ -44,88 +44,19 @@ namespace InfiniteDungeon.UI
                     itemIcon.sprite = Resources.Load<Sprite>("Sprites/pickup_item");
                 }
 
-                switch (item.kind)
-                {
-                    case ItemKind.WEAPON:
-                        if (item.weapon != null)
-                        {
-                            var customSpr = Resources.Load<Sprite>($"Sprites/{item.weapon.templateId}");
-                            if (customSpr != null)
-                                itemIcon.sprite = customSpr;
-                            else if (item.weapon.kind == WeaponKind.BOW || item.weapon.kind == WeaponKind.CROSSBOW)
-                                itemIcon.sprite = Resources.Load<Sprite>("Sprites/weapon_bow");
-                            else if (item.weapon.kind == WeaponKind.WAND || item.weapon.kind == WeaponKind.STAFF)
-                                itemIcon.sprite = Resources.Load<Sprite>("Sprites/weapon_wand");
-                            else
-                                itemIcon.sprite = Resources.Load<Sprite>("Sprites/weapon_sword");
-                        }
-                        else
-                        {
-                            itemIcon.sprite = Resources.Load<Sprite>("Sprites/weapon_sword");
-                        }
-                        itemIcon.color = Color.white;
-                        break;
-                    case ItemKind.GEAR:
-                        if (item.gear != null)
-                        {
-                            var customSpr = Resources.Load<Sprite>($"Sprites/{item.gear.templateId}");
-                            if (customSpr != null)
-                            {
-                                itemIcon.sprite = customSpr;
-                            }
-                            else
-                            {
-                                switch (item.gear.slot)
-                                {
-                                    case EquipmentSlot.HEAD: itemIcon.sprite = Resources.Load<Sprite>("Sprites/gear_head"); break;
-                                    case EquipmentSlot.CHEST: itemIcon.sprite = Resources.Load<Sprite>("Sprites/gear_chest"); break;
-                                    case EquipmentSlot.BOOTS: itemIcon.sprite = Resources.Load<Sprite>("Sprites/gear_boots"); break;
-                                    case EquipmentSlot.ACCESSORY: itemIcon.sprite = Resources.Load<Sprite>("Sprites/gear_ring"); break;
-                                    default: itemIcon.sprite = Resources.Load<Sprite>("Sprites/gear_chest"); break;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            itemIcon.sprite = Resources.Load<Sprite>("Sprites/gear_chest");
-                        }
-                        itemIcon.color = Color.white;
-                        break;
-                    case ItemKind.RUNE:
-                        itemIcon.sprite = Resources.Load<Sprite>("Sprites/pickup_xp");
-                        itemIcon.color = Color.white;
-                        break;
-                    case ItemKind.PET:
-                        if (item.pet != null)
-                        {
-                            var ps = Resources.Load<Sprite>($"Sprites/{item.pet.id}");
-                            itemIcon.sprite = ps ?? Resources.Load<Sprite>("Sprites/companion_pet");
-                        }
-                        else
-                        {
-                            itemIcon.sprite = Resources.Load<Sprite>("Sprites/companion_pet");
-                        }
-                        itemIcon.color = Color.white;
-                        break;
-                    case ItemKind.BAG:
-                        itemIcon.sprite = Resources.Load<Sprite>("Sprites/chest_closed");
-                        itemIcon.color = Color.white;
-                        break;
-                    case ItemKind.PET_FOOD:
-                        itemIcon.sprite = Resources.Load<Sprite>("Sprites/pickup_health") ?? itemIcon.sprite;
-                        itemIcon.color = Color.white;
-                        break;
-                    default:
-                        itemIcon.sprite = Resources.Load<Sprite>("Sprites/pickup_item");
-                        itemIcon.color = Color.white;
-                        break;
-                }
+                itemIcon.sprite = item.GetIcon();
+                itemIcon.color = Color.white;
+                itemIcon.preserveAspect = true;
             }
 
             // Set rarity border color
             if (borderImage != null)
             {
                 borderImage.color = GetRarityColor(item.GetRarity());
+                var bo = borderImage.GetComponent<Outline>();
+                if (bo == null) bo = borderImage.gameObject.AddComponent<Outline>();
+                bo.effectColor = new Color(0.04f, 0.05f, 0.09f, 1f);
+                bo.effectDistance = new Vector2(1.5f, -1.5f);
             }
 
             // Durability bar for weapons & gear
@@ -135,11 +66,13 @@ namespace InfiniteDungeon.UI
                 {
                     durabilitySlider.gameObject.SetActive(true);
                     durabilitySlider.value = (float)item.weapon.durability / Mathf.Max(1, item.weapon.maxDurability);
+                    TintDurability(durabilitySlider.value);
                 }
                 else if (item.kind == ItemKind.GEAR && item.gear != null)
                 {
                     durabilitySlider.gameObject.SetActive(true);
                     durabilitySlider.value = (float)item.gear.durability / Mathf.Max(1, item.gear.maxDurability);
+                    TintDurability(durabilitySlider.value);
                 }
                 else
                 {
@@ -161,6 +94,13 @@ namespace InfiniteDungeon.UI
                     stackText.gameObject.SetActive(false);
                 }
             }
+        }
+
+        private void TintDurability(float v)
+        {
+            if (durabilitySlider == null || durabilitySlider.fillRect == null) return;
+            var fi = durabilitySlider.fillRect.GetComponent<Image>();
+            if (fi != null) fi.color = v > 0.5f ? new Color(0.25f, 0.85f, 0.4f) : (v > 0.25f ? new Color(0.98f, 0.8f, 0.2f) : new Color(0.95f, 0.25f, 0.25f));
         }
 
         private Color GetRarityColor(Rarity rarity)

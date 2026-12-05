@@ -457,7 +457,15 @@ namespace InfiniteDungeon.Systems
                 xp -= xpToNextLevel;
                 level++;
                 xpToNextLevel = Math.Max(10, BalancingDatabase.XpForLevel(level));
-                OnLevelUp?.Invoke(level);
+                if (OnLevelUp != null)
+                {
+                    OnLevelUp.Invoke(level);
+                }
+                else if (LevelUpUI.Instance != null)
+                {
+                    LevelUpUI.Instance.SubscribeToPlayer();
+                    LevelUpUI.Instance.OnLevelUpTriggered(level);
+                }
             }
         }
 

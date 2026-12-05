@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text.RegularExpressions;
 using InfiniteDungeon.Core;
 
@@ -79,35 +79,29 @@ namespace InfiniteDungeon.Data.Instances
 
         public UnityEngine.Sprite GetIcon()
         {
-            if (kind == ItemKind.WEAPON && weapon != null)
+            switch (kind)
             {
-                if (!string.IsNullOrEmpty(weapon.templateId))
-                {
-                    var spr = UnityEngine.Resources.Load<UnityEngine.Sprite>($"Sprites/{weapon.templateId}");
-                    if (spr != null) return spr;
-                }
-                switch (weapon.kind)
-                {
-                    case WeaponKind.BOW: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/weapon_bow");
-                    case WeaponKind.WAND: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/weapon_wand");
-                    default: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/weapon_sword");
-                }
-            }
-            if (kind == ItemKind.GEAR && gear != null)
-            {
-                if (!string.IsNullOrEmpty(gear.templateId))
-                {
-                    var spr = UnityEngine.Resources.Load<UnityEngine.Sprite>($"Sprites/{gear.templateId}");
-                    if (spr != null) return spr;
-                }
-                switch (gear.slot)
-                {
-                    case EquipmentSlot.HEAD: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_head");
-                    case EquipmentSlot.CHEST: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_chest");
-                    case EquipmentSlot.BOOTS: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_boots");
-                    case EquipmentSlot.ACCESSORY: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_ring");
-                    default: return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/gear_chest");
-                }
+                case ItemKind.WEAPON:
+                    if (weapon != null) return PixelArtIconRegistry.GetWeaponSprite(weapon.templateId, weapon.kind);
+                    break;
+                case ItemKind.GEAR:
+                    if (gear != null) return PixelArtIconRegistry.GetEquipmentSprite(gear.templateId, gear.slot);
+                    break;
+                case ItemKind.BAG:
+                    if (bag != null) return PixelArtIconRegistry.GetBagSprite(bag.id, bag.rarity);
+                    break;
+                case ItemKind.RUNE:
+                    if (rune != null) return PixelArtIconRegistry.GetRuneSprite(rune.runeType, rune.id);
+                    break;
+                case ItemKind.PET:
+                    if (pet != null) return PixelArtIconRegistry.GetPetSprite(pet.id);
+                    break;
+                case ItemKind.PET_FOOD:
+                    if (petFood != null) return PixelArtIconRegistry.GetPetFoodSprite(petFood.id);
+                    break;
+                case ItemKind.CRAFT_MATERIAL:
+                    if (craftMaterial != null) return PixelArtIconRegistry.GetCraftMaterialSprite(craftMaterial.id);
+                    break;
             }
             return UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/pickup_item") ?? UnityEngine.Resources.Load<UnityEngine.Sprite>("Sprites/pickup_xp");
         }

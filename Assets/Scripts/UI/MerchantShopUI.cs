@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -194,7 +194,7 @@ namespace InfiniteDungeon.UI
                 // Price Tag
                 if (_priceTexts[i] != null)
                 {
-                    _priceTexts[i].text = $"💰 <b>{ware.price} VÀNG</b>";
+                    _priceTexts[i].text = $"<b>{ware.price} VÀNG</b>";
                     _priceTexts[i].color = ware.isSold ? Color.gray : (playerGold >= ware.price ? new Color(1f, 0.85f, 0.2f) : new Color(0.9f, 0.4f, 0.4f));
                 }
 
@@ -291,7 +291,7 @@ namespace InfiniteDungeon.UI
             hRt.sizeDelta = new Vector2(0f, 36f);
 
             var hTmp = headerGo.GetComponent<TextMeshProUGUI>();
-            hTmp.text = "<b>★ CỬA HÀNG THƯƠNG NHÂN BÍ ẨN ★</b>";
+            hTmp.text = "<b>CỬA HÀNG THƯƠNG NHÂN BÍ ẨN</b>";
             hTmp.fontSize = 20f;
             hTmp.alignment = TextAlignmentOptions.Center;
             hTmp.color = new Color(0.85f, 0.65f, 1f);
@@ -329,7 +329,7 @@ namespace InfiniteDungeon.UI
             var closeLbl = new GameObject("X", typeof(RectTransform), typeof(TextMeshProUGUI));
             closeLbl.transform.SetParent(closeGo.transform, false);
             var clTmp = closeLbl.GetComponent<TextMeshProUGUI>();
-            clTmp.text = "✕";
+            clTmp.text = "X";
             clTmp.fontSize = 18f;
             clTmp.alignment = TextAlignmentOptions.Center;
             clTmp.color = Color.white;

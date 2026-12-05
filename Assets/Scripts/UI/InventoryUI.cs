@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -783,7 +783,7 @@ namespace InfiniteDungeon.UI
                 characterHeadOverlay.gameObject.SetActive(hasHead);
                 if (hasHead)
                 {
-                    var customHead = Resources.Load<Sprite>($"Sprites/{headGear.templateId}");
+                    var customHead = PixelArtIconRegistry.GetEquipmentSprite(headGear.templateId, EquipmentSlot.HEAD);
                     characterHeadOverlay.sprite = customHead != null ? customHead : Resources.Load<Sprite>("Sprites/gear_head");
                     characterHeadOverlay.color = customHead != null ? Color.white : GetRarityColor(headGear.rarity);
                 }
@@ -796,7 +796,7 @@ namespace InfiniteDungeon.UI
                 characterChestOverlay.gameObject.SetActive(hasChest);
                 if (hasChest)
                 {
-                    var customChest = Resources.Load<Sprite>($"Sprites/{chestGear.templateId}");
+                    var customChest = PixelArtIconRegistry.GetEquipmentSprite(chestGear.templateId, EquipmentSlot.CHEST);
                     characterChestOverlay.sprite = customChest != null ? customChest : Resources.Load<Sprite>("Sprites/gear_chest");
                     characterChestOverlay.color = customChest != null ? Color.white : GetRarityColor(chestGear.rarity);
                 }
@@ -809,7 +809,7 @@ namespace InfiniteDungeon.UI
                 characterBootsOverlay.gameObject.SetActive(hasBoots);
                 if (hasBoots)
                 {
-                    var customBoots = Resources.Load<Sprite>($"Sprites/{bootsGear.templateId}");
+                    var customBoots = PixelArtIconRegistry.GetEquipmentSprite(bootsGear.templateId, EquipmentSlot.BOOTS);
                     characterBootsOverlay.sprite = customBoots != null ? customBoots : Resources.Load<Sprite>("Sprites/gear_boots");
                     characterBootsOverlay.color = customBoots != null ? Color.white : GetRarityColor(bootsGear.rarity);
                 }
@@ -822,7 +822,7 @@ namespace InfiniteDungeon.UI
                 characterAuraOverlay.gameObject.SetActive(hasAcc);
                 if (hasAcc)
                 {
-                    var customAcc = Resources.Load<Sprite>($"Sprites/{accGear.templateId}");
+                    var customAcc = PixelArtIconRegistry.GetEquipmentSprite(accGear.templateId, EquipmentSlot.ACCESSORY);
                     characterAuraOverlay.sprite = customAcc != null ? customAcc : Resources.Load<Sprite>("Sprites/gear_ring");
                     var c = GetRarityColor(accGear.rarity);
                     characterAuraOverlay.color = customAcc != null ? Color.white : new Color(c.r, c.g, c.b, 0.45f);
@@ -1359,7 +1359,7 @@ namespace InfiniteDungeon.UI
             {
                 tooltipTitle.fontSize = UIFontConfig.INV_TOOLTIP_TITLE_FONT_SIZE;
                 if (GameFontManager.VietnameseFont != null) tooltipTitle.font = GameFontManager.VietnameseFont;
-                tooltipTitle.text = $"{item.GetName()} [{item.GetRarity()}]";
+                tooltipTitle.text = $"<color={RarityHex(item.GetRarity())}>{item.GetName()}</color>\n<size=70%>{RarityLabel(item.GetRarity())}</size>";
             }
 
             if (tooltipDesc != null)
@@ -1413,6 +1413,30 @@ namespace InfiniteDungeon.UI
                            $"Hiệu ứng: {item.bag.buffDesc}";
                 }
                 tooltipDesc.text = desc;
+            }
+        }
+
+        private static string RarityHex(Rarity r)
+        {
+            switch (r)
+            {
+                case Rarity.UNCOMMON: return "#4ADE80";
+                case Rarity.RARE: return "#60A5FA";
+                case Rarity.EPIC: return "#C084FC";
+                case Rarity.LEGENDARY: return "#FBBF24";
+                default: return "#F1F5F9";
+            }
+        }
+
+        private static string RarityLabel(Rarity r)
+        {
+            switch (r)
+            {
+                case Rarity.UNCOMMON: return "Phẩm chất: Xanh lá";
+                case Rarity.RARE: return "Phẩm chất: Xanh lam";
+                case Rarity.EPIC: return "Phẩm chất: Tím";
+                case Rarity.LEGENDARY: return "Phẩm chất: Vàng huyền thoại";
+                default: return "Phẩm chất: Thường";
             }
         }
 

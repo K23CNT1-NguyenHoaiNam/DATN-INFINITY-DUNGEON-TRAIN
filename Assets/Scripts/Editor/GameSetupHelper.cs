@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -676,7 +676,7 @@ namespace InfiniteDungeon.Editor
 
             var goTitleObj = CreateUIObject("Title", goObj.transform, new Vector2(0.5f, 0.75f), new Vector2(0.5f, 0.75f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(800, 60));
             var goTitle = goTitleObj.AddComponent<TextMeshProUGUI>();
-            goTitle.text = "💀 BẠN ĐÃ TỬ TRẬN! 💀";
+            goTitle.text = "BẠN ĐÃ TỬ TRẬN!";
             goTitle.fontSize = 42;
             goTitle.fontStyle = FontStyles.Bold;
             goTitle.alignment = TextAlignmentOptions.Center;

@@ -171,6 +171,8 @@ MonoBehaviour:
   moveSpeed: 0
   xpValue: 0
   isBoss: 0
+  attackRange: 0
+  attackCooldown: 0
 --- !u!114 &791171092317470045
 MonoBehaviour:
   m_ObjectHideFlags: 0

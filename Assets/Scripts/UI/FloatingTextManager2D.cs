@@ -60,6 +60,7 @@ namespace InfiniteDungeon.UI
 
         public void SpawnDamageText(Vector2 position, int amount, bool isCrit)
         {
+            if (!Core.GameSettingsManager.FloatingTextEnabled) return;
             var comp = GetOrCreate();
             if (comp == null) return;
 
@@ -77,6 +78,7 @@ namespace InfiniteDungeon.UI
 
         public void SpawnHealText(Vector2 position, int amount)
         {
+            if (!Core.GameSettingsManager.FloatingTextEnabled) return;
             var comp = GetOrCreate();
             if (comp == null) return;
 

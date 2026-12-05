@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using InfiniteDungeon.Core;
@@ -473,7 +473,7 @@ namespace InfiniteDungeon.Dungeon
 
                     if (HUDManager.Instance != null)
                     {
-                        HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ THƯỢNG LƯU (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#C084FC>★ CỬA HÀNG THƯƠNG NHÂN BÍ ẨN ★</color>");
+                        HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ THƯỢNG LƯU (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#C084FC>CỬA HÀNG THƯƠNG NHÂN BÍ ẨN</color>");
                     }
                     break;
                 }
@@ -497,7 +497,7 @@ namespace InfiniteDungeon.Dungeon
 
                     if (HUDManager.Instance != null)
                     {
-                        HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ THƯỢNG LƯU (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#FB923C>★ LÒ RÈN NGƯỜI LÙN THẦN BÍ ★</color>");
+                        HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ THƯỢNG LƯU (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#FB923C>LÒ RÈN NGƯỜI LÙN THẦN BÍ</color>");
                     }
                     break;
                 }
@@ -521,7 +521,7 @@ namespace InfiniteDungeon.Dungeon
 
                     if (HUDManager.Instance != null)
                     {
-                        HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ THƯỢNG LƯU (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#38BDF8>★ GIẾNG ƯỚC NGUYỆN MA THUẬT ★</color>");
+                        HUDManager.Instance.ShowWaveBanner($"TOA NGHỈ THƯỢNG LƯU (GIỮA TOA {currentCarriage} VÀ {currentCarriage + 1})\n<color=#38BDF8>GIẾNG ƯỚC NGUYỆN MA THUẬT</color>");
                     }
                     break;
                 }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using InfiniteDungeon.Core;
@@ -169,7 +169,7 @@ namespace InfiniteDungeon.Dungeon
 
                         _priceTags[i].text = $"<color=#{rHex}><b>{ware.item.GetName()}</b></color>\n" +
                                              $"<size=1.1><color=#CBD5E1>{statBrief}</color></size>\n" +
-                                             $"<size=1.25><color=#FACC15>💰 <b>{ware.price} Vàng</b></color></size>\n" +
+                                             $"<size=1.25><color=#FACC15><b>{ware.price} Vàng</b></color></size>\n" +
                                              $"<size=1.0><color=#93C5FD>[Phím {i + 1}]</color></size>";
                     }
                 }

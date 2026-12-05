@@ -90,6 +90,14 @@ namespace InfiniteDungeon.Audio
             {
                 masterVolume = PlayerPrefs.GetFloat("MasterVolume", 1.0f);
             }
+            if (PlayerPrefs.HasKey("MusicVolume"))
+            {
+                musicVolume = PlayerPrefs.GetFloat("MusicVolume", 0.65f);
+            }
+            if (PlayerPrefs.HasKey("SfxVolume"))
+            {
+                sfxVolume = PlayerPrefs.GetFloat("SfxVolume", 0.85f);
+            }
             AudioListener.volume = masterVolume;
 
             // Đảm bảo luôn có AudioListener trong Scene tránh cảnh báo Unity
@@ -137,6 +145,29 @@ namespace InfiniteDungeon.Audio
         {
             masterVolume = Mathf.Clamp01(vol);
             AudioListener.volume = masterVolume;
+            ApplyAudioSourceVolumes();
+            PlayerPrefs.SetFloat("MasterVolume", masterVolume);
+            PlayerPrefs.Save();
+        }
+
+        public void SetMusicVolume(float vol)
+        {
+            musicVolume = Mathf.Clamp01(vol);
+            ApplyAudioSourceVolumes();
+            PlayerPrefs.SetFloat("MusicVolume", musicVolume);
+            PlayerPrefs.Save();
+        }
+
+        public void SetSfxVolume(float vol)
+        {
+            sfxVolume = Mathf.Clamp01(vol);
+            ApplyAudioSourceVolumes();
+            PlayerPrefs.SetFloat("SfxVolume", sfxVolume);
+            PlayerPrefs.Save();
+        }
+
+        private void ApplyAudioSourceVolumes()
+        {
             if (_musicSource != null) _musicSource.volume = musicVolume * masterVolume;
             if (_sfxSource != null) _sfxSource.volume = sfxVolume * masterVolume;
             if (_sfxPool != null)
@@ -146,8 +177,6 @@ namespace InfiniteDungeon.Audio
                     if (_sfxPool[i] != null) _sfxPool[i].volume = sfxVolume * masterVolume;
                 }
             }
-            PlayerPrefs.SetFloat("MasterVolume", masterVolume);
-            PlayerPrefs.Save();
         }
 
         // =========================================================================

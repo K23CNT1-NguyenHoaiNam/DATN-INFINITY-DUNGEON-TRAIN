@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -232,7 +232,7 @@ namespace InfiniteDungeon.UI
             hRt.sizeDelta = new Vector2(0f, 36f);
 
             var hTmp = headerGo.GetComponent<TextMeshProUGUI>();
-            hTmp.text = "<b>★ LÒ RÈN BẬC THẦY NGƯỜI LÙN ★</b>";
+            hTmp.text = "<b>LÒ RÈN BẬC THẦY NGƯỜI LÙN</b>";
             hTmp.fontSize = 20f;
             hTmp.alignment = TextAlignmentOptions.Center;
             hTmp.color = new Color(0.98f, 0.75f, 0.25f);
@@ -255,7 +255,7 @@ namespace InfiniteDungeon.UI
             var closeLbl = new GameObject("X", typeof(RectTransform), typeof(TextMeshProUGUI));
             closeLbl.transform.SetParent(closeGo.transform, false);
             var clTmp = closeLbl.GetComponent<TextMeshProUGUI>();
-            clTmp.text = "✕";
+            clTmp.text = "X";
             clTmp.fontSize = 18f;
             clTmp.alignment = TextAlignmentOptions.Center;
             clTmp.color = Color.white;
@@ -288,7 +288,7 @@ namespace InfiniteDungeon.UI
             var t1Lbl = new GameObject("Lbl", typeof(RectTransform), typeof(TextMeshProUGUI));
             t1Lbl.transform.SetParent(t1Go.transform, false);
             _tabCraftBtnText = t1Lbl.GetComponent<TextMeshProUGUI>();
-            _tabCraftBtnText.text = "🔨 RÈN TRANG BỊ";
+            _tabCraftBtnText.text = "RÈN TRANG BỊ";
             _tabCraftBtnText.fontSize = 14f;
             _tabCraftBtnText.alignment = TextAlignmentOptions.Center;
             if (GameFontManager.VietnameseFont != null) _tabCraftBtnText.font = GameFontManager.VietnameseFont;
@@ -309,7 +309,7 @@ namespace InfiniteDungeon.UI
             var t2Lbl = new GameObject("Lbl", typeof(RectTransform), typeof(TextMeshProUGUI));
             t2Lbl.transform.SetParent(t2Go.transform, false);
             _tabFusionBtnText = t2Lbl.GetComponent<TextMeshProUGUI>();
-            _tabFusionBtnText.text = "⚡ DUNG HỢP TRANG BỊ";
+            _tabFusionBtnText.text = "DUNG HỢP TRANG BỊ";
             _tabFusionBtnText.fontSize = 14f;
             _tabFusionBtnText.alignment = TextAlignmentOptions.Center;
             if (GameFontManager.VietnameseFont != null) _tabFusionBtnText.font = GameFontManager.VietnameseFont;
@@ -343,7 +343,7 @@ namespace InfiniteDungeon.UI
             _modeDescText.alignment = TextAlignmentOptions.Top;
             if (GameFontManager.VietnameseFont != null) _modeDescText.font = GameFontManager.VietnameseFont;
 
-            // Khu vực chứa 3 ô: Slot 1 (+) Slot 2 (➔) Result Slot
+            // Khu vực chứa 3 ô: Slot 1 (+) Slot 2 (>) Result Slot
             float slotY = -145f;
 
             // 1. Ô Nguyên Liệu 1
@@ -364,14 +364,14 @@ namespace InfiniteDungeon.UI
             // 2. Ô Nguyên Liệu 2
             CreateSlotUI(leftGo.transform, new Vector2(-10f, slotY), "Ô 2", out _slot2Icon, out _slot2Border, out _slot2Label, () => OnClickIngredientSlot(2));
 
-            // Mũi Tên (➔)
+            // Mũi Tên (>)
             var arrowGo = new GameObject("ArrowSign", typeof(RectTransform), typeof(TextMeshProUGUI));
             arrowGo.transform.SetParent(leftGo.transform, false);
             var aRt = arrowGo.GetComponent<RectTransform>();
             aRt.anchoredPosition = new Vector2(65f, slotY);
             aRt.sizeDelta = new Vector2(40f, 40f);
             var aTmp = arrowGo.GetComponent<TextMeshProUGUI>();
-            aTmp.text = "➔";
+            aTmp.text = ">";
             aTmp.fontSize = 32f;
             aTmp.alignment = TextAlignmentOptions.Center;
             aTmp.color = new Color(0.35f, 0.85f, 0.95f);
@@ -410,7 +410,7 @@ namespace InfiniteDungeon.UI
             var actLbl = new GameObject("Lbl", typeof(RectTransform), typeof(TextMeshProUGUI));
             actLbl.transform.SetParent(actionGo.transform, false);
             _actionBtnText = actLbl.GetComponent<TextMeshProUGUI>();
-            _actionBtnText.text = "🔨 BẮT ĐẦU RÈN VŨ KHÍ";
+            _actionBtnText.text = "BẮT ĐẦU RÈN VŨ KHÍ";
             _actionBtnText.fontSize = 16f;
             _actionBtnText.fontStyle = FontStyles.Bold;
             _actionBtnText.alignment = TextAlignmentOptions.Center;
@@ -441,7 +441,7 @@ namespace InfiniteDungeon.UI
             ihRt.anchoredPosition = new Vector2(0f, -10f);
             ihRt.sizeDelta = new Vector2(360f, 26f);
             var ihTmp = invHeaderGo.GetComponent<TextMeshProUGUI>();
-            ihTmp.text = "🎒 <b>TÚI ĐỒ CỦA BẠN (NHẤP ĐỂ CHỌN)</b>";
+            ihTmp.text = "<b>TÚI ĐỒ CỦA BẠN (NHẤP ĐỂ CHỌN)</b>";
             ihTmp.fontSize = 13.5f;
             ihTmp.alignment = TextAlignmentOptions.Center;
             ihTmp.color = new Color(0.4f, 0.9f, 1f);
@@ -603,7 +603,7 @@ namespace InfiniteDungeon.UI
                 _slot1Label.text = "Nguyên Liệu 1";
                 _slot2Label.text = "Nguyên Liệu 2";
                 _resultLabel.text = "THÀNH PHẨM";
-                _actionBtnText.text = "🔨 BẮT ĐẦU RÈN TRANG BỊ";
+                _actionBtnText.text = "BẮT ĐẦU RÈN TRANG BỊ";
             }
             else
             {
@@ -613,7 +613,7 @@ namespace InfiniteDungeon.UI
                 _slot1Label.text = "Trang Bị 1";
                 _slot2Label.text = "Trang Bị 2";
                 _resultLabel.text = "ĐỒ CẤP CAO HƠN";
-                _actionBtnText.text = "⚡ TIẾN HÀNH DUNG HỢP";
+                _actionBtnText.text = "TIẾN HÀNH DUNG HỢP";
             }
         }
 

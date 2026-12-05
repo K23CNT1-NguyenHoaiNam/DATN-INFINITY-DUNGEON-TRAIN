@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using InfiniteDungeon.Combat;
 using InfiniteDungeon.Core;
 using InfiniteDungeon.Data.Instances;
@@ -30,7 +30,7 @@ namespace InfiniteDungeon.Entities
         public void Initialize(PetItemInstance data, Transform player, int slot)
         {
             petData = data;
-            _playerTransform = player;
+            _playerTransform = player; PixelArtIconRegistry.AttachGroundShadow(transform, -0.55f, 0.5f);
             slotIndex = slot;
 
             switch (slot)
@@ -42,7 +42,7 @@ namespace InfiniteDungeon.Entities
 
             if (_sr != null && petData != null)
             {
-                var petSprite = Resources.Load<Sprite>($"Sprites/{petData.id}");
+                var petSprite = PixelArtIconRegistry.GetPetSprite(petData.id);
                 if (petSprite == null) petSprite = Resources.Load<Sprite>("Sprites/companion_pet");
                 if (petSprite != null) _sr.sprite = petSprite;
                 _sr.color = Color.white;

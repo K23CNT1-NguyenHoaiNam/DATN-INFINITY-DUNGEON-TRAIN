@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using TMPro;
 using InfiniteDungeon.Core;
 using InfiniteDungeon.Data.Instances;
@@ -36,79 +36,7 @@ namespace InfiniteDungeon.Dungeon
                 case Rarity.LEGENDARY: rarityCol = new Color(1f, 0.75f, 0.15f); break;
             }
 
-            Sprite itemSprite = null;
-            switch (item.kind)
-            {
-                case ItemKind.WEAPON:
-                    if (item.weapon != null)
-                    {
-                        var customSpr = Resources.Load<Sprite>($"Sprites/{item.weapon.templateId}");
-                        if (customSpr != null)
-                            itemSprite = customSpr;
-                        else if (item.weapon.kind == WeaponKind.BOW || item.weapon.kind == WeaponKind.CROSSBOW)
-                            itemSprite = Resources.Load<Sprite>("Sprites/weapon_bow");
-                        else if (item.weapon.kind == WeaponKind.WAND || item.weapon.kind == WeaponKind.STAFF)
-                            itemSprite = Resources.Load<Sprite>("Sprites/weapon_wand");
-                        else
-                            itemSprite = Resources.Load<Sprite>("Sprites/weapon_sword");
-                    }
-                    else
-                    {
-                        itemSprite = Resources.Load<Sprite>("Sprites/weapon_sword");
-                    }
-                    break;
-                case ItemKind.GEAR:
-                    if (item.gear != null)
-                    {
-                        var customSpr = Resources.Load<Sprite>($"Sprites/{item.gear.templateId}");
-                        if (customSpr != null)
-                        {
-                            itemSprite = customSpr;
-                        }
-                        else
-                        {
-                            switch (item.gear.slot)
-                            {
-                                case EquipmentSlot.HEAD: itemSprite = Resources.Load<Sprite>("Sprites/gear_head"); break;
-                                case EquipmentSlot.CHEST: itemSprite = Resources.Load<Sprite>("Sprites/gear_chest"); break;
-                                case EquipmentSlot.BOOTS: itemSprite = Resources.Load<Sprite>("Sprites/gear_boots"); break;
-                                case EquipmentSlot.ACCESSORY: itemSprite = Resources.Load<Sprite>("Sprites/gear_ring"); break;
-                                default: itemSprite = Resources.Load<Sprite>("Sprites/gear_chest"); break;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        itemSprite = Resources.Load<Sprite>("Sprites/gear_chest");
-                    }
-                    break;
-                case ItemKind.PET:
-                    if (item.pet != null)
-                    {
-                        var customPet = Resources.Load<Sprite>($"Sprites/{item.pet.id}");
-                        itemSprite = customPet != null ? customPet : Resources.Load<Sprite>("Sprites/companion_pet");
-                    }
-                    else
-                    {
-                        itemSprite = Resources.Load<Sprite>("Sprites/companion_pet");
-                    }
-                    break;
-                case ItemKind.PET_FOOD:
-                    itemSprite = Resources.Load<Sprite>("Sprites/pickup_health");
-                    break;
-                case ItemKind.RUNE:
-                    itemSprite = Resources.Load<Sprite>("Sprites/pickup_xp");
-                    break;
-                case ItemKind.BAG:
-                    itemSprite = Resources.Load<Sprite>("Sprites/chest_closed");
-                    break;
-                case ItemKind.CRAFT_MATERIAL:
-                    itemSprite = Resources.Load<Sprite>("Sprites/pickup_xp") ?? Resources.Load<Sprite>("Sprites/pickup_item");
-                    break;
-                default:
-                    itemSprite = Resources.Load<Sprite>("Sprites/pickup_item");
-                    break;
-            }
+            Sprite itemSprite = item.GetIcon();
 
             if (_spriteRenderer != null)
             {

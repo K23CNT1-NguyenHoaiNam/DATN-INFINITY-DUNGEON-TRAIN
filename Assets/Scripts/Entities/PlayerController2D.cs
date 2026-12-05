@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using InfiniteDungeon.Combat;
 using InfiniteDungeon.Core;
 using InfiniteDungeon.Data.Database;
@@ -58,6 +58,8 @@ namespace InfiniteDungeon.Entities
                 ? AttackMode.MANUAL_LEFT_CLICK
                 : AttackMode.AUTO_STATIONARY;
 
+            Core.GameSettingsManager.SetDefaultAttackMode(currentAttackMode == AttackMode.MANUAL_LEFT_CLICK ? 1 : 0);
+
             string msg = currentAttackMode == AttackMode.AUTO_STATIONARY
                 ? "CHẾ ĐỘ: TỰ ĐỘNG ĐÁNH"
                 : "CHẾ ĐỘ: ĐÁNH THỦ CÔNG";
@@ -115,6 +117,10 @@ namespace InfiniteDungeon.Entities
         private void Awake()
         {
             Instance = this;
+            Core.GameSettingsManager.EnsureInitialized();
+            currentAttackMode = (Core.GameSettingsManager.DefaultAttackMode == 1)
+                ? AttackMode.MANUAL_LEFT_CLICK
+                : AttackMode.AUTO_STATIONARY;
             _rb = GetComponent<Rigidbody2D>();
             _spriteRenderer = GetComponent<SpriteRenderer>();
             if (_rb != null) _rb.gravityScale = 0f;
@@ -135,6 +141,7 @@ namespace InfiniteDungeon.Entities
                 _runState.OnEquipmentChanged -= UpdateCombatPaperDoll;
                 _runState.OnEquipmentChanged += UpdateCombatPaperDoll;
             }
+            UI.LevelUpUI.Instance?.SubscribeToPlayer();
             UpdatePetCompanions();
             UpdateCombatPaperDoll();
         }
@@ -1664,7 +1671,7 @@ namespace InfiniteDungeon.Entities
         }
 
         public void EnsureCombatPaperDoll()
-        {
+        { PixelArtIconRegistry.AttachGroundShadow(transform, -0.48f, 0.9f);
             // 1. Weapon Pivot & Hand Grip
             if (_weaponPivotTransform == null)
             {
@@ -1825,7 +1832,7 @@ namespace InfiniteDungeon.Entities
                 _headVisualSr.gameObject.SetActive(hasHead);
                 if (hasHead)
                 {
-                    var customHead = Resources.Load<Sprite>($"Sprites/{headGear.templateId}");
+                    var customHead = PixelArtIconRegistry.GetEquipmentSprite(headGear.templateId, EquipmentSlot.HEAD);
                     _headVisualSr.sprite = customHead != null ? customHead : Resources.Load<Sprite>("Sprites/gear_head");
                     _headVisualSr.color = customHead != null ? Color.white : GetRarityColor(headGear.rarity);
                 }
@@ -1838,7 +1845,7 @@ namespace InfiniteDungeon.Entities
                 _chestVisualSr.gameObject.SetActive(hasChest);
                 if (hasChest)
                 {
-                    var customChest = Resources.Load<Sprite>($"Sprites/{chestGear.templateId}");
+                    var customChest = PixelArtIconRegistry.GetEquipmentSprite(chestGear.templateId, EquipmentSlot.CHEST);
                     _chestVisualSr.sprite = customChest != null ? customChest : Resources.Load<Sprite>("Sprites/gear_chest");
                     _chestVisualSr.color = customChest != null ? Color.white : GetRarityColor(chestGear.rarity);
                 }
@@ -1851,7 +1858,7 @@ namespace InfiniteDungeon.Entities
                 _bootsVisualSr.gameObject.SetActive(hasBoots);
                 if (hasBoots)
                 {
-                    var customBoots = Resources.Load<Sprite>($"Sprites/{bootsGear.templateId}");
+                    var customBoots = PixelArtIconRegistry.GetEquipmentSprite(bootsGear.templateId, EquipmentSlot.BOOTS);
                     _bootsVisualSr.sprite = customBoots != null ? customBoots : Resources.Load<Sprite>("Sprites/gear_boots");
                     _bootsVisualSr.color = customBoots != null ? Color.white : GetRarityColor(bootsGear.rarity);
                 }

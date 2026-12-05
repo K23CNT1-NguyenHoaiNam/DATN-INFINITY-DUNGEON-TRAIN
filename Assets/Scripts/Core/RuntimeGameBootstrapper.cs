@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using TMPro;
 using InfiniteDungeon.Entities;
 using InfiniteDungeon.Dungeon;
@@ -33,9 +34,26 @@ namespace InfiniteDungeon.Core
             _instance.InitializeSystems();
         }
 
+        private void OnEnable()
+        {
+            SceneManager.sceneLoaded -= HandleUnitySceneLoaded;
+            SceneManager.sceneLoaded += HandleUnitySceneLoaded;
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.sceneLoaded -= HandleUnitySceneLoaded;
+        }
+
+        private void HandleUnitySceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            InitializeSystems();
+        }
+
         public void InitializeSystems()
         {
-            // 0. Vietnamese Unicode Font Setup
+            // 0. Game Settings & Vietnamese Unicode Font Setup
+            GameSettingsManager.EnsureInitialized();
             GameFontManager.ApplyFontToScene();
 
             // 0b. Audio System Bootstrapping
@@ -227,6 +245,9 @@ namespace InfiniteDungeon.Core
                     (LevelUpUI.Instance != null && LevelUpUI.Instance.IsOpen) ||
                     (InventoryUI.Instance != null && InventoryUI.Instance.IsOpen) ||
                     (PauseUI.Instance != null && PauseUI.Instance.IsOpen) ||
+                    (SettingsUI.Instance != null && SettingsUI.Instance.IsOpen) ||
+                    (DwarfForgeUI.Instance != null && DwarfForgeUI.Instance.IsOpen) ||
+                    (MerchantShopUI.Instance != null && MerchantShopUI.Instance.IsOpen) ||
                     (GameOverUI.Instance != null && GameOverUI.Instance.IsOpen);
 
                 if (!anyModalOpen && hasWeapon)

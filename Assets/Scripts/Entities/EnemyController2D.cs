@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using InfiniteDungeon.Combat;
 using InfiniteDungeon.Core;
@@ -297,6 +297,7 @@ namespace InfiniteDungeon.Entities
             if (boss && scale < 1.4f) scale = 1.5f;
 
             _baseColor = customTint;
+            PixelArtIconRegistry.AttachGroundShadow(transform, -0.42f, boss ? 1.1f : 0.85f);
             _baseScale = new Vector3(scale, scale, 1f);
             transform.localScale = _baseScale;
             if (_spriteRenderer != null)

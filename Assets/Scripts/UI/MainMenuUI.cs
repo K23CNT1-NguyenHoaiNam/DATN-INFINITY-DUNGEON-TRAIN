@@ -23,6 +23,7 @@ namespace InfiniteDungeon.UI
         public GameObject menuRoot;
         public Button startButton;
         public Button howToPlayButton;
+        public Button settingsButton;
         public Button creditsButton;
 
         [Header("Sub-panels")]
@@ -123,6 +124,7 @@ namespace InfiniteDungeon.UI
 
             if (howToPlayPanel != null) howToPlayPanel.SetActive(false);
             if (creditsPanel != null) creditsPanel.SetActive(false);
+            if (SettingsUI.Instance != null && SettingsUI.Instance.IsOpen) SettingsUI.Instance.Close();
             Time.timeScale = 0f;
 
             // Auto-find buttons if not hooked in Inspector
@@ -130,7 +132,7 @@ namespace InfiniteDungeon.UI
             {
                 foreach (var b in menuRoot.GetComponentsInChildren<Button>(true))
                 {
-                    if (b != howToPlayButton && b != creditsButton && b != closeHowToPlayButton && b != closeCreditsButton)
+                    if (b != howToPlayButton && b != settingsButton && b != creditsButton && b != closeHowToPlayButton && b != closeCreditsButton)
                     {
                         startButton = b;
                         break;
@@ -202,6 +204,12 @@ namespace InfiniteDungeon.UI
                         FormatCreditsPanel();
                     }
                 });
+            }
+
+            if (settingsButton != null)
+            {
+                settingsButton.onClick.RemoveAllListeners();
+                settingsButton.onClick.AddListener(OnOpenSettings);
             }
 
             if (closeCreditsButton != null)
@@ -303,10 +311,32 @@ namespace InfiniteDungeon.UI
             apRt.anchorMin = new Vector2(0.5f, 0.5f);
             apRt.anchorMax = new Vector2(0.5f, 0.5f);
             apRt.pivot = new Vector2(0.5f, 0.5f);
-            apRt.anchoredPosition = new Vector2(0f, -42f);
-            apRt.sizeDelta = new Vector2(320f, 210f);
+            apRt.anchoredPosition = new Vector2(0f, -52f);
+            apRt.sizeDelta = new Vector2(320f, 250f);
 
-            // 5. CÁCH ĐIỆU VÀ CĂN CHỈNH 3 NÚT BẤM CHÍNH
+            // Tạo mới nút Cài Đặt nếu chưa có sẵn trong Scene
+            if (settingsButton == null)
+            {
+                Transform existingSetTr = actionPanelGo.transform.Find("BtnSettings") ?? menuRoot.transform.Find("BtnSettings");
+                if (existingSetTr != null)
+                {
+                    settingsButton = existingSetTr.GetComponent<Button>();
+                }
+                else
+                {
+                    var setGo = new GameObject("BtnSettings", typeof(RectTransform), typeof(Image), typeof(Button));
+                    setGo.transform.SetParent(actionPanelGo.transform, false);
+                    var lblGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+                    lblGo.transform.SetParent(setGo.transform, false);
+                    var lRt = lblGo.GetComponent<RectTransform>();
+                    lRt.anchorMin = Vector2.zero;
+                    lRt.anchorMax = Vector2.one;
+                    lRt.sizeDelta = Vector2.zero;
+                    settingsButton = setGo.GetComponent<Button>();
+                }
+            }
+
+            // 5. CÁCH ĐIỆU VÀ CĂN CHỈNH 4 NÚT BẤM CHÍNH
             // Button 1: BẮT ĐẦU CHƠI (Start Button)
             if (startButton != null)
             {
@@ -315,8 +345,8 @@ namespace InfiniteDungeon.UI
                 srt.anchorMin = new Vector2(0.5f, 0.5f);
                 srt.anchorMax = new Vector2(0.5f, 0.5f);
                 srt.pivot = new Vector2(0.5f, 0.5f);
-                srt.anchoredPosition = new Vector2(0f, 55f);
-                srt.sizeDelta = new Vector2(300f, 56f);
+                srt.anchoredPosition = new Vector2(0f, 84f);
+                srt.sizeDelta = new Vector2(300f, 54f);
 
                 var sImg = startButton.GetComponent<Image>();
                 if (sImg != null)
@@ -344,8 +374,8 @@ namespace InfiniteDungeon.UI
                 hrt.anchorMin = new Vector2(0.5f, 0.5f);
                 hrt.anchorMax = new Vector2(0.5f, 0.5f);
                 hrt.pivot = new Vector2(0.5f, 0.5f);
-                hrt.anchoredPosition = new Vector2(0f, -8f);
-                hrt.sizeDelta = new Vector2(300f, 44f);
+                hrt.anchoredPosition = new Vector2(0f, 22f);
+                hrt.sizeDelta = new Vector2(300f, 42f);
 
                 var hImg = howToPlayButton.GetComponent<Image>();
                 if (hImg != null)
@@ -360,12 +390,46 @@ namespace InfiniteDungeon.UI
                 var txt = howToPlayButton.GetComponentInChildren<TextMeshProUGUI>(true);
                 if (txt != null)
                 {
-                    txt.text = "<color=#E0F2FE><size=15><b>⚔️ HƯỚNG DẪN CHIẾN ĐẤU</b></size></color>";
+                    txt.text = "<color=#E0F2FE><size=15><b>HƯỚNG DẪN CHIẾN ĐẤU</b></size></color>";
                     txt.alignment = TextAlignmentOptions.Center;
                 }
             }
 
-            // Button 3: THÔNG TIN DỰ ÁN (Credits)
+            // Button 3: CÀI ĐẶT HỆ THỐNG (Settings)
+            if (settingsButton != null)
+            {
+                settingsButton.transform.SetParent(actionPanelGo.transform, false);
+                var strt = settingsButton.GetComponent<RectTransform>();
+                strt.anchorMin = new Vector2(0.5f, 0.5f);
+                strt.anchorMax = new Vector2(0.5f, 0.5f);
+                strt.pivot = new Vector2(0.5f, 0.5f);
+                strt.anchoredPosition = new Vector2(0f, -30f);
+                strt.sizeDelta = new Vector2(300f, 42f);
+
+                var setImg = settingsButton.GetComponent<Image>();
+                if (setImg != null)
+                {
+                    setImg.color = new Color(0.11f, 0.17f, 0.28f, 0.94f);
+                    setImg.raycastTarget = true;
+                }
+
+                var outline = settingsButton.GetComponent<Outline>() ?? settingsButton.gameObject.AddComponent<Outline>();
+                outline.effectColor = new Color(0.95f, 0.76f, 0.28f, 0.85f); // Viền vàng đồng pixel nổi bật
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+                var txt = settingsButton.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (txt != null)
+                {
+                    txt.text = "<color=#FDE68A><size=15><b>CÀI ĐẶT HỆ THỐNG</b></size></color>";
+                    txt.alignment = TextAlignmentOptions.Center;
+                    txt.raycastTarget = false;
+                }
+
+                settingsButton.onClick.RemoveAllListeners();
+                settingsButton.onClick.AddListener(OnOpenSettings);
+            }
+
+            // Button 4: THÔNG TIN DỰ ÁN (Credits)
             if (creditsButton != null)
             {
                 creditsButton.transform.SetParent(actionPanelGo.transform, false);
@@ -373,8 +437,8 @@ namespace InfiniteDungeon.UI
                 crt.anchorMin = new Vector2(0.5f, 0.5f);
                 crt.anchorMax = new Vector2(0.5f, 0.5f);
                 crt.pivot = new Vector2(0.5f, 0.5f);
-                crt.anchoredPosition = new Vector2(0f, -64f);
-                crt.sizeDelta = new Vector2(300f, 44f);
+                crt.anchoredPosition = new Vector2(0f, -82f);
+                crt.sizeDelta = new Vector2(300f, 42f);
 
                 var cImg = creditsButton.GetComponent<Image>();
                 if (cImg != null)
@@ -389,7 +453,7 @@ namespace InfiniteDungeon.UI
                 var txt = creditsButton.GetComponentInChildren<TextMeshProUGUI>(true);
                 if (txt != null)
                 {
-                    txt.text = "<color=#C7D2FE><size=15><b>📜 THÔNG TIN DỰ ÁN</b></size></color>";
+                    txt.text = "<color=#C7D2FE><size=15><b>THÔNG TIN DỰ ÁN</b></size></color>";
                     txt.alignment = TextAlignmentOptions.Center;
                 }
             }
@@ -641,6 +705,12 @@ namespace InfiniteDungeon.UI
             GameFontManager.ApplyToHierarchy(creditsPanel);
         }
 
+        public void OnOpenSettings()
+        {
+            Audio.AudioManager.Instance?.PlayCardSelect();
+            SettingsUI.Instance?.Open();
+        }
+
         public void OnStartGame()
         {
             if (menuRoot != null) menuRoot.SetActive(false);
@@ -680,6 +750,14 @@ namespace InfiniteDungeon.UI
         {
             if (menuRoot != null && menuRoot.activeSelf)
             {
+                // Nếu đang mở bảng Cài Đặt, Hướng Dẫn hoặc Thông Tin thì không kích hoạt nút Bắt Đầu
+                if ((SettingsUI.Instance != null && SettingsUI.Instance.IsOpen) ||
+                    (howToPlayPanel != null && howToPlayPanel.activeSelf) ||
+                    (creditsPanel != null && creditsPanel.activeSelf))
+                {
+                    return;
+                }
+
                 // Pulsate start button gently
                 if (startButton != null)
                 {

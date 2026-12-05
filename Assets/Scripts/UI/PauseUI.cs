@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
@@ -35,8 +35,10 @@ namespace InfiniteDungeon.UI
 
         public GameObject modalRoot;
         public Button resumeButton;
+        public Button settingsButton;
         public Button restartButton;
         public Button mainMenuButton;
+        public Button closeButton;
         public TextMeshProUGUI titleText;
 
         [Header("Volume Controls")]
@@ -46,6 +48,8 @@ namespace InfiniteDungeon.UI
         public TextMeshProUGUI volumePercentText;
         private RectTransform _volumeSliderRt;
         private float _lastNonZeroVolume = 1.0f;
+        private Image _speakerIconImg;
+        private void SetSpeakerIcon(string n) { if (_speakerIconImg != null) _speakerIconImg.sprite = Core.PixelArtIconRegistry.GetUIIcon(n); }
 
         private bool _isPaused = false;
         public bool IsPaused => _isPaused;
@@ -60,6 +64,12 @@ namespace InfiniteDungeon.UI
 
         private void Update()
         {
+            // Nếu bảng Cài Đặt đang mở từ PauseUI, nhường quyền xử lý phím/chuột cho SettingsUI
+            if (SettingsUI.Instance != null && SettingsUI.Instance.IsOpen)
+            {
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
             {
                 // If inventory is open, close inventory instead of pausing
@@ -119,9 +129,19 @@ namespace InfiniteDungeon.UI
                         ToggleMute();
                         return;
                     }
+                    if (CheckHit(closeButton))
+                    {
+                        Resume();
+                        return;
+                    }
                     if (CheckHit(resumeButton))
                     {
                         Resume();
+                        return;
+                    }
+                    if (CheckHit(settingsButton))
+                    {
+                        OpenSettings();
                         return;
                     }
                     if (CheckHit(restartButton))
@@ -197,6 +217,21 @@ namespace InfiniteDungeon.UI
             SetPaused(false);
         }
 
+        public void OpenSettings()
+        {
+            AudioManager.Instance?.PlayCardSelect();
+            SettingsUI.Instance?.Open(() =>
+            {
+                // Đồng bộ lại thanh âm lượng của PauseUI khi đóng SettingsUI
+                float currentVol = AudioListener.volume;
+                if (volumeSlider != null)
+                {
+                    volumeSlider.SetValueWithoutNotify(currentVol);
+                    OnVolumeChanged(currentVol);
+                }
+            });
+        }
+
         public void Restart()
         {
             Time.timeScale = 1f;
@@ -246,11 +281,11 @@ namespace InfiniteDungeon.UI
             if (speakerIconText != null)
             {
                 if (val <= 0.001f)
-                    speakerIconText.text = "<color=#EF4444>🔇</color>";
+                    SetSpeakerIcon("speaker_mute");
                 else if (val < 0.5f)
-                    speakerIconText.text = "<color=#FBBF24>🔉</color>";
+                    SetSpeakerIcon("speaker_low");
                 else
-                    speakerIconText.text = "<color=#38BDF8>🔊</color>";
+                    SetSpeakerIcon("speaker_high");
             }
         }
 
@@ -274,10 +309,41 @@ namespace InfiniteDungeon.UI
             var box = new GameObject("Box", typeof(RectTransform));
             box.transform.SetParent(modalRoot.transform, false);
             var boxRt = box.GetComponent<RectTransform>();
-            boxRt.sizeDelta = new Vector2(820, 500);
+            boxRt.sizeDelta = new Vector2(820, 530);
             boxRt.anchoredPosition = Vector2.zero;
             var boxImg = box.AddComponent<Image>();
-            boxImg.color = new Color(0.08f, 0.10f, 0.14f, 0.98f);
+            boxImg.color = new Color(0.08f, 0.11f, 0.16f, 0.99f);
+            var boxOut = box.AddComponent<Outline>();
+            boxOut.effectColor = new Color(0.32f, 0.45f, 0.65f, 0.95f);
+            boxOut.effectDistance = new Vector2(3f, -3f);
+            var innerGo = new GameObject("InnerFrame", typeof(RectTransform), typeof(Image), typeof(Outline));
+            innerGo.transform.SetParent(box.transform, false);
+            var innerRt = innerGo.GetComponent<RectTransform>();
+            innerRt.anchorMin = Vector2.zero; innerRt.anchorMax = Vector2.one;
+            innerRt.offsetMin = new Vector2(8f, 8f); innerRt.offsetMax = new Vector2(-8f, -8f);
+            var innerImg = innerGo.GetComponent<Image>();
+            innerImg.color = new Color(0.05f, 0.07f, 0.11f, 0.95f); innerImg.raycastTarget = false;
+            var innerOut = innerGo.GetComponent<Outline>();
+            innerOut.effectColor = new Color(0.18f, 0.24f, 0.34f, 1f); innerOut.effectDistance = new Vector2(2f, -2f);
+            // Crimson ribbon banner
+            var ribbon = new GameObject("RibbonBanner", typeof(RectTransform), typeof(Image), typeof(Outline));
+            ribbon.transform.SetParent(box.transform, false);
+            var rbRt = ribbon.GetComponent<RectTransform>();
+            rbRt.anchorMin = rbRt.anchorMax = new Vector2(0.5f, 1f);
+            rbRt.pivot = new Vector2(0.5f, 0.5f);
+            rbRt.anchoredPosition = new Vector2(0f, -4f);
+            rbRt.sizeDelta = new Vector2(330f, 44f);
+            ribbon.GetComponent<Image>().color = new Color(0.62f, 0.12f, 0.16f, 1f);
+            ribbon.GetComponent<Image>().raycastTarget = false;
+            var rbOut = ribbon.GetComponent<Outline>();
+            rbOut.effectColor = new Color(0.07f, 0.09f, 0.14f, 1f); rbOut.effectDistance = new Vector2(2f, -2f);
+            var rbText = new GameObject("RibbonText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            rbText.transform.SetParent(ribbon.transform, false);
+            var rbtRt = rbText.GetComponent<RectTransform>();
+            rbtRt.anchorMin = Vector2.zero; rbtRt.anchorMax = Vector2.one; rbtRt.sizeDelta = Vector2.zero;
+            var rbTmp = rbText.GetComponent<TextMeshProUGUI>();
+            rbTmp.text = "TẠM DỪNG"; rbTmp.fontSize = 24f; rbTmp.fontStyle = FontStyles.Bold;
+            rbTmp.alignment = TextAlignmentOptions.Center; rbTmp.color = Color.white; rbTmp.raycastTarget = false;
 
             // Viền ngoài sang trọng
             var borderObj = new GameObject("Border", typeof(RectTransform), typeof(Image));
@@ -287,26 +353,44 @@ namespace InfiniteDungeon.UI
             bRt.anchorMax = Vector2.one;
             bRt.sizeDelta = Vector2.zero;
             var bImg = borderObj.GetComponent<Image>();
-            bImg.color = new Color(0.25f, 0.45f, 0.65f, 0.4f);
+            bImg.color = new Color(0f, 0f, 0f, 0f);
             bImg.raycastTarget = false;
 
+            // Nut dong [X] pixel (tiep tuc game)
+            var closeGo = new GameObject("BtnCloseX", typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
+            closeGo.transform.SetParent(box.transform, false);
+            var clRt = closeGo.GetComponent<RectTransform>();
+            clRt.anchorMin = clRt.anchorMax = new Vector2(1f, 1f);
+            clRt.pivot = new Vector2(1f, 1f);
+            clRt.anchoredPosition = new Vector2(-10f, -10f);
+            clRt.sizeDelta = new Vector2(34f, 34f);
+            closeGo.GetComponent<Image>().color = new Color(0.85f, 0.18f, 0.22f, 1f);
+            closeGo.GetComponent<Outline>().effectColor = new Color(0.07f, 0.09f, 0.14f, 1f);
+            closeGo.GetComponent<Outline>().effectDistance = new Vector2(2f, -2f);
+            closeGo.GetComponent<Button>().onClick.AddListener(Resume);
+            var clIcon = new GameObject("X", typeof(RectTransform), typeof(Image));
+            clIcon.transform.SetParent(closeGo.transform, false);
+            clIcon.GetComponent<RectTransform>().sizeDelta = new Vector2(26f, 26f);
+            clIcon.GetComponent<Image>().sprite = Core.PixelArtIconRegistry.GetUIIcon("close_x");
+            clIcon.GetComponent<Image>().raycastTarget = false;
+            closeButton = closeGo.GetComponent<Button>();
             // =========================================================================
-            // CỘT TRÁI: ĐIỀU KHIỂN & THÔNG SỐ (X: -240, Width: 280)
+            // CỘT TRÁI: ĐIỀU KHIỂN & THÔNG SỐ (X: -250, Width: 280)
             // =========================================================================
             var leftCol = new GameObject("LeftColumn", typeof(RectTransform));
             leftCol.transform.SetParent(box.transform, false);
             var lRt = leftCol.GetComponent<RectTransform>();
             lRt.anchoredPosition = new Vector2(-250f, 0f);
-            lRt.sizeDelta = new Vector2(280f, 460f);
+            lRt.sizeDelta = new Vector2(280f, 490f);
 
             // Title
             var titleObj = new GameObject("Title", typeof(RectTransform));
             titleObj.transform.SetParent(leftCol.transform, false);
             var titleRt = titleObj.GetComponent<RectTransform>();
-            titleRt.anchoredPosition = new Vector2(0, 195f);
+            titleRt.anchoredPosition = new Vector2(0, 212f);
             titleRt.sizeDelta = new Vector2(280, 45);
             titleText = titleObj.AddComponent<TextMeshProUGUI>();
-            titleText.text = "TẠM DỪNG";
+            titleText.text = "";
             titleText.fontSize = UIFontConfig.PAUSE_TITLE_FONT_SIZE;
             titleText.fontStyle = FontStyles.Bold;
             titleText.alignment = TextAlignmentOptions.Center;
@@ -317,7 +401,7 @@ namespace InfiniteDungeon.UI
             var subObj = new GameObject("Subtitle", typeof(RectTransform));
             subObj.transform.SetParent(leftCol.transform, false);
             var subRt = subObj.GetComponent<RectTransform>();
-            subRt.anchoredPosition = new Vector2(0, 160f);
+            subRt.anchoredPosition = new Vector2(0, 178f);
             subRt.sizeDelta = new Vector2(280, 25);
             var subText = subObj.AddComponent<TextMeshProUGUI>();
             subText.text = "Bấm [ESC] / [Space] để tiếp tục";
@@ -330,8 +414,8 @@ namespace InfiniteDungeon.UI
             var statsBox = new GameObject("StatsBox", typeof(RectTransform), typeof(Image));
             statsBox.transform.SetParent(leftCol.transform, false);
             var sRt = statsBox.GetComponent<RectTransform>();
-            sRt.anchoredPosition = new Vector2(0, 78f);
-            sRt.sizeDelta = new Vector2(260, 146);
+            sRt.anchoredPosition = new Vector2(0, 98f);
+            sRt.sizeDelta = new Vector2(260, 134);
             var sImg = statsBox.GetComponent<Image>();
             sImg.color = new Color(0.04f, 0.06f, 0.09f, 0.85f);
 
@@ -354,8 +438,8 @@ namespace InfiniteDungeon.UI
             var volumeBox = new GameObject("VolumeBox", typeof(RectTransform), typeof(Image));
             volumeBox.transform.SetParent(leftCol.transform, false);
             var vRt = volumeBox.GetComponent<RectTransform>();
-            vRt.anchoredPosition = new Vector2(0, -22f);
-            vRt.sizeDelta = new Vector2(260, 40);
+            vRt.anchoredPosition = new Vector2(0, 8f);
+            vRt.sizeDelta = new Vector2(260, 38);
             var vImg = volumeBox.GetComponent<Image>();
             vImg.color = new Color(0.08f, 0.12f, 0.18f, 0.95f);
 
@@ -376,7 +460,14 @@ namespace InfiniteDungeon.UI
             var spkTextRt = spkTextObj.GetComponent<RectTransform>();
             spkTextRt.sizeDelta = spkRt.sizeDelta;
             speakerIconText = spkTextObj.AddComponent<TextMeshProUGUI>();
-            speakerIconText.text = "🔊";
+            speakerIconText.text = "";
+            var spkImgGo = new GameObject("SpeakerPixelIcon", typeof(RectTransform), typeof(Image));
+            spkImgGo.transform.SetParent(spkBtnObj.transform, false);
+            var spkImgRt = spkImgGo.GetComponent<RectTransform>();
+            spkImgRt.sizeDelta = new Vector2(26, 26);
+            _speakerIconImg = spkImgGo.GetComponent<Image>();
+            _speakerIconImg.raycastTarget = false;
+            _speakerIconImg.sprite = Core.PixelArtIconRegistry.GetUIIcon("speaker_high");
             speakerIconText.fontSize = 17f;
             speakerIconText.alignment = TextAlignmentOptions.Center;
             speakerIconText.raycastTarget = false;
@@ -455,8 +546,8 @@ namespace InfiniteDungeon.UI
             var resumeObj = new GameObject("BtnResume", typeof(RectTransform), typeof(Image), typeof(Button));
             resumeObj.transform.SetParent(leftCol.transform, false);
             var resRt = resumeObj.GetComponent<RectTransform>();
-            resRt.sizeDelta = new Vector2(250, 38);
-            resRt.anchoredPosition = new Vector2(0, -72f);
+            resRt.sizeDelta = new Vector2(250, 36);
+            resRt.anchoredPosition = new Vector2(0, -38f);
             var resImg = resumeObj.GetComponent<Image>();
             resImg.color = new Color(0.12f, 0.58f, 0.32f);
             resImg.raycastTarget = true;
@@ -469,18 +560,42 @@ namespace InfiniteDungeon.UI
             resTextRt.sizeDelta = resRt.sizeDelta;
             var resText = resTextObj.AddComponent<TextMeshProUGUI>();
             resText.text = "TIẾP TỤC (RESUME)";
-            resText.fontSize = UIFontConfig.PAUSE_BUTTON_FONT_SIZE;
+            resText.fontSize = 15f;
             resText.fontStyle = FontStyles.Bold;
             resText.alignment = TextAlignmentOptions.Center;
             resText.color = Color.white;
             resText.raycastTarget = false;
 
+            // Settings Button
+            var settingsObj = new GameObject("BtnSettings", typeof(RectTransform), typeof(Image), typeof(Button));
+            settingsObj.transform.SetParent(leftCol.transform, false);
+            var setRt = settingsObj.GetComponent<RectTransform>();
+            setRt.sizeDelta = new Vector2(250, 36);
+            setRt.anchoredPosition = new Vector2(0, -82f);
+            var setImg = settingsObj.GetComponent<Image>();
+            setImg.color = new Color(0.16f, 0.36f, 0.58f);
+            setImg.raycastTarget = true;
+            settingsButton = settingsObj.GetComponent<Button>();
+            settingsButton.onClick.AddListener(OpenSettings);
+
+            var setTextObj = new GameObject("Label", typeof(RectTransform));
+            setTextObj.transform.SetParent(settingsObj.transform, false);
+            var setTextRt = setTextObj.GetComponent<RectTransform>();
+            setTextRt.sizeDelta = setRt.sizeDelta;
+            var setText = setTextObj.AddComponent<TextMeshProUGUI>();
+            setText.text = "CÀI ĐẶT (SETTINGS)";
+            setText.fontSize = 15f;
+            setText.fontStyle = FontStyles.Bold;
+            setText.alignment = TextAlignmentOptions.Center;
+            setText.color = Color.white;
+            setText.raycastTarget = false;
+
             // Restart Button
             var restartObj = new GameObject("BtnRestart", typeof(RectTransform), typeof(Image), typeof(Button));
             restartObj.transform.SetParent(leftCol.transform, false);
             var rstRt = restartObj.GetComponent<RectTransform>();
-            rstRt.sizeDelta = new Vector2(250, 38);
-            rstRt.anchoredPosition = new Vector2(0, -118f);
+            rstRt.sizeDelta = new Vector2(250, 36);
+            rstRt.anchoredPosition = new Vector2(0, -126f);
             var rstImg = restartObj.GetComponent<Image>();
             rstImg.color = new Color(0.65f, 0.22f, 0.22f);
             rstImg.raycastTarget = true;
@@ -493,7 +608,7 @@ namespace InfiniteDungeon.UI
             rstTextRt.sizeDelta = rstRt.sizeDelta;
             var rstText = rstTextObj.AddComponent<TextMeshProUGUI>();
             rstText.text = "CHƠI LẠI (RESTART)";
-            rstText.fontSize = UIFontConfig.PAUSE_BUTTON_FONT_SIZE;
+            rstText.fontSize = 15f;
             rstText.fontStyle = FontStyles.Bold;
             rstText.alignment = TextAlignmentOptions.Center;
             rstText.color = Color.white;
@@ -503,8 +618,8 @@ namespace InfiniteDungeon.UI
             var mainMenuObj = new GameObject("BtnMainMenu", typeof(RectTransform), typeof(Image), typeof(Button));
             mainMenuObj.transform.SetParent(leftCol.transform, false);
             var mmRt = mainMenuObj.GetComponent<RectTransform>();
-            mmRt.sizeDelta = new Vector2(250, 38);
-            mmRt.anchoredPosition = new Vector2(0, -164f);
+            mmRt.sizeDelta = new Vector2(250, 36);
+            mmRt.anchoredPosition = new Vector2(0, -170f);
             var mmImg = mainMenuObj.GetComponent<Image>();
             mmImg.color = new Color(0.30f, 0.38f, 0.48f);
             mmImg.raycastTarget = true;
@@ -539,7 +654,7 @@ namespace InfiniteDungeon.UI
             uhRt.anchoredPosition = new Vector2(0, 205f);
             uhRt.sizeDelta = new Vector2(480, 35);
             var uhText = upHeaderObj.AddComponent<TextMeshProUGUI>();
-            uhText.text = "★ THẦN KỸ ĐÃ NÂNG CẤP TRONG RUN NÀY ★";
+            uhText.text = "THẦN KỸ ĐÃ NÂNG CẤP TRONG RUN NÀY";
             uhText.fontSize = 16f;
             uhText.fontStyle = FontStyles.Bold;
             uhText.alignment = TextAlignmentOptions.Center;

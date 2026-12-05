@@ -54,6 +54,7 @@ namespace InfiniteDungeon.UI
         private float _openTime = 0f;
 
         private bool _isShowingChoices = false;
+        private Systems.RunState _subscribedRun;
         public bool IsShowingChoices => _isShowingChoices;
         public bool IsOpen => _isShowingChoices && modalRoot != null && modalRoot.activeSelf;
 
@@ -78,15 +79,27 @@ namespace InfiniteDungeon.UI
         public void SubscribeToPlayer()
         {
             var player = PlayerController2D.Instance;
-            if (player != null && player.Run != null)
+            var targetRun = player != null ? player.Run : null;
+            if (_subscribedRun != null && _subscribedRun != targetRun)
             {
-                player.Run.OnLevelUp -= OnLevelUpTriggered;
-                player.Run.OnLevelUp += OnLevelUpTriggered;
+                _subscribedRun.OnLevelUp -= OnLevelUpTriggered;
+                _subscribedRun = null;
+            }
+            if (targetRun != null)
+            {
+                targetRun.OnLevelUp -= OnLevelUpTriggered;
+                targetRun.OnLevelUp += OnLevelUpTriggered;
+                _subscribedRun = targetRun;
             }
         }
 
         private void OnDestroy()
         {
+            if (_subscribedRun != null)
+            {
+                _subscribedRun.OnLevelUp -= OnLevelUpTriggered;
+                _subscribedRun = null;
+            }
             var player = PlayerController2D.Instance;
             if (player != null && player.Run != null)
             {
@@ -128,7 +141,7 @@ namespace InfiniteDungeon.UI
             }
 
             UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
-            GameFontManager.ApplyFontToScene();
+            GameFontManager.ApplyToHierarchy(modalRoot != null ? modalRoot : gameObject);
             AudioManager.Instance?.PlayLevelUpFanfare();
 
             var player = PlayerController2D.Instance;
@@ -551,8 +564,9 @@ namespace InfiniteDungeon.UI
                 return;
             }
 
-            // 2. Phím Space / Enter để chọn ngay thẻ đầu tiên mặc định
-            if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            // 2. Phím Space / Enter để chọn ngay thẻ đầu tiên mặc định (cần tối thiểu 0.6s để tránh bấm nhầm khi đang đánh)
+            if ((Time.unscaledTime - _openTime >= 0.60f) &&
+                (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
             {
                 if (_currentChoices.Count > 0)
                 {

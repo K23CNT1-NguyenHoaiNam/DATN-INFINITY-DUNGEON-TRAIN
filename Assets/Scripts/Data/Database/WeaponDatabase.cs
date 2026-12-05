@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using InfiniteDungeon.Core;
@@ -810,6 +810,11 @@ namespace InfiniteDungeon.Data.Database
         /// Đồng bộ sprite vũ khí chính xác 1:1 giữa Túi đồ (Inventory) và Chiến đấu ngoài bản đồ (Combat).
         /// </summary>
         public static UnityEngine.Sprite GetWeaponSprite(string templateId, WeaponKind kind)
+        {
+            return PixelArtIconRegistry.GetWeaponSprite(templateId, kind);
+        }
+
+        private static UnityEngine.Sprite GetWeaponSpriteLegacy(string templateId, WeaponKind kind)
         {
             if (!string.IsNullOrEmpty(templateId))
             {
