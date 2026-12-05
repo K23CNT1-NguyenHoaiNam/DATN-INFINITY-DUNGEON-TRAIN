@@ -768,7 +768,7 @@ namespace InfiniteDungeon.UI
             {
                 int carriage = Dungeon.CarriageManager.Instance != null ? Dungeon.CarriageManager.Instance.currentCarriage : 1;
                 int wave = Dungeon.CarriageManager.Instance != null ? Dungeon.CarriageManager.Instance.currentWave : 1;
-                string wName = run.equippedWeapon != null ? run.equippedWeapon.weaponName : "Chưa trang bị";
+                string wName = run.equippedWeapon != null ? Data.Instances.InventoryItemInstance.StripNote(Data.Instances.InventoryItemInstance.StripRarityTags(run.equippedWeapon.weaponName)) : "Chưa trang bị";
 
                 _statsSummaryText.text =
                     $"<b>Toa tàu:</b> Toa {carriage} (Đợt {wave})\n" +

@@ -243,40 +243,12 @@ namespace InfiniteDungeon.Dungeon
 
             if (_isCurrentRestCarriage)
             {
-                // Toa nghỉ: Tường ốp gỗ gụ hoàng gia nẹp viền chỉ vàng
-                CreateWall(wallsRoot.transform, "Wall_West", new Vector2(-halfW + 0.5f, 0), new Vector2(1f, h), true);
-                CreateWall(wallsRoot.transform, "Wall_East", new Vector2(halfW - 0.5f, 0), new Vector2(1f, h), true);
-
-                // DÃY CỬA SỔ TOA TÀU CAO CẤP NHÌN RA NGOÀI TRỜI (SCENIC WINDOW MODELS)
-                // Cửa sổ là model độc quyền gồm khung vòm đồng, rèm nhung đỏ, kính trong suốt và bầu trời sao đêm bên ngoài
-                var windowsRoot = new GameObject("Luxury_Windows");
-                windowsRoot.transform.SetParent(_carriageRoot.transform, false);
-                var windowSprite = RestCarriageVisuals.GetLuxuryWindowSprite();
-
-                float[] windowYPositions = { -12f, -6f, 0f, 6f, 12f };
-                foreach (float wy in windowYPositions)
-                {
-                    // Cửa sổ vách trái (West)
-                    var winW = new GameObject($"Window_West_{wy}");
-                    winW.transform.SetParent(windowsRoot.transform, false);
-                    winW.transform.position = new Vector3(-halfW + 0.95f, wy, 0f);
-                    var srW = winW.AddComponent<SpriteRenderer>();
-                    srW.sprite = windowSprite;
-                    srW.sortingOrder = 2;
-                    winW.transform.localScale = new Vector3(1.2f, 1.2f, 1f);
-
-                    // Cửa sổ vách phải (East - lật đối xứng)
-                    var winE = new GameObject($"Window_East_{wy}");
-                    winE.transform.SetParent(windowsRoot.transform, false);
-                    winE.transform.position = new Vector3(halfW - 0.95f, wy, 0f);
-                    var srE = winE.AddComponent<SpriteRenderer>();
-                    srE.sprite = windowSprite;
-                    srE.flipX = true;
-                    srE.sortingOrder = 2;
-                    winE.transform.localScale = new Vector3(1.2f, 1.2f, 1f);
-                }
-            }
-            else if (isFullWallOverlay && !hideWallSprites)
+                // Toa nghỉ: vách gỗ gụ dày 2 đơn vị (có collider), cửa sổ vòm nằm TRONG vách,
+                // cùng bàn ghế, đèn và bình hoa dọc hai bên thảm đỏ
+                CreateWall(wallsRoot.transform, "Wall_West", new Vector2(-halfW + 1f, 0), new Vector2(2f, h), false);
+                CreateWall(wallsRoot.transform, "Wall_East", new Vector2(halfW - 1f, 0), new Vector2(2f, h), false);
+                RestCarriageArt.BuildInterior(_carriageRoot.transform, halfW, halfH);
+            }            else if (isFullWallOverlay && !hideWallSprites)
             {
                 // Tạo 1 khung tranh tường toàn thể duy nhất bao trọn kích thước toa (đúng tỷ lệ tranh, không bị bóp méo)
                 var wallOverlayObj = new GameObject("Carriage_Walls_Overlay");
@@ -401,7 +373,7 @@ namespace InfiniteDungeon.Dungeon
                 {
                     var dec = template.decorationSlots[i];
                     Vector2 decPos = new Vector2(dec.x - halfW, halfH - dec.y);
-                    SpawnDecoration(obstaclesRoot.transform, i, dec, decPos);
+                    if (!_isCurrentRestCarriage) SpawnDecoration(obstaclesRoot.transform, i, dec, decPos);
                 }
             }
 

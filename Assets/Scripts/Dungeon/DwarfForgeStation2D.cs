@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using TMPro;
 using InfiniteDungeon.Core;
 using InfiniteDungeon.Data.Database;
@@ -11,7 +11,8 @@ namespace InfiniteDungeon.Dungeon
     [RequireComponent(typeof(Collider2D))]
     public class DwarfForgeStation2D : MonoBehaviour
     {
-        private TextMeshPro _promptTmp;
+        private WorldPlate _namePlate;
+        private WorldPlate _promptPlate;
         private bool _isPlayerInRange = false;
         private PlayerController2D _nearbyPlayer;
         private SpriteRenderer _sr;
@@ -28,34 +29,28 @@ namespace InfiniteDungeon.Dungeon
 
         private void Start()
         {
-            var promptObj = new GameObject("ForgePrompt");
-            promptObj.transform.SetParent(transform, false);
-            promptObj.transform.localPosition = new Vector3(0, 2.3f, 0);
+            Color orange = new Color(0.98f, 0.58f, 0.2f, 1f);
+            _namePlate = WorldPlate.Create(transform, "ForgeNamePlate", new Vector3(0f, 2.45f, 0f), 15, 2.0f, 4.6f);
+            _namePlate.SetContent("<color=#FED7AA><b>LÒ RÈN NGƯỜI LÙN</b></color>", new Color(0.22f, 0.10f, 0.05f, 0.96f), orange);
 
-            _promptTmp = promptObj.AddComponent<TextMeshPro>();
-            _promptTmp.enableWordWrapping = false;
-            _promptTmp.alignment = TextAlignmentOptions.Center;
-            _promptTmp.fontSize = 3.2f;
-            _promptTmp.lineSpacing = 12f;
-            if (GameFontManager.VietnameseFont != null) _promptTmp.font = GameFontManager.VietnameseFont;
-            _promptTmp.sortingOrder = 15;
-            _promptTmp.outlineColor = Color.black;
-            _promptTmp.outlineWidth = 0.25f;
-
-            UpdatePrompt();
+            _promptPlate = WorldPlate.Create(transform, "ForgePromptPlate", new Vector3(0f, 3.15f, 0f), 15, 1.5f, 5.2f);
+            _promptPlate.SetContent("<color=#FCD34D><b>[E]</b></color> Mở bảng Rèn và Dung hợp trang bị",
+                new Color(0.04f, 0.06f, 0.11f, 0.96f), new Color(0.98f, 0.82f, 0.25f, 1f));
+            _promptPlate.SetVisible(false);
         }
 
-        private void UpdatePrompt()
+        private bool InteractPressed()
         {
-            if (_promptTmp == null) return;
-            _promptTmp.text = "<color=#FB923C><b>LÒ RÈN BẬC THẦY NGƯỜI LÙN</b></color>\n<size=2.2><color=#FCD34D>[E / F]</color> Mở Bảng Rèn & Dung Hợp Trang Bị</size>";
+            if (Input.GetKeyDown(KeyCode.E)) return true;
+            return Input.GetKeyDown(KeyCode.F) && FloorItemPickup2D.InRangeCount == 0;
         }
-
         private void Update()
         {
+            if (_promptPlate != null) _promptPlate.SetVisible(_isPlayerInRange && !(DwarfForgeUI.Instance != null && DwarfForgeUI.Instance.IsOpen));
+
             if (_isPlayerInRange && _nearbyPlayer != null && _nearbyPlayer.IsAlive)
             {
-                if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.E))
+                if (InteractPressed())
                 {
                     InteractForge();
                 }

@@ -90,6 +90,7 @@ namespace InfiniteDungeon.UI
 
         private bool _isOpen = false;
         public bool IsOpen => _isOpen;
+        private int _openFrame = -1;
 
         private void Awake()
         {
@@ -99,6 +100,7 @@ namespace InfiniteDungeon.UI
         private void Update()
         {
             if (!_isOpen) return;
+            if (Time.frameCount == _openFrame) return;
 
             // Đóng bằng phím ESC, F hoặc E
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.E))
@@ -114,6 +116,7 @@ namespace InfiniteDungeon.UI
 
             EnsureUI();
             _isOpen = true;
+            _openFrame = Time.frameCount;
             _modalRoot.SetActive(true);
             _modalRoot.transform.SetAsLastSibling();
 

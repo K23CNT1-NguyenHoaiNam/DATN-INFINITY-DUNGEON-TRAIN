@@ -274,7 +274,7 @@ namespace InfiniteDungeon.UI
                 {
                     gridHeader.fontSize = UIFontConfig.INV_HEADER_FONT_SIZE;
                     if (GameFontManager.VietnameseFont != null) gridHeader.font = GameFontManager.VietnameseFont;
-                    gridHeader.text = $"KHO ĐỒ BA LÔ   <color=#FCD34D><b>[{run.gold} VÀNG]</b></color>";
+                    gridHeader.text = $"KHO ĐỒ    <color=#FDE68A>{run.gold}</color> <size=75%><color=#FCD34D>VÀNG</color></size>";
                 }
             }
 
@@ -286,7 +286,11 @@ namespace InfiniteDungeon.UI
                 int hitDmg = Mathf.RoundToInt(w.damage * s.damage);
                 float atksSec = (w.cooldown > 0) ? (1000f / (w.cooldown / s.attackSpeed)) : 1f;
 
-                statsText.fontSize = UIFontConfig.INV_STATS_FONT_SIZE;
+                statsText.enableAutoSizing = true;
+                statsText.fontSizeMin = 10f;
+                statsText.fontSizeMax = UIFontConfig.INV_STATS_FONT_SIZE;
+                statsText.enableWordWrapping = true;
+                statsText.overflowMode = TextOverflowModes.Truncate;
                 statsText.lineSpacing = 3f;
                 if (GameFontManager.VietnameseFont != null) statsText.font = GameFontManager.VietnameseFont;
                 string durStr = run.equippedWeapon != null ? $"{run.equippedWeapon.durability}/{run.equippedWeapon.maxDurability}" : "Không";
@@ -294,8 +298,6 @@ namespace InfiniteDungeon.UI
                 statsText.text =
                     $"<size=60%>\n</size>" +
                     $"<color=#BBBBBB>Cấp độ:</color> <color=#FFDD55><b>{run.level}</b></color> <color=#888888>(Toa {run.currentCarriage})</color>\n" +
-                    $"<color=#BBBBBB>Máu (HP):</color> <color=#FF5566><b>{Mathf.CeilToInt(s.currentHp)}</b></color> / <color=#DDDDDD>{s.maxHp}</color>\n" +
-                    $"<color=#BBBBBB>Giáp:</color> <color=#38BDF8><b>{Mathf.CeilToInt(s.currentArmor)}</b></color> / <color=#BAE6FD>{s.maxArmor}</color>\n" +
                     $"<color=#BBBBBB>Hồi giáp:</color> <color=#7DD3FC><b>+{s.armorRegenAmount}</b>/{effectiveArmorRegenInterval:0.#}s</color>\n" +
                     $"<color=#BBBBBB>Tiền vàng:</color> <color=#FCD34D><b>{run.gold}</b></color> <color=#FDE68A>Vàng</color>\n" +
                     $"<color=#BBBBBB>Sát thương:</color> <color=#FFAA33><b>x{s.damage:F2}</b> ({hitDmg} dmg)</color>\n" +
@@ -551,6 +553,8 @@ namespace InfiniteDungeon.UI
                 foreach (var tx in closeButton.GetComponentsInChildren<TextMeshProUGUI>(true)) tx.text = "X";
             }
 
+            LayoutHeader("EquipPanel/EquipHeader", "TRANG BỊ", 260f);
+            LayoutHeader("GridPanel/GridHeader", null, 310f);
             EnsureStatsDecor();
             StyleRibbon(panelRoot.transform.Find("EquipPanel/EquipHeader")?.GetComponent<TextMeshProUGUI>(), new Color(0.45f, 0.15f, 0.55f, 1f));
             StyleRibbon(panelRoot.transform.Find("GridPanel/GridHeader")?.GetComponent<TextMeshProUGUI>(), new Color(0.65f, 0.42f, 0.08f, 1f));
@@ -559,6 +563,97 @@ namespace InfiniteDungeon.UI
                 var ptr = panelRoot.transform.Find(pn);
                 if (ptr != null) EnsurePixelOutline(ptr.gameObject, new Color(0.18f, 0.24f, 0.34f, 1f), 2f);
             }
+        }
+
+        private void LayoutHeader(string path, string text, float panelWidth)
+        {
+            var h = panelRoot.transform.Find(path)?.GetComponent<TextMeshProUGUI>();
+            if (h == null) return;
+            var rt = h.rectTransform;
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -8f);
+            rt.sizeDelta = new Vector2(panelWidth - 16f, 26f);
+            h.enableWordWrapping = false;
+            h.overflowMode = TextOverflowModes.Overflow;
+            h.enableAutoSizing = true;
+            h.fontSizeMin = 10f;
+            h.fontSizeMax = 15f;
+            h.alignment = TextAlignmentOptions.Center;
+            h.fontStyle = FontStyles.Bold;
+            if (!string.IsNullOrEmpty(text)) h.text = text;
+        }
+
+        private Color _tooltipAccent = new Color(0.95f, 0.8f, 0.3f, 0.9f);
+
+        private void EnsureTooltip()
+        {
+            if (tooltipRoot != null && tooltipRoot.name == "ItemTooltipPixel") return;
+
+            Canvas canvas = panelRoot != null ? panelRoot.GetComponentInParent<Canvas>() : GetComponentInParent<Canvas>();
+            Transform parent = canvas != null ? canvas.transform : transform;
+            if (tooltipRoot != null) tooltipRoot.SetActive(false); // ẩn tooltip cũ trong scene
+
+            var root = new GameObject("ItemTooltipPixel", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            root.transform.SetParent(parent, false);
+            var rt = root.GetComponent<RectTransform>();
+            rt.pivot = new Vector2(0f, 1f);
+
+            var bg = root.GetComponent<Image>();
+            bg.color = new Color(0.04f, 0.06f, 0.11f, 0.98f);
+            bg.raycastTarget = false;
+            var ol = root.GetComponent<Outline>();
+            ol.effectColor = _tooltipAccent;
+            ol.effectDistance = new Vector2(2f, -2f);
+
+            var vlg = root.GetComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(12, 12, 10, 10);
+            vlg.spacing = 6f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            var fit = root.GetComponent<ContentSizeFitter>();
+            fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            tooltipTitle = MakeTooltipText(root.transform, "Title", 17f, 330f);
+            tooltipTitle.fontStyle = FontStyles.Bold;
+
+            var div = new GameObject("Divider", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+            div.transform.SetParent(root.transform, false);
+            var dimg = div.GetComponent<Image>();
+            dimg.color = new Color(0.30f, 0.38f, 0.52f, 1f);
+            dimg.raycastTarget = false;
+            var dle = div.GetComponent<LayoutElement>();
+            dle.preferredHeight = 2f;
+            dle.minHeight = 2f;
+            dle.preferredWidth = 330f;
+
+            tooltipDesc = MakeTooltipText(root.transform, "Body", 13.5f, 330f);
+            tooltipDesc.lineSpacing = 4f;
+
+            tooltipRoot = root;
+            root.SetActive(false);
+        }
+
+        private static TextMeshProUGUI MakeTooltipText(Transform parent, string name, float size, float width)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI), typeof(LayoutElement));
+            go.transform.SetParent(parent, false);
+            var tmp = go.GetComponent<TextMeshProUGUI>();
+            tmp.fontSize = size;
+            tmp.enableWordWrapping = true;
+            tmp.overflowMode = TextOverflowModes.Overflow;
+            tmp.alignment = TextAlignmentOptions.TopLeft;
+            tmp.color = new Color(0.92f, 0.95f, 1f);
+            tmp.raycastTarget = false;
+            tmp.richText = true;
+            if (GameFontManager.VietnameseFont != null) tmp.font = GameFontManager.VietnameseFont;
+            go.GetComponent<LayoutElement>().preferredWidth = width;
+            return tmp;
         }
 
         private void UpdateTooltipFollow()
@@ -572,7 +667,7 @@ namespace InfiniteDungeon.UI
             if (pos.x + sz.x > Screen.width) pos.x = Input.mousePosition.x - sz.x - 18f;
             if (pos.y - sz.y < 0f) pos.y = Input.mousePosition.y + sz.y + 18f;
             trt.position = pos;
-            EnsurePixelOutline(tooltipRoot, new Color(0.95f, 0.8f, 0.3f, 0.9f), 2f);
+            EnsurePixelOutline(tooltipRoot, _tooltipAccent, 2f);
             tooltipRoot.transform.SetAsLastSibling();
         }
         private void AlignInventoryLayout()
@@ -585,7 +680,7 @@ namespace InfiniteDungeon.UI
                 if (statsPanel != null)
                 {
                     statsPanel.anchoredPosition = new Vector2(25, -60);
-                    statsPanel.sizeDelta = new Vector2(240, 360);
+                    statsPanel.sizeDelta = new Vector2(240, 470);
                     var img = statsPanel.GetComponent<Image>();
                     if (img != null) img.color = new Color(0.06f, 0.08f, 0.13f, 0.94f);
                 }
@@ -594,7 +689,7 @@ namespace InfiniteDungeon.UI
                 if (equipPanel != null)
                 {
                     equipPanel.anchoredPosition = new Vector2(285, -60);
-                    equipPanel.sizeDelta = new Vector2(260, 360);
+                    equipPanel.sizeDelta = new Vector2(260, 470);
                     var img = equipPanel.GetComponent<Image>();
                     if (img != null) img.color = new Color(0.06f, 0.08f, 0.13f, 0.94f);
                 }
@@ -603,7 +698,7 @@ namespace InfiniteDungeon.UI
                 if (gridPanel != null)
                 {
                     gridPanel.anchoredPosition = new Vector2(565, -60);
-                    gridPanel.sizeDelta = new Vector2(310, 360);
+                    gridPanel.sizeDelta = new Vector2(310, 470);
                     var img = gridPanel.GetComponent<Image>();
                     if (img != null) img.color = new Color(0.06f, 0.08f, 0.13f, 0.94f);
                 }
@@ -611,10 +706,10 @@ namespace InfiniteDungeon.UI
 
             // Center and align EquipPanel slots (260x360, centered around 0,0) in two clean vertical columns
             // Cột trái (x = -80): Trang bị chính (Mũ, Giáp, Giày, Vũ khí)
-            AlignSlot(headSlot, new Vector2(-80, 100));
-            AlignSlot(chestSlot, new Vector2(-80, 36));
-            AlignSlot(bootsSlot, new Vector2(-80, -28));
-            AlignSlot(weaponSlot, new Vector2(-80, -92));
+            AlignSlot(headSlot, new Vector2(-80, 138));
+            AlignSlot(chestSlot, new Vector2(-80, 64));
+            AlignSlot(bootsSlot, new Vector2(-80, -10));
+            AlignSlot(weaponSlot, new Vector2(-80, -84));
 
             // Ở giữa (x = 0): Nhân vật người chơi (Character Preview Podium)
             EnsureCharacterPreview();
@@ -626,19 +721,19 @@ namespace InfiniteDungeon.UI
                     rt.anchorMin = new Vector2(0.5f, 0.5f);
                     rt.anchorMax = new Vector2(0.5f, 0.5f);
                     rt.pivot = new Vector2(0.5f, 0.5f);
-                    rt.anchoredPosition = new Vector2(0, 5);
+                    rt.anchoredPosition = new Vector2(0, 28);
                     rt.sizeDelta = new Vector2(84, 180);
                 }
             }
 
             // Cột phải (x = +80): Phụ kiện & Thú cưng (Nhẫn, Túi, Pet 1, Pet 2)
-            AlignSlot(accessorySlot, new Vector2(80, 100));
-            AlignSlot(bagSlot, new Vector2(80, 36));
+            AlignSlot(accessorySlot, new Vector2(80, 138));
+            AlignSlot(bagSlot, new Vector2(80, 64));
             if (petSlots != null)
             {
-                if (petSlots.Length > 0) AlignSlot(petSlots[0], new Vector2(80, -28));
-                if (petSlots.Length > 1) AlignSlot(petSlots[1], new Vector2(80, -92));
-                if (petSlots.Length > 2) AlignSlot(petSlots[2], new Vector2(0, -145));
+                if (petSlots.Length > 0) AlignSlot(petSlots[0], new Vector2(80, -10));
+                if (petSlots.Length > 1) AlignSlot(petSlots[1], new Vector2(80, -84));
+                if (petSlots.Length > 2) AlignSlot(petSlots[2], new Vector2(0, -160));
             }
 
             // Align backpack grid container in GridPanel (310x360)
@@ -650,8 +745,19 @@ namespace InfiniteDungeon.UI
                     rt.anchorMin = new Vector2(0.5f, 0.5f);
                     rt.anchorMax = new Vector2(0.5f, 0.5f);
                     rt.pivot = new Vector2(0.5f, 0.5f);
-                    rt.anchoredPosition = new Vector2(0, -15);
-                    rt.sizeDelta = new Vector2(280, 280);
+                    rt.anchoredPosition = new Vector2(0, -22);
+                    rt.sizeDelta = new Vector2(290, 400);
+                    var glg = backpackGridRoot.GetComponent<GridLayoutGroup>();
+                    if (glg != null)
+                    {
+                        glg.cellSize = new Vector2(58f, 58f);
+                        glg.spacing = new Vector2(8f, 8f);
+                        glg.padding = new RectOffset(4, 4, 4, 4);
+                        glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                        glg.constraintCount = 4;
+                        glg.startCorner = GridLayoutGroup.Corner.UpperLeft;
+                        glg.childAlignment = TextAnchor.UpperCenter;
+                    }
                 }
             }
         }
@@ -690,7 +796,7 @@ namespace InfiniteDungeon.UI
                 rt.anchorMin = new Vector2(0.5f, 0.5f);
                 rt.anchorMax = new Vector2(0.5f, 0.5f);
                 rt.pivot = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = new Vector2(0, 5);
+                rt.anchoredPosition = new Vector2(0, 28);
                 rt.sizeDelta = new Vector2(84, 180);
             }
 
@@ -1539,70 +1645,17 @@ namespace InfiniteDungeon.UI
 
         public void ShowTooltip(InventoryItemInstance item)
         {
-            if (tooltipRoot == null || item == null) return;
+            if (item == null) return;
+            EnsureTooltip();
+            if (tooltipRoot == null) return;
+
+            _tooltipAccent = ItemInfoFormatter.RarityColor(item.GetRarity());
+            tooltipTitle.text = ItemInfoFormatter.BuildTitle(item);
+            tooltipDesc.text = ItemInfoFormatter.BuildBody(item);
             tooltipRoot.SetActive(true);
-
-            if (tooltipTitle != null)
-            {
-                tooltipTitle.fontSize = UIFontConfig.INV_TOOLTIP_TITLE_FONT_SIZE;
-                if (GameFontManager.VietnameseFont != null) tooltipTitle.font = GameFontManager.VietnameseFont;
-                tooltipTitle.text = $"<color={RarityHex(item.GetRarity())}>{item.GetName()}</color>\n<size=70%>{RarityLabel(item.GetRarity())}</size>";
-            }
-
-            if (tooltipDesc != null)
-            {
-                tooltipDesc.fontSize = UIFontConfig.INV_TOOLTIP_DESC_FONT_SIZE;
-                if (GameFontManager.VietnameseFont != null) tooltipDesc.font = GameFontManager.VietnameseFont;
-                string desc = "";
-                if (item.kind == ItemKind.WEAPON && item.weapon != null)
-                {
-                    desc = $"Độ bền: {item.weapon.durability}/{item.weapon.maxDurability}\n" +
-                           $"Sát thương: {item.weapon.stats.damage}\n" +
-                           $"Runes đã gắn: {item.weapon.socketedRunes.Count}/{GameConstants.GetMaxRuneSockets(item.weapon.rarity)}";
-                    if (item.weapon.rarity == Rarity.LEGENDARY && item.weapon.activeSkill != null)
-                    {
-                        desc += $"\n<color=#FCD34D>[Tuyệt Kỹ Chuột Phải]: {item.weapon.activeSkill.name}</color>\n{item.weapon.activeSkill.description}";
-                    }
-                    if (item.weapon.rarity == Rarity.LEGENDARY && item.weapon.passiveSkill != null)
-                    {
-                        desc += $"\n<color=#A7F3D0>[Nội Tại Huyền Thoại]: {item.weapon.passiveSkill.name}</color>\n{item.weapon.passiveSkill.description}";
-                    }
-                }
-                else if (item.kind == ItemKind.GEAR && item.gear != null)
-                {
-                    desc = $"Độ bền: {item.gear.durability}/{item.gear.maxDurability}\n" +
-                           $"Runes đã gắn: {item.gear.socketedRunes.Count}/{GameConstants.GetMaxRuneSockets(item.gear.rarity)}";
-                    if (item.gear.rarity == Rarity.LEGENDARY && item.gear.passiveSkill != null)
-                    {
-                        desc += $"\n<color=#A7F3D0>[Kỹ Năng Bị Động]: {item.gear.passiveSkill.name}</color>\n{item.gear.passiveSkill.description}";
-                    }
-                    if (item.gear.rarity == Rarity.LEGENDARY && item.gear.activeSkill != null)
-                    {
-                        desc += $"\n<color=#FCD34D>[Tuyệt Kỹ Kích Hoạt]: {item.gear.activeSkill.name}</color>\n{item.gear.activeSkill.description}";
-                    }
-                }
-                else if (item.kind == ItemKind.RUNE && item.rune != null)
-                {
-                    desc = $"{item.rune.description}\nSố lượng: {item.rune.count}/10";
-                }
-                else if (item.kind == ItemKind.PET_FOOD && item.petFood != null)
-                {
-                    desc = $"{item.petFood.description}\nSố lượng: {item.petFood.count}/10";
-                }
-                else if (item.kind == ItemKind.PET && item.pet != null)
-                {
-                    desc = $"{item.pet.petName} ({item.pet.role})\n{item.pet.description}";
-                }
-                else if (item.kind == ItemKind.BAG && item.bag != null)
-                {
-                    desc = $"Dung tích: {item.bag.capacity} ô chứa\n" +
-                           $"{item.bag.description}\n" +
-                           $"Hiệu ứng: {item.bag.buffDesc}";
-                }
-                tooltipDesc.text = desc;
-            }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(tooltipRoot.GetComponent<RectTransform>());
+            UpdateTooltipFollow();
         }
-
         private static string RarityHex(Rarity r)
         {
             switch (r)

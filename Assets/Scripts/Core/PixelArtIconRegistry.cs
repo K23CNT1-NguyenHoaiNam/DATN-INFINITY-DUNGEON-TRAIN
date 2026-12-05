@@ -1440,8 +1440,8 @@ namespace InfiniteDungeon.Core
                 {
                     for (int x = cx - rx; x <= cx + rx; x++)
                     {
-                        float nx = (float)(x - cx) / rx;
-                        float ny = (float)(y - cy) / ry;
+                        float nx = (float)(x - cx) / (rx + 0.5f);   // +0.5 để cung tròn không bị nhú 1 điểm ở cực
+                        float ny = (float)(y - cy) / (ry + 0.5f);
                         if (nx * nx + ny * ny <= 1.0f) Plot(x, y, col);
                     }
                 }

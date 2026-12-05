@@ -53,6 +53,7 @@ namespace InfiniteDungeon.UI
         private Image[] _buyBtnBgs = new Image[3];
 
         public bool IsOpen => _isOpen;
+        private int _openFrame = -1;
 
         private void Awake()
         {
@@ -62,6 +63,7 @@ namespace InfiniteDungeon.UI
         private void Update()
         {
             if (!_isOpen) return;
+            if (Time.frameCount == _openFrame) return; // tránh đóng ngay trong khung hình vừa mở bằng cùng phím E/F
 
             // Phím tắt mua nhanh [1], [2], [3]
             if (Input.GetKeyDown(KeyCode.Alpha1)) OnBuyClicked(0);
@@ -81,6 +83,7 @@ namespace InfiniteDungeon.UI
             EnsureUI();
 
             _isOpen = true;
+            _openFrame = Time.frameCount;
             _modalRoot.SetActive(true);
             _modalRoot.transform.SetAsLastSibling();
 

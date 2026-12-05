@@ -26,13 +26,14 @@ namespace InfiniteDungeon.Dungeon
         }
 
         private List<ShopItem> _wares = new List<ShopItem>();
-        private TextMeshPro _promptTmp;
+        private WorldPlate _namePlate;
+        private WorldPlate _promptPlate;
         private bool _isPlayerInRange = false;
         private PlayerController2D _nearbyPlayer;
         private SpriteRenderer _sr;
 
         private GameObject[] _pedestalObjs = new GameObject[3];
-        private TextMeshPro[] _priceTags = new TextMeshPro[3];
+        private WorldPlate[] _priceTags = new WorldPlate[3];
         private SpriteRenderer[] _itemSrs = new SpriteRenderer[3];
 
         private void Awake()
@@ -50,20 +51,14 @@ namespace InfiniteDungeon.Dungeon
             GenerateWares();
             BuildShopPedestals();
 
-            var promptObj = new GameObject("ShopHeaderPrompt");
-            promptObj.transform.SetParent(transform, false);
-            promptObj.transform.localPosition = new Vector3(0, 2.35f, 0);
+            Color purple = new Color(0.75f, 0.45f, 0.95f, 1f);
+            _namePlate = WorldPlate.Create(transform, "ShopNamePlate", new Vector3(0f, 2.45f, 0f), 15, 2.0f, 4.6f);
+            _namePlate.SetContent("<color=#E9D5FF><b>THƯƠNG NHÂN BÍ ẨN</b></color>", new Color(0.16f, 0.07f, 0.26f, 0.96f), purple);
 
-            _promptTmp = promptObj.AddComponent<TextMeshPro>();
-            _promptTmp.enableWordWrapping = false;
-            _promptTmp.alignment = TextAlignmentOptions.Center;
-            _promptTmp.fontSize = 3.2f;
-            _promptTmp.lineSpacing = 10f;
-            if (GameFontManager.VietnameseFont != null) _promptTmp.font = GameFontManager.VietnameseFont;
-            _promptTmp.sortingOrder = 15;
-            _promptTmp.outlineColor = Color.black;
-            _promptTmp.outlineWidth = 0.25f;
-            _promptTmp.text = "<color=#C084FC><b>CỬA HÀNG THƯƠNG NHÂN BÍ ẨN</b></color>\n<size=2.0><color=#FCD34D>[E / F]</color> Xem Chi Tiết Cửa Hàng | <color=#93C5FD>[1] [2] [3]</color> Mua Nhanh</size>";
+            _promptPlate = WorldPlate.Create(transform, "ShopPromptPlate", new Vector3(0f, 3.15f, 0f), 15, 1.5f, 5.2f);
+            _promptPlate.SetContent("<color=#FCD34D><b>[E]</b></color> Xem cửa hàng     <color=#93C5FD><b>[1] [2] [3]</b></color> Mua nhanh",
+                new Color(0.04f, 0.06f, 0.11f, 0.96f), new Color(0.98f, 0.82f, 0.25f, 1f));
+            _promptPlate.SetVisible(false);
 
             UpdatePedestalsUI();
         }
@@ -104,31 +99,21 @@ namespace InfiniteDungeon.Dungeon
                 pedSr.sortingOrder = 4;
                 _pedestalObjs[i] = ped;
 
+                var hover = ped.AddComponent<PedestalHover>();
+                hover.station = this;
+                hover.index = i;
+
                 // Vật phẩm đặt trên bục
                 var itemIconGo = new GameObject("DisplayItem");
                 itemIconGo.transform.SetParent(ped.transform, false);
-                itemIconGo.transform.localPosition = new Vector3(0, 0.40f, 0);
+                itemIconGo.transform.localPosition = new Vector3(0, 0.42f, 0);
                 var itemSr = itemIconGo.AddComponent<SpriteRenderer>();
                 itemSr.sortingOrder = 6;
                 itemIconGo.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
                 _itemSrs[i] = itemSr;
 
-                // Bảng thông tin vật phẩm và giá tiền nhỏ gọn, căn giữa, không bị che/đè chữ
-                var priceGo = new GameObject("PriceTagBubble");
-                priceGo.transform.SetParent(ped.transform, false);
-                priceGo.transform.localPosition = new Vector3(0, 0.85f, 0);
-                var priceTmp = priceGo.AddComponent<TextMeshPro>();
-                priceTmp.rectTransform.sizeDelta = new Vector2(1.95f, 1.4f);
-                priceTmp.rectTransform.pivot = new Vector2(0.5f, 0f);
-                priceTmp.enableWordWrapping = true;
-                priceTmp.alignment = TextAlignmentOptions.Top;
-                priceTmp.fontSize = 1.35f;
-                priceTmp.lineSpacing = -5f;
-                if (GameFontManager.VietnameseFont != null) priceTmp.font = GameFontManager.VietnameseFont;
-                priceTmp.sortingOrder = 16;
-                priceTmp.outlineColor = Color.black;
-                priceTmp.outlineWidth = 0.25f;
-                _priceTags[i] = priceTmp;
+                // Bảng giá nằm DƯỚI bục: không che vật phẩm, không đè lên Thương Nhân
+                _priceTags[i] = WorldPlate.Create(ped.transform, "PricePlate", new Vector3(0f, -0.95f, 0f), 16, 1.35f, 2.0f);
             }
         }
 
@@ -143,39 +128,22 @@ namespace InfiniteDungeon.Dungeon
                     _itemSrs[i].color = ware.isSold ? new Color(0.4f, 0.4f, 0.4f, 0.4f) : Color.white;
                 }
 
-                if (_priceTags[i] != null)
-                {
-                    if (ware.isSold)
-                    {
-                        _priceTags[i].text = "<color=#9CA3AF><b>[ĐÃ BÁN]</b></color>";
-                    }
-                    else if (ware.item != null)
-                    {
-                        string rHex = ColorUtility.ToHtmlStringRGB(GetRarityColor(ware.item.GetRarity()));
-                        string statBrief = "";
-                        if (ware.item.kind == ItemKind.WEAPON && ware.item.weapon != null)
-                        {
-                            statBrief = $"ST: <color=#EF4444>{ware.item.weapon.stats.damage}</color> | Bền: {ware.item.weapon.durability}";
-                        }
-                        else if (ware.item.kind == ItemKind.GEAR && ware.item.gear != null)
-                        {
-                            if (ware.item.gear.modifiers != null && ware.item.gear.modifiers.modArmor > 0)
-                                statBrief = $"Giáp: <color=#38BDF8>+{ware.item.gear.modifiers.modArmor}</color>";
-                            else if (ware.item.gear.modifiers != null && ware.item.gear.modifiers.modMaxHp > 0)
-                                statBrief = $"Máu: <color=#10B981>+{ware.item.gear.modifiers.modMaxHp}</color>";
-                            else
-                                statBrief = "Trang Bị";
-                        }
+                if (_priceTags[i] == null) continue;
 
-                        _priceTags[i].text = $"<color=#{rHex}><b>{ware.item.GetName()}</b></color>\n" +
-                                             $"<size=1.1><color=#CBD5E1>{statBrief}</color></size>\n" +
-                                             $"<size=1.25><color=#FACC15><b>{ware.price} Vàng</b></color></size>\n" +
-                                             $"<size=1.0><color=#93C5FD>[Phím {i + 1}]</color></size>";
-                    }
+                if (ware.isSold)
+                {
+                    _priceTags[i].SetContent("<color=#9CA3AF><b>ĐÃ BÁN</b></color>", new Color(0.08f, 0.09f, 0.12f, 0.9f), new Color(0.35f, 0.38f, 0.45f, 1f));
+                }
+                else if (ware.item != null)
+                {
+                    Color rc = ItemInfoFormatter.RarityColor(ware.item.GetRarity());
+                    string rHex = ColorUtility.ToHtmlStringRGB(rc);
+                    _priceTags[i].SetContent(
+                        $"<color=#{rHex}><b>{ware.item.GetName()}</b></color>\n<color=#FACC15><b>{ware.price} Vàng</b></color>  <color=#93C5FD>[{i + 1}]</color>",
+                        new Color(0.05f, 0.07f, 0.12f, 0.96f), rc);
                 }
             }
         }
-
         private Color GetRarityColor(Rarity r)
         {
             switch (r)
@@ -188,22 +156,30 @@ namespace InfiniteDungeon.Dungeon
             }
         }
 
+        private bool InteractPressed()
+        {
+            // Phím E luôn mở cửa hàng. Phím F chỉ mở khi không có vật phẩm dưới sàn trong tầm nhặt (tránh cướp phím nhặt đồ).
+            if (Input.GetKeyDown(KeyCode.E)) return true;
+            return Input.GetKeyDown(KeyCode.F) && FloorItemPickup2D.InRangeCount == 0;
+        }
+
         private void Update()
         {
             if (MerchantShopUI.Instance != null && MerchantShopUI.Instance.IsOpen) return;
+
+            if (_promptPlate != null) _promptPlate.SetVisible(_isPlayerInRange);
 
             if (_isPlayerInRange && _nearbyPlayer != null && _nearbyPlayer.IsAlive)
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1)) TryBuy(0);
                 if (Input.GetKeyDown(KeyCode.Alpha2)) TryBuy(1);
                 if (Input.GetKeyDown(KeyCode.Alpha3)) TryBuy(2);
-                if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.E))
+                if (InteractPressed())
                 {
                     MerchantShopUI.Instance?.OpenShop(this);
                 }
             }
         }
-
         private void TryBuyFirstAvailable()
         {
             for (int i = 0; i < _wares.Count; i++)
@@ -274,6 +250,29 @@ namespace InfiniteDungeon.Dungeon
                 {
                     MerchantShopUI.Instance.CloseShop();
                 }
+            }
+        }
+    }
+
+    /// <summary>Cho phép rê chuột vào bục hàng để xem mô tả vật phẩm.</summary>
+    public class PedestalHover : MonoBehaviour, IWorldHoverable
+    {
+        public MerchantShopStation2D station;
+        public int index;
+
+        private void OnEnable() { WorldHover.Register(this); }
+        private void OnDisable() { WorldHover.Unregister(this); }
+
+        public Vector3 HoverAnchor => transform.position + Vector3.up * 0.4f;
+        public float HoverRadius => 0.85f;
+        public InventoryItemInstance HoverItem
+        {
+            get
+            {
+                if (station == null) return null;
+                var wares = station.GetWares();
+                if (index < 0 || index >= wares.Count || wares[index].isSold) return null;
+                return wares[index].item;
             }
         }
     }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace InfiniteDungeon.Core
@@ -130,8 +130,16 @@ namespace InfiniteDungeon.Core
             c.FillEllipse(16, 15, 10, 12, p.wood);
             c.FillEllipse(13, 17, 5, 8, p.woodLight);
             for (int x = 8; x <= 24; x += 4) c.Line(x, 5, x, 26, p.woodDark);  // ván đứng
-            c.FillRect(6, 8, 21, 2, p.metal);                                  // đai sắt
-            c.FillRect(6, 20, 21, 2, p.metal);
+            for (int by = 0; by < 2; by++)                                     // đai sắt bám theo đường cong thùng
+            {
+                int yy = by == 0 ? 8 : 20;
+                for (int row = yy; row < yy + 2; row++)
+                {
+                    float ny = (row - 15f) / 12f;
+                    int half = Mathf.FloorToInt(10f * Mathf.Sqrt(Mathf.Max(0f, 1f - ny * ny)));
+                    for (int xx = 16 - half; xx <= 16 + half; xx++) c.Plot(xx, row, p.metal);
+                }
+            }
             c.FillEllipse(16, 26, 8, 2, p.woodLight);                          // nắp
             c.FillRect(10, 25, 12, 1, p.accent2);
             BiomeTopDecor(c, p, biome, 9, 23, 26);

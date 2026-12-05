@@ -32,6 +32,64 @@ namespace InfiniteDungeon.Data.Instances
             return cleaned;
         }
 
+        private static readonly Regex TrailingNoteRegex = new Regex(@"\s*\(([^()]*)\)\s*$");
+
+        /// <summary>Bỏ phần ghi chú trong ngoặc ở cuối tên, ví dụ "Kiếm A (Ẩn: +25% ST)" thành "Kiếm A".</summary>
+        public static string StripNote(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            string cleaned = raw;
+            for (int i = 0; i < 4; i++)
+            {
+                var m = TrailingNoteRegex.Match(cleaned);
+                if (!m.Success || m.Index == 0) break;
+                cleaned = cleaned.Substring(0, m.Index);
+            }
+            return cleaned.Trim();
+        }
+
+        /// <summary>Lấy đặc tính ẩn từ ghi chú trong ngoặc; bỏ qua phần dịch tiếng Anh thuần túy.</summary>
+        public static string ExtractNote(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            string cleaned = StripRarityTags(raw);
+            string result = "";
+            for (int i = 0; i < 4; i++)
+            {
+                var m = TrailingNoteRegex.Match(cleaned);
+                if (!m.Success || m.Index == 0) break;
+                string note = m.Groups[1].Value.Trim();
+                cleaned = cleaned.Substring(0, m.Index);
+
+                int hidden = note.IndexOf("Ẩn:", StringComparison.Ordinal);
+                if (hidden >= 0) note = note.Substring(hidden + 3).Trim();
+                else if (IsPlainAscii(note)) continue;
+
+                result = string.IsNullOrEmpty(result) ? note : note + "; " + result;
+            }
+            return result;
+        }
+
+        private static bool IsPlainAscii(string s)
+        {
+            foreach (char c in s)
+            {
+                if (c > 127 || char.IsDigit(c) || c == '%' || c == '+') return false;
+            }
+            return true;
+        }
+
+        public string GetNote()
+        {
+            switch (kind)
+            {
+                case ItemKind.WEAPON: return ExtractNote(weapon?.weaponName);
+                case ItemKind.GEAR: return ExtractNote(gear?.equipmentName);
+                case ItemKind.BAG: return ExtractNote(bag?.name);
+                default: return "";
+            }
+        }
+
         public static InventoryItemInstance CreateWeapon(WeaponItemInstance w) => new InventoryItemInstance { kind = ItemKind.WEAPON, weapon = w };
         public static InventoryItemInstance CreateGear(EquipmentItemInstance g) => new InventoryItemInstance { kind = ItemKind.GEAR, gear = g };
         public static InventoryItemInstance CreateBag(BagData b) => new InventoryItemInstance { kind = ItemKind.BAG, bag = b };
@@ -44,9 +102,9 @@ namespace InfiniteDungeon.Data.Instances
         {
             switch (kind)
             {
-                case ItemKind.WEAPON: return StripRarityTags(weapon?.weaponName) ?? "Weapon";
-                case ItemKind.GEAR: return StripRarityTags(gear?.equipmentName) ?? "Gear";
-                case ItemKind.BAG: return StripRarityTags(bag?.name) ?? "Bag";
+                case ItemKind.WEAPON: return StripNote(StripRarityTags(weapon?.weaponName));
+                case ItemKind.GEAR: return StripNote(StripRarityTags(gear?.equipmentName));
+                case ItemKind.BAG: return StripNote(StripRarityTags(bag?.name));
                 case ItemKind.RUNE: return StripRarityTags(rune?.runeName) ?? "Rune";
                 case ItemKind.PET: return StripRarityTags(pet?.petName) ?? "Pet";
                 case ItemKind.PET_FOOD: return StripRarityTags(petFood?.foodName) ?? "Pet Food";

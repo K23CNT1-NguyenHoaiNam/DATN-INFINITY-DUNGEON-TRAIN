@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using TMPro;
 using InfiniteDungeon.Core;
 using InfiniteDungeon.Data.Database;
@@ -12,7 +12,8 @@ namespace InfiniteDungeon.Dungeon
     public class WishingWellStation2D : MonoBehaviour
     {
         private int _currentWishCost = 5; // Bắt đầu từ 5 Đồng Vàng, mỗi lần tăng thêm 5 (5, 10, 15, 20...)
-        private TextMeshPro _promptTmp;
+        private WorldPlate _namePlate;
+        private WorldPlate _promptPlate;
         private bool _isPlayerInRange = false;
         private PlayerController2D _nearbyPlayer;
         private SpriteRenderer _sr;
@@ -31,34 +32,34 @@ namespace InfiniteDungeon.Dungeon
 
         private void Start()
         {
-            var promptObj = new GameObject("WellPrompt");
-            promptObj.transform.SetParent(transform, false);
-            promptObj.transform.localPosition = new Vector3(0, 2.3f, 0);
+            Color cyan = new Color(0.30f, 0.80f, 1f, 1f);
+            _namePlate = WorldPlate.Create(transform, "WellNamePlate", new Vector3(0f, 2.45f, 0f), 15, 2.0f, 4.6f);
+            _namePlate.SetContent("<color=#BAE6FD><b>GIẾNG ƯỚC NGUYỆN</b></color>", new Color(0.04f, 0.14f, 0.24f, 0.96f), cyan);
 
-            _promptTmp = promptObj.AddComponent<TextMeshPro>();
-            _promptTmp.enableWordWrapping = false;
-            _promptTmp.alignment = TextAlignmentOptions.Center;
-            _promptTmp.fontSize = 3.2f;
-            _promptTmp.lineSpacing = 12f;
-            if (GameFontManager.VietnameseFont != null) _promptTmp.font = GameFontManager.VietnameseFont;
-            _promptTmp.sortingOrder = 15;
-            _promptTmp.outlineColor = Color.black;
-            _promptTmp.outlineWidth = 0.25f;
-
+            _promptPlate = WorldPlate.Create(transform, "WellPromptPlate", new Vector3(0f, 3.15f, 0f), 15, 1.5f, 5.2f);
+            _promptPlate.SetVisible(false);
             UpdatePrompt();
         }
 
         private void UpdatePrompt()
         {
-            if (_promptTmp == null) return;
-            _promptTmp.text = $"<color=#38BDF8><b>GIẾNG ƯỚC NGUYỆN MA THUẬT</b></color>\n<size=2.2><color=#FCD34D>[E / F]</color> Thả <color=#FBBF24><b>{_currentWishCost} Vàng</b></color> Cầu Nguyện</size>";
+            if (_promptPlate == null) return;
+            _promptPlate.SetContent($"<color=#FCD34D><b>[E]</b></color> Thả <color=#FBBF24><b>{_currentWishCost} Vàng</b></color> để cầu nguyện",
+                new Color(0.04f, 0.06f, 0.11f, 0.96f), new Color(0.98f, 0.82f, 0.25f, 1f));
         }
 
+        private bool InteractPressed()
+        {
+            if (Input.GetKeyDown(KeyCode.E)) return true;
+            return Input.GetKeyDown(KeyCode.F) && FloorItemPickup2D.InRangeCount == 0;
+        }
         private void Update()
         {
+            if (_promptPlate != null) _promptPlate.SetVisible(_isPlayerInRange);
+
             if (_isPlayerInRange && _nearbyPlayer != null && _nearbyPlayer.IsAlive)
             {
-                if (Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.E))
+                if (InteractPressed())
                 {
                     PerformWish();
                 }
@@ -112,8 +113,8 @@ namespace InfiniteDungeon.Dungeon
             LootDropManager.Instance?.SpawnFloorItem(spawnPos, wishItem);
 
             string rarityColor = wishRarity == Rarity.LEGENDARY ? "#F59E0B" : (wishRarity == Rarity.EPIC ? "#A855F7" : (wishRarity == Rarity.RARE ? "#3B82F6" : "#10B981"));
-            FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.8f, $"<color={rarityColor}>HỒ NƯỚC BAN TẶNG: {wishItem.GetName()} [{wishRarity}]!</color>", Color.white);
-            HUDManager.Instance?.ShowWaveBanner($"ƯỚC NGUYỆN (-{costPaid} VÀNG): NHẬN {wishItem.GetName()} [{wishRarity}]! (Lần sau: {_currentWishCost} Vàng)");
+            FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.8f, $"<color={rarityColor}>{wishItem.GetName()}</color>", Color.white);
+            HUDManager.Instance?.ShowWaveBanner($"ƯỚC NGUYỆN -{costPaid} VÀNG\n<color={rarityColor}>{wishItem.GetName()}</color>   <size=70%>Lần sau: {_currentWishCost} Vàng</size>");
         }
 
         private void OnTriggerEnter2D(Collider2D collision)

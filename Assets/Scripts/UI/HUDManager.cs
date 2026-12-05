@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using InfiniteDungeon.Entities;
@@ -661,45 +661,62 @@ namespace InfiniteDungeon.UI
 
         private void EnsureLevelBadge(Transform hudCanvasTr)
         {
-            if (levelText == null) return;
-
             Transform badgeTr = hudCanvasTr.Find("HUD_LevelBadgeFrame");
             GameObject badgeGo;
             if (badgeTr == null)
             {
-                badgeGo = new GameObject("HUD_LevelBadgeFrame", typeof(RectTransform), typeof(Image));
+                badgeGo = new GameObject("HUD_LevelBadgeFrame", typeof(RectTransform), typeof(Image), typeof(Outline));
                 badgeGo.transform.SetParent(hudCanvasTr, false);
             }
             else
             {
                 badgeGo = badgeTr.gameObject;
+                if (badgeGo.GetComponent<Image>() == null) badgeGo.AddComponent<Image>();
+                if (badgeGo.GetComponent<Outline>() == null) badgeGo.AddComponent<Outline>();
             }
 
+            // Huy hiệu Cấp độ nằm ngay bên phải thanh kinh nghiệm
             var brt = badgeGo.GetComponent<RectTransform>();
             brt.anchorMin = new Vector2(0f, 1f);
             brt.anchorMax = new Vector2(0f, 1f);
             brt.pivot = new Vector2(0f, 1f);
-            brt.anchoredPosition = new Vector2(360f, -22f);
-            brt.sizeDelta = new Vector2(140f, 32f);
+            brt.anchoredPosition = new Vector2(360f, -75f);
+            brt.sizeDelta = new Vector2(92f, 26f);
 
             var bImg = badgeGo.GetComponent<Image>();
-            bImg.color = new Color(0.06f, 0.08f, 0.16f, 0.92f);
+            bImg.color = new Color(0.10f, 0.08f, 0.04f, 0.97f);
             bImg.raycastTarget = false;
+            var bOut = badgeGo.GetComponent<Outline>();
+            bOut.effectColor = new Color(0.98f, 0.76f, 0.20f, 1f);
+            bOut.effectDistance = new Vector2(2f, -2f);
 
-            if (levelText.transform.parent != badgeGo.transform)
+            TextMeshProUGUI label;
+            var labelTr = badgeGo.transform.Find("LevelLabel");
+            if (labelTr == null)
             {
-                levelText.transform.SetParent(badgeGo.transform, false);
+                var lg = new GameObject("LevelLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
+                lg.transform.SetParent(badgeGo.transform, false);
+                label = lg.GetComponent<TextMeshProUGUI>();
             }
-            var lrt = levelText.GetComponent<RectTransform>();
+            else label = labelTr.GetComponent<TextMeshProUGUI>();
+
+            var lrt = label.rectTransform;
             lrt.anchorMin = Vector2.zero;
             lrt.anchorMax = Vector2.one;
-            lrt.pivot = new Vector2(0.5f, 0.5f);
-            lrt.offsetMin = Vector2.zero;
-            lrt.offsetMax = Vector2.zero;
-            levelText.alignment = TextAlignmentOptions.Center;
-            levelText.fontSize = UIFontConfig.HUD_LEVEL_FONT_SIZE;
-        }
+            lrt.offsetMin = new Vector2(2f, 0f);
+            lrt.offsetMax = new Vector2(-2f, 0f);
+            label.alignment = TextAlignmentOptions.Center;
+            label.enableWordWrapping = false;
+            label.overflowMode = TextOverflowModes.Overflow;
+            label.fontSize = 16f;
+            label.fontStyle = FontStyles.Bold;
+            label.raycastTarget = false;
+            if (GameFontManager.VietnameseFont != null) label.font = GameFontManager.VietnameseFont;
 
+            // Ẩn Text cấp độ cũ (không hiển thị được) và dùng nhãn mới
+            if (levelText != null && levelText != label) levelText.gameObject.SetActive(false);
+            levelText = label;
+        }
         private void EnsureGoldBadge(Transform hudCanvasTr)
         {
             Transform badgeTr = hudCanvasTr.Find("HUD_GoldBadgeFrame");
@@ -718,7 +735,7 @@ namespace InfiniteDungeon.UI
             brt.anchorMin = new Vector2(0f, 1f);
             brt.anchorMax = new Vector2(0f, 1f);
             brt.pivot = new Vector2(0f, 1f);
-            brt.anchoredPosition = new Vector2(360f, -56f);
+            brt.anchoredPosition = new Vector2(360f, -22f);
             brt.sizeDelta = new Vector2(140f, 32f);
 
             var bImg = badgeGo.GetComponent<Image>();
@@ -809,18 +826,35 @@ namespace InfiniteDungeon.UI
             var bannerBgTr = parent.Find("HUD_BannerBackingPanel");
             if (bannerBgTr == null)
             {
-                var bgGo = new GameObject("HUD_BannerBackingPanel", typeof(RectTransform), typeof(Image));
+                var bgGo = new GameObject("HUD_BannerBackingPanel", typeof(RectTransform), typeof(Image), typeof(Outline));
                 bgGo.transform.SetParent(parent, false);
                 int bannerIdx = bannerText.transform.GetSiblingIndex();
                 bgGo.transform.SetSiblingIndex(Mathf.Max(0, bannerIdx));
 
                 var img = bgGo.GetComponent<Image>();
-                img.color = new Color(0.04f, 0.07f, 0.13f, 0.94f);
+                img.color = new Color(0.05f, 0.07f, 0.12f, 0.96f);
                 img.raycastTarget = false;
+
+                var ol = bgGo.GetComponent<Outline>();
+                ol.effectColor = new Color(0.98f, 0.78f, 0.22f, 1f);
+                ol.effectDistance = new Vector2(2f, -2f);
+
+                // Dải nhấn vàng phía trên khung (kiểu ruy-băng pixel)
+                var strip = new GameObject("TopStrip", typeof(RectTransform), typeof(Image));
+                strip.transform.SetParent(bgGo.transform, false);
+                var srt = strip.GetComponent<RectTransform>();
+                srt.anchorMin = new Vector2(0f, 1f);
+                srt.anchorMax = new Vector2(1f, 1f);
+                srt.pivot = new Vector2(0.5f, 1f);
+                srt.sizeDelta = new Vector2(-8f, 4f);
+                srt.anchoredPosition = new Vector2(0f, -4f);
+                var simg = strip.GetComponent<Image>();
+                simg.color = new Color(0.98f, 0.78f, 0.22f, 0.85f);
+                simg.raycastTarget = false;
+
                 bgGo.SetActive(false);
             }
         }
-
         private void EnsureControlsGuideBanner()
         {
             Transform guideTr = null;
@@ -838,7 +872,7 @@ namespace InfiniteDungeon.UI
                 {
                     if (GameFontManager.VietnameseFont != null) gText.font = GameFontManager.VietnameseFont;
                     gText.fontSize = UIFontConfig.HUD_GUIDE_BANNER_FONT_SIZE;
-                    gText.text = "<b><color=#FDE047>[WASD]</color> Di chuyển   |   <color=#F87171>[Chuột Trái / Space]</color> Tấn công   |   <color=#38BDF8>[Shift]</color> Lướt   |   <color=#A855F7>[Z]</color> Đổi chế độ đánh   |   <color=#FB923C>[B / Tab]</color> Túi đồ   |   <color=#4ADE80>[F]</color> Rương</b>";
+                    gText.text = "<b><color=#FDE047>[WASD]</color> Di chuyển   |   <color=#F87171>[Chuột Trái / Space]</color> Tấn công   |   <color=#38BDF8>[Shift]</color> Lướt   |   <color=#A855F7>[Z]</color> Đổi chế độ đánh   |   <color=#FB923C>[B / Tab]</color> Túi đồ   |   <color=#4ADE80>[F]</color> Nhặt   |   <color=#C084FC>[E]</color> NPC</b>";
                     gText.alignment = TextAlignmentOptions.Center;
                 }
 
@@ -933,8 +967,8 @@ namespace InfiniteDungeon.UI
             // Level & XP Bar with smooth interpolation
             if (levelText != null)
             {
-                levelText.fontSize = UIFontConfig.HUD_LEVEL_FONT_SIZE;
-                levelText.text = $"<color=#FBBF24><b>CẤP {run.level}</b></color>";
+                levelText.fontSize = 16f;
+                levelText.text = $"<color=#FBBF24><b>CẤP</b></color> <color=#FFFFFF><b>{run.level}</b></color>";
             }
             float targetXpRatio = Mathf.Clamp01((float)run.xp / Mathf.Max(1, run.xpToNextLevel));
             if (xpSlider != null)
@@ -1038,45 +1072,63 @@ namespace InfiniteDungeon.UI
             }
         }
 
+        private string _lastBannerMessage;
+        private float _lastBannerTime = -10f;
+
         public void ShowWaveBanner(string message)
         {
             // Tuyệt đối không hiển thị banner thông báo khi đang ở Menu Chính
             if (MainMenuUI.Instance != null && MainMenuUI.Instance.IsOpen) return;
+            if (bannerText == null || string.IsNullOrEmpty(message)) return;
 
-            if (bannerText != null)
+            // Chống lặp cùng một thông báo liên tiếp gây nhấp nháy
+            if (message == _lastBannerMessage && Time.unscaledTime - _lastBannerTime < 0.35f) return;
+            _lastBannerMessage = message;
+            _lastBannerTime = Time.unscaledTime;
+
+            EnsureBannerFrame();
+
+            const float BANNER_TOP = 118f;   // cách mép trên màn hình, nằm dưới thanh trạng thái, không đè lên Túi Đồ
+            const float MAX_WIDTH = 760f;
+
+            bannerText.enableWordWrapping = true;
+            bannerText.overflowMode = TextOverflowModes.Overflow;
+            bannerText.fontSize = UIFontConfig.HUD_WAVE_BANNER_FONT_SIZE * 0.8f;
+            bannerText.text = message;
+            bannerText.color = new Color(1f, 0.92f, 0.45f);
+            bannerText.alignment = TextAlignmentOptions.Center;
+
+            Vector2 pv = bannerText.GetPreferredValues(message, MAX_WIDTH, 0f);
+            float tw = Mathf.Min(pv.x, MAX_WIDTH) + 10f;
+            float th = pv.y + 4f;
+
+            var textRt = bannerText.rectTransform;
+            textRt.anchorMin = new Vector2(0.5f, 1f);
+            textRt.anchorMax = new Vector2(0.5f, 1f);
+            textRt.pivot = new Vector2(0.5f, 1f);
+            textRt.sizeDelta = new Vector2(tw, th);
+            textRt.anchoredPosition = new Vector2(0f, -(BANNER_TOP + 14f));
+
+            var parent = bannerText.transform.parent;
+            var bannerBgTr = parent != null ? parent.Find("HUD_BannerBackingPanel") : null;
+            if (bannerBgTr != null)
             {
-                EnsureBannerFrame();
-
-                bannerText.fontSize = UIFontConfig.HUD_WAVE_BANNER_FONT_SIZE;
-                bannerText.text = message;
-                bannerText.color = new Color(1f, 0.92f, 0.35f); // Vàng kim sáng rực rỡ, không bị tối
-                bannerText.alignment = TextAlignmentOptions.Center;
-
-                var parent = bannerText.transform.parent;
-                var bannerBgTr = parent != null ? parent.Find("HUD_BannerBackingPanel") : null;
-                if (bannerBgTr != null)
+                var bgRt = bannerBgTr.GetComponent<RectTransform>();
+                if (bgRt != null)
                 {
-                    bannerText.ForceMeshUpdate();
-                    float textW = Mathf.Clamp(bannerText.preferredWidth + 60f, 320f, 960f);
-                    var bgRt = bannerBgTr.GetComponent<RectTransform>();
-                    if (bgRt != null)
-                    {
-                        var textRt = bannerText.rectTransform;
-                        bgRt.anchorMin = textRt.anchorMin;
-                        bgRt.anchorMax = textRt.anchorMax;
-                        bgRt.pivot = textRt.pivot;
-                        bgRt.anchoredPosition = textRt.anchoredPosition;
-                        bgRt.sizeDelta = new Vector2(textW, 54f);
-                    }
-                    bannerBgTr.gameObject.SetActive(true);
+                    bgRt.anchorMin = new Vector2(0.5f, 1f);
+                    bgRt.anchorMax = new Vector2(0.5f, 1f);
+                    bgRt.pivot = new Vector2(0.5f, 1f);
+                    bgRt.sizeDelta = new Vector2(tw + 56f, th + 28f);
+                    bgRt.anchoredPosition = new Vector2(0f, -BANNER_TOP);
                 }
-
-                bannerText.gameObject.SetActive(true);
-                CancelInvoke(nameof(HideBanner));
-                Invoke(nameof(HideBanner), 2.5f);
+                bannerBgTr.gameObject.SetActive(true);
             }
-        }
 
+            bannerText.gameObject.SetActive(true);
+            CancelInvoke(nameof(HideBanner));
+            Invoke(nameof(HideBanner), 2.6f);
+        }
         private void HideBanner()
         {
             if (bannerText != null)

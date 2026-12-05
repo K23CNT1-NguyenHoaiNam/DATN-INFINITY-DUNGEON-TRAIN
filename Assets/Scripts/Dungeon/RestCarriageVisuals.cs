@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace InfiniteDungeon.Dungeon
@@ -36,6 +36,7 @@ namespace InfiniteDungeon.Dungeon
         // =========================================================================
         public static Sprite GetMerchantSprite()
         {
+            if (true) return RestCarriageArt.GetMerchantStall();
             if (_merchantSprite != null) return _merchantSprite;
 
             int w = 54, h = 54;
@@ -163,6 +164,7 @@ namespace InfiniteDungeon.Dungeon
         // =========================================================================
         public static Sprite GetBlacksmithSprite()
         {
+            if (true) return RestCarriageArt.GetForge();
             if (_blacksmithSprite != null) return _blacksmithSprite;
 
             int w = 54, h = 54;
@@ -251,6 +253,7 @@ namespace InfiniteDungeon.Dungeon
         // =========================================================================
         public static Sprite GetWishingWellSprite()
         {
+            if (true) return RestCarriageArt.GetWell();
             if (_wishingWellSprite != null) return _wishingWellSprite;
 
             int w = 58, h = 58;
@@ -397,6 +400,7 @@ namespace InfiniteDungeon.Dungeon
         // =========================================================================
         public static Sprite GetPedestalSprite()
         {
+            if (true) return RestCarriageArt.GetPedestal();
             if (_pedestalSprite != null) return _pedestalSprite;
 
             int w = 24, h = 20;
@@ -488,6 +492,7 @@ namespace InfiniteDungeon.Dungeon
         // =========================================================================
         public static Sprite GetLuxuryFloorSprite()
         {
+            if (true) return RestCarriageArt.GetWoodFloor();
             if (_luxuryFloorSprite != null) return _luxuryFloorSprite;
 
             int w = 64, h = 64;
@@ -544,6 +549,7 @@ namespace InfiniteDungeon.Dungeon
         // =========================================================================
         public static Sprite GetLuxuryWallSprite()
         {
+            if (true) return RestCarriageArt.GetWallPanel();
             if (_luxuryWallSprite != null) return _luxuryWallSprite;
 
             int w = 64, h = 64;
@@ -599,6 +605,7 @@ namespace InfiniteDungeon.Dungeon
         // =========================================================================
         public static Sprite GetLuxuryWindowSprite()
         {
+            if (true) return RestCarriageArt.GetWallWindow();
             if (_luxuryWindowSprite != null) return _luxuryWindowSprite;
 
             int w = 48, h = 64;
