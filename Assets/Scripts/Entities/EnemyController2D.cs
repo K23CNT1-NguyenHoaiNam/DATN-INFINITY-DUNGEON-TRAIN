@@ -32,6 +32,8 @@ namespace InfiniteDungeon.Entities
         private Vector3 _baseScale = Vector3.one;
         private float _flinchTimer = 0f;
         private float _telegraphTimer = 0f;
+        private float _spawnAge = 0f;
+        private BossAuraPulse _bossAura;
 
         public static readonly System.Collections.Generic.List<EnemyController2D> ActiveEnemies = new System.Collections.Generic.List<EnemyController2D>(64);
 
@@ -84,6 +86,7 @@ namespace InfiniteDungeon.Entities
             _isDead = false;
             _flinchTimer = 0f;
             _telegraphTimer = 0f;
+            _spawnAge = 0f;
 
             ConfigureVisuals(stats.type, stats.isBoss);
 
@@ -298,6 +301,7 @@ namespace InfiniteDungeon.Entities
 
             _baseColor = customTint;
             PixelArtIconRegistry.AttachGroundShadow(transform, -0.42f, boss ? 1.1f : 0.85f);
+            if (boss) EnsureBossAura();
             _baseScale = new Vector3(scale, scale, 1f);
             transform.localScale = _baseScale;
             if (_spriteRenderer != null)
@@ -308,10 +312,38 @@ namespace InfiniteDungeon.Entities
             }
         }
 
+        private void EnsureBossAura()
+        {
+            var existing = transform.Find("BossAura");
+            GameObject go;
+            if (existing != null) go = existing.gameObject;
+            else
+            {
+                go = new GameObject("BossAura");
+                go.transform.SetParent(transform, false);
+                go.AddComponent<SpriteRenderer>();
+                go.AddComponent<BossAuraPulse>();
+            }
+            go.transform.localPosition = new Vector3(0f, -0.38f, 0f);
+            var sr = go.GetComponent<SpriteRenderer>();
+            sr.sprite = PixelArtWorldVisuals.GetBossAuraSprite();
+            sr.sortingOrder = 1;
+            _bossAura = go.GetComponent<BossAuraPulse>();
+        }
+
+        public void SetBossEnraged()
+        {
+            if (_bossAura != null) _bossAura.SetEnraged(true);
+            PixelBurstFx.SpawnRing(transform.position, new Color(1f, 0.2f, 0.15f, 1f), 0.6f, 6.5f, 0.6f);
+            FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 1.2f, "BOSS NỔI GIẬN!", new Color(1f, 0.3f, 0.2f));
+            CameraFollow2D.Instance?.Shake(0.25f, 0.4f);
+        }
+
         private void Update()
         {
             if (Time.timeScale <= 0f) return;
             if (_isDead) return;
+            _spawnAge += Time.deltaTime;
 
             _statusManager.Update(Time.deltaTime);
 
@@ -384,6 +416,14 @@ namespace InfiniteDungeon.Entities
                     transform.localScale = new Vector3(_baseScale.x * (1f - breath * 0.5f), _baseScale.y * (1f + breath), 1f);
                 }
             }
+
+            if (_spawnAge < 0.28f)
+            {
+                float k = _spawnAge / 0.28f;
+                float pop = 1f + 2.2f * Mathf.Pow(k - 1f, 3f) + 1.2f * Mathf.Pow(k - 1f, 2f);
+                pop = Mathf.Clamp(pop, 0.01f, 1.3f);
+                transform.localScale = new Vector3(transform.localScale.x * pop, transform.localScale.y * pop, 1f);
+            }
         }
 
         public void TakeDamage(int damage, bool isCrit, Vector2 hitSource, float knockback)
@@ -406,6 +446,8 @@ namespace InfiniteDungeon.Entities
                 Vector2 kbDir = ((Vector2)transform.position - hitSource).normalized;
                 _rb.AddForce(kbDir * knockback, ForceMode2D.Impulse);
             }
+
+            PixelBurstFx.SpawnChips(transform.position, _baseColor, isCrit ? 6 : 3, isCrit ? 1.2f : 0.8f);
 
             // Show floating damage number
             FloatingTextManager2D.Instance?.SpawnDamageText(transform.position, damage, isCrit);
@@ -443,6 +485,9 @@ namespace InfiniteDungeon.Entities
                 CameraFollow2D.Instance?.Shake(0.35f, 0.45f);
             }
 
+            PixelBurstFx.SpawnChips(transform.position, _baseColor, isBoss ? 22 : 9, isBoss ? 1.7f : 1f);
+            PixelBurstFx.SpawnRing(transform.position, new Color(1f, 0.9f, 0.7f, 0.9f), 0.3f, isBoss ? 4.5f : 1.6f, isBoss ? 0.55f : 0.3f);
+
             // Notify Dungeon / Room Manager
             OnDeath?.Invoke(this);
 
@@ -460,6 +505,7 @@ namespace InfiniteDungeon.Entities
             if (_spriteRenderer != null && !_isDead)
             {
                 _telegraphTimer = 0.35f;
+                PixelBurstFx.SpawnRing(transform.position + Vector3.down * 0.3f, new Color(1f, 0.4f, 0.2f, 0.9f), 0.5f, isBoss ? 3.4f : 1.9f, 0.34f);
                 _spriteRenderer.color = new Color(1f, 0.4f, 0.1f); // Warning attack telegraph flash
                 CancelInvoke(nameof(ResetColor));
                 Invoke(nameof(ResetColor), 0.22f);

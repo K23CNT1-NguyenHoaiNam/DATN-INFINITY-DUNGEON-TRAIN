@@ -1303,6 +1303,10 @@ namespace InfiniteDungeon.Core
                     c.ApplyOutline(OutlineCol);
                     break;
 
+                case "chip":
+                    c.FillRect(7, 7, 6, 6, Color.white);
+                    break;
+
                 case "lightning":
                     c.ThickLine(12, 17, 7, 10, 1, Hex("#FACC15"));
                     c.Line(7, 10, 12, 10, Color.white);
@@ -1382,7 +1386,7 @@ namespace InfiniteDungeon.Core
         // =========================================================================
         // MINI PIXEL CANVAS RASTERIZER
         // =========================================================================
-        private sealed class PixCanvas
+        internal sealed class PixCanvas
         {
             public readonly int w;
             public readonly int h;

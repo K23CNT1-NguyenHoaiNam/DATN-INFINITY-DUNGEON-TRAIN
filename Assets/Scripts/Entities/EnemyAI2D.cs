@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using InfiniteDungeon.Combat;
 using InfiniteDungeon.Core;
 
@@ -87,8 +87,56 @@ namespace InfiniteDungeon.Entities
         private Vector2 _chargeDir;
         private float _chargeDuration = 0f;
 
+        private bool _isLeapWindup = false;
+        private bool _isLeaping = false;
+        private float _leapTimer = 0f;
+        private bool _leapHit = false;
+        private Vector2 _leapDir;
+        private float _leapCooldown = 1.5f;
+
         private void UpdateMeleeBehavior(Vector2 dir, float dist)
         {
+            _leapCooldown -= Time.deltaTime;
+            if (_isLeapWindup)
+            {
+                _controller.Rb.velocity = Vector2.zero;
+                _leapTimer -= Time.deltaTime;
+                if (_leapTimer <= 0f)
+                {
+                    _isLeapWindup = false;
+                    _isLeaping = true;
+                    _leapTimer = 0.30f;
+                    _leapHit = false;
+                    _leapDir = dir;
+                }
+                return;
+            }
+            if (_isLeaping)
+            {
+                _leapTimer -= Time.deltaTime;
+                _controller.Rb.velocity = _leapDir * (_controller.moveSpeed * 0.115f);
+                if (!_leapHit && dist < 1.35f)
+                {
+                    _leapHit = true;
+                    var lp = _playerTransform.GetComponent<PlayerController2D>();
+                    if (lp != null && lp.IsAlive) lp.TakeDamage(Mathf.RoundToInt(_controller.contactDamage * 1.25f));
+                }
+                if (_leapTimer <= 0f || _leapHit)
+                {
+                    _isLeaping = false;
+                    _controller.Rb.velocity = Vector2.zero;
+                    _leapCooldown = 2.6f;
+                }
+                return;
+            }
+            if (_leapCooldown <= 0f && dist > 2.8f && dist < 5.2f && !_isWindingUp)
+            {
+                _isLeapWindup = true;
+                _leapTimer = 0.28f;
+                _controller.TelegraphAttack();
+                return;
+            }
+
             if (_isWindingUp)
             {
                 // Khi vung đòn, vẫn giữ quán tính trượt nhẹ về phía trước để áp sát mục tiêu
@@ -204,6 +252,31 @@ namespace InfiniteDungeon.Entities
             }
         }
 
+        private float _strafeTimer = 1f;
+        private float _strafeSign = 1f;
+
+        private System.Collections.IEnumerator BurstFire(int shots, float gap)
+        {
+            for (int i = 0; i < shots; i++)
+            {
+                if (_controller == null || !_controller.IsAlive || _playerTransform == null) yield break;
+                Vector2 d = ((Vector2)_playerTransform.position - (Vector2)transform.position).normalized;
+                ShootProjectile(d);
+                yield return new WaitForSeconds(gap);
+            }
+        }
+
+        private void ShootFan(Vector2 dir, int count, float spreadDeg)
+        {
+            float baseAng = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            for (int i = 0; i < count; i++)
+            {
+                float off = count == 1 ? 0f : -spreadDeg * 0.5f + i * (spreadDeg / (count - 1));
+                float a = (baseAng + off) * Mathf.Deg2Rad;
+                ShootProjectile(new Vector2(Mathf.Cos(a), Mathf.Sin(a)));
+            }
+        }
+
         private void UpdateRangedBehavior(Vector2 dir, float dist)
         {
             // TĂNG TẦM TRUY ĐUỔI THÊM 30% CHO QUÁI ĐÁNH XA (từ 5.8f lên 7.6f):
@@ -229,14 +302,17 @@ namespace InfiniteDungeon.Entities
             }
             else
             {
-                _controller.Rb.velocity = Vector2.zero; // Đứng yên ngắm bắn
+                _strafeTimer -= Time.deltaTime;
+                if (_strafeTimer <= 0f) { _strafeTimer = Random.Range(0.9f, 1.8f); _strafeSign = -_strafeSign; }
+                Vector2 perp = new Vector2(-dir.y, dir.x) * _strafeSign;
+                _controller.Rb.velocity = perp * (_controller.moveSpeed * 0.028f); // Di chuyển ngang né đòn
             }
 
             // Chỉ bắn khi người chơi thực sự nằm trong cự ly tầm đánh
             if (dist <= RANGED_ATTACK_RANGE && _actionCooldownTimer <= 0f)
             {
-                _actionCooldownTimer = 1.9f;
-                ShootProjectile(dir);
+                _actionCooldownTimer = 2.3f;
+                StartCoroutine(BurstFire(3, 0.13f));
             }
         }
 
@@ -264,8 +340,8 @@ namespace InfiniteDungeon.Entities
             if (dist <= CASTER_ATTACK_RANGE && _actionCooldownTimer <= 0f)
             {
                 _actionCooldownTimer = 2.8f;
-                // Cast AOE effect at player position
-                ShootProjectile(dir);
+                _controller.TelegraphAttack();
+                ShootFan(dir, 3, 28f);
             }
         }
 
@@ -459,8 +535,16 @@ namespace InfiniteDungeon.Entities
         private float _bossTelegraphTimer = 0f;
         private int _currentBossSkill = 0;
 
+        private bool _bossEnraged = false;
         private void UpdateBossBehavior(Vector2 dir, float dist)
         {
+            if (!_bossEnraged && _controller.currentHp < _controller.maxHp * 0.5f)
+            {
+                _bossEnraged = true;
+                _controller.moveSpeed *= 1.18f;
+                _controller.SetBossEnraged();
+                _bossSkillCooldown = 0.6f;
+            }
             // 1. Handling active Titan Charge (Skill 1)
             if (_isBossCharging)
             {
@@ -541,11 +625,11 @@ namespace InfiniteDungeon.Entities
             }
 
             // 4. Trigger Next Boss Skill (Tốc độ ra chiêu nhanh hơn 10%: Cooldown giảm 10% từ 2.0s xuống 1.8s)
-            _bossSkillCooldown -= Time.deltaTime;
+            _bossSkillCooldown -= Time.deltaTime * (_bossEnraged ? 1.35f : 1f);
             if (_bossSkillCooldown <= 0f)
             {
                 _currentBossSkill = _bossSkillStep;
-                _bossSkillStep = (_bossSkillStep + 1) % 4; // Cycles through 0, 1, 2, 3
+                _bossSkillStep = (_bossSkillStep + 1) % (_bossEnraged ? 5 : 4); // Chu kỳ 0..3, thêm chiêu 4 khi nổi giận
                 _isBossTelegraphing = true;
                 _bossTelegraphTimer = 0.40f; // Telegraph nhanh hơn 10% (trước 0.45s)
                 _controller.TelegraphAttack();
@@ -582,6 +666,14 @@ namespace InfiniteDungeon.Entities
                     CastAcidThornNova(dir);
                     _bossSkillCooldown = 2.50f;
                     break;
+
+                case 4:
+                    // Skill 5 (nổi giận): Song Vòng Bão Đạn + Dậm Chấn Động
+                    CastSpiralVoidBarrage(14, 0f);
+                    StartCoroutine(DelayedSpiral());
+                    TriggerShockwaveStomp();
+                    _bossSkillCooldown = 2.4f;
+                    break;
             }
         }
 
@@ -609,7 +701,13 @@ namespace InfiniteDungeon.Entities
             }
         }
 
-        private void CastSpiralVoidBarrage()
+        private System.Collections.IEnumerator DelayedSpiral()
+        {
+            yield return new WaitForSeconds(0.35f);
+            if (_controller != null && _controller.IsAlive) CastSpiralVoidBarrage(14, 13f);
+        }
+
+        private void CastSpiralVoidBarrage(int count = 10, float offsetDeg = 0f)
         {
             if (projectilePrefab == null)
             {
@@ -618,10 +716,9 @@ namespace InfiniteDungeon.Entities
             if (projectilePrefab == null) return;
 
             var skullSprite = Resources.Load<Sprite>("Sprites/projectile_dark_skull");
-            int count = 10;
             for (int i = 0; i < count; i++)
             {
-                float ang = (i * (360f / count)) * Mathf.Deg2Rad;
+                float ang = (i * (360f / count) + offsetDeg) * Mathf.Deg2Rad;
                 Vector2 fireDir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
                 var pObj = Instantiate(projectilePrefab, transform.position, Quaternion.identity);
                 var proj = pObj.GetComponent<Projectile2D>();

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using InfiniteDungeon.Core;
 
@@ -513,6 +513,7 @@ namespace InfiniteDungeon.Entities
                 }
             }
 
+            InfiniteDungeon.Core.PixelArtWorldVisuals.OutlinePixels(pixels, w, h);
             tex.SetPixels(pixels);
             tex.Apply();
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 16f);

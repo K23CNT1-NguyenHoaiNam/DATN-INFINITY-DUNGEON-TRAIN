@@ -76,6 +76,10 @@ namespace InfiniteDungeon.UI
         private bool _hasPreviewSprites = false;
 
         private int _lastToggleFrame = -1;
+        private Image _hpFill;
+        private Image _armorFill;
+        private TextMeshProUGUI _hpBarText;
+        private TextMeshProUGUI _armorBarText;
 
         public bool IsOpen => _isInventoryOpen;
 
@@ -140,6 +144,8 @@ namespace InfiniteDungeon.UI
         {
             if (_isInventoryOpen)
             {
+                UpdateTooltipFollow();
+
                 // Escape, B, I, Tab closes open inventory
                 if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.B) || Input.GetKeyDown(KeyCode.I) || Input.GetKeyDown(KeyCode.Tab))
                 {
@@ -286,7 +292,7 @@ namespace InfiniteDungeon.UI
                 string durStr = run.equippedWeapon != null ? $"{run.equippedWeapon.durability}/{run.equippedWeapon.maxDurability}" : "Không";
                 float effectiveArmorRegenInterval = Mathf.Max(1.0f, s.armorRegenInterval - s.armorRegenReduction);
                 statsText.text =
-                    $"<color=#55DDFF><b>THÔNG SỐ NHÂN VẬT</b></color>\n\n" +
+                    $"<size=60%>\n</size>" +
                     $"<color=#BBBBBB>Cấp độ:</color> <color=#FFDD55><b>{run.level}</b></color> <color=#888888>(Toa {run.currentCarriage})</color>\n" +
                     $"<color=#BBBBBB>Máu (HP):</color> <color=#FF5566><b>{Mathf.CeilToInt(s.currentHp)}</b></color> / <color=#DDDDDD>{s.maxHp}</color>\n" +
                     $"<color=#BBBBBB>Giáp:</color> <color=#38BDF8><b>{Mathf.CeilToInt(s.currentArmor)}</b></color> / <color=#BAE6FD>{s.maxArmor}</color>\n" +
@@ -300,6 +306,8 @@ namespace InfiniteDungeon.UI
                     $"<color=#BBBBBB>Số đạn:</color> <color=#CC88FF><b>{s.projectileCount}</b> (Xuyên {s.piercingCount + w.piercingCount})</color>\n" +
                     $"<color=#BBBBBB>Độ bền VK:</color> <color=#55FF88><b>{durStr}</b></color>";
             }
+
+            UpdateStatsBars(run);
 
             // 2. Draw Equipment Slots
             if (weaponSlot != null)
@@ -389,8 +397,187 @@ namespace InfiniteDungeon.UI
             slotUI.SetItem(gear != null ? InventoryItemInstance.CreateGear(gear) : null);
         }
 
+        private static void EnsurePixelOutline(GameObject go, Color col, float dist)
+        {
+            if (go == null) return;
+            var o = go.GetComponent<Outline>();
+            if (o == null) o = go.AddComponent<Outline>();
+            o.effectColor = col;
+            o.effectDistance = new Vector2(dist, -dist);
+        }
+
+        private static void StyleRibbon(Graphic g, Color bg)
+        {
+            if (g == null || g.transform.parent == null) return;
+            var parent = g.transform.parent;
+            string n = g.name + "_Ribbon";
+            var ex = parent.Find(n);
+            Image img;
+            if (ex == null)
+            {
+                var go = new GameObject(n, typeof(RectTransform), typeof(Image), typeof(Outline));
+                go.transform.SetParent(parent, false);
+                img = go.GetComponent<Image>();
+            }
+            else img = ex.GetComponent<Image>();
+            var rt = img.rectTransform;
+            var src = g.rectTransform;
+            rt.anchorMin = src.anchorMin; rt.anchorMax = src.anchorMax; rt.pivot = src.pivot;
+            rt.anchoredPosition = src.anchoredPosition; rt.sizeDelta = src.sizeDelta;
+            rt.localScale = Vector3.one;
+            img.color = bg;
+            img.raycastTarget = false;
+            var ol = img.GetComponent<Outline>();
+            ol.effectColor = new Color(0.07f, 0.09f, 0.14f, 1f);
+            ol.effectDistance = new Vector2(2f, -2f);
+            rt.SetSiblingIndex(g.transform.GetSiblingIndex());
+        }
+
+        private Image MakeBar(Transform parent, string name, float y, Color fillCol, out TextMeshProUGUI label)
+        {
+            var existing = parent.Find(name);
+            GameObject root;
+            if (existing != null) root = existing.gameObject;
+            else
+            {
+                root = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Outline));
+                root.transform.SetParent(parent, false);
+                var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+                fill.transform.SetParent(root.transform, false);
+                var txt = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+                txt.transform.SetParent(root.transform, false);
+            }
+            var rt = root.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.offsetMin = new Vector2(12f, 0f); rt.offsetMax = new Vector2(-12f, 0f);
+            rt.anchoredPosition = new Vector2(0f, y);
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, 16f);
+            var bg = root.GetComponent<Image>();
+            bg.color = new Color(0.03f, 0.04f, 0.07f, 1f); bg.raycastTarget = false;
+            var ol = root.GetComponent<Outline>();
+            ol.effectColor = new Color(0.07f, 0.09f, 0.14f, 1f); ol.effectDistance = new Vector2(1.5f, -1.5f);
+
+            var fi = root.transform.Find("Fill").GetComponent<Image>();
+            var frt = fi.GetComponent<RectTransform>();
+            frt.anchorMin = new Vector2(0f, 0f); frt.anchorMax = new Vector2(1f, 1f);
+            frt.pivot = new Vector2(0f, 0.5f);
+            frt.offsetMin = new Vector2(2f, 2f); frt.offsetMax = new Vector2(-2f, -2f);
+            fi.color = fillCol; fi.raycastTarget = false;
+
+            label = root.transform.Find("Text").GetComponent<TextMeshProUGUI>();
+            var lrt = label.GetComponent<RectTransform>();
+            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one; lrt.sizeDelta = Vector2.zero;
+            label.alignment = TextAlignmentOptions.Center;
+            label.fontSize = 11f; label.fontStyle = FontStyles.Bold;
+            label.color = Color.white; label.raycastTarget = false;
+            if (GameFontManager.VietnameseFont != null) label.font = GameFontManager.VietnameseFont;
+            return fi;
+        }
+
+        private void EnsureStatsDecor()
+        {
+            if (panelRoot == null) return;
+            var sp = panelRoot.transform.Find("StatsPanel");
+            if (sp == null) return;
+
+            var hdr = sp.Find("StatsRibbon");
+            if (hdr == null)
+            {
+                var go = new GameObject("StatsRibbon", typeof(RectTransform), typeof(Image), typeof(Outline));
+                go.transform.SetParent(sp, false);
+                var txt = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+                txt.transform.SetParent(go.transform, false);
+                var tt = txt.GetComponent<TextMeshProUGUI>();
+                tt.text = "THÔNG SỐ NHÂN VẬT"; tt.fontSize = 14f; tt.fontStyle = FontStyles.Bold;
+                tt.alignment = TextAlignmentOptions.Center; tt.color = new Color(1f, 0.9f, 0.55f); tt.raycastTarget = false;
+                if (GameFontManager.VietnameseFont != null) tt.font = GameFontManager.VietnameseFont;
+                var trt = txt.GetComponent<RectTransform>();
+                trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.sizeDelta = Vector2.zero;
+                hdr = go.transform;
+            }
+            var hrt = hdr.GetComponent<RectTransform>();
+            hrt.anchorMin = new Vector2(0f, 1f); hrt.anchorMax = new Vector2(1f, 1f);
+            hrt.pivot = new Vector2(0.5f, 1f);
+            hrt.offsetMin = new Vector2(8f, 0f); hrt.offsetMax = new Vector2(-8f, 0f);
+            hrt.anchoredPosition = new Vector2(0f, -8f);
+            hrt.sizeDelta = new Vector2(hrt.sizeDelta.x, 26f);
+            var hImg = hdr.GetComponent<Image>(); hImg.color = new Color(0.14f, 0.32f, 0.55f, 1f); hImg.raycastTarget = false;
+            var hOl = hdr.GetComponent<Outline>(); hOl.effectColor = new Color(0.07f, 0.09f, 0.14f, 1f); hOl.effectDistance = new Vector2(2f, -2f);
+            hdr.SetAsFirstSibling();
+
+            _hpFill = MakeBar(sp, "HpBar", -42f, new Color(0.92f, 0.2f, 0.28f), out _hpBarText);
+            _armorFill = MakeBar(sp, "ArmorBar", -62f, new Color(0.25f, 0.65f, 0.98f), out _armorBarText);
+
+            if (statsText != null)
+            {
+                var srt = statsText.GetComponent<RectTransform>();
+                srt.anchorMin = new Vector2(0f, 0f); srt.anchorMax = new Vector2(1f, 1f);
+                srt.offsetMin = new Vector2(14f, 8f); srt.offsetMax = new Vector2(-12f, -86f);
+                statsText.alignment = TextAlignmentOptions.TopLeft;
+            }
+        }
+
+        private void UpdateStatsBars(RunState run)
+        {
+            if (_hpFill == null || run == null) return;
+            var s = run.playerStats;
+            float hp = Mathf.Clamp01(s.currentHp / Mathf.Max(1f, s.maxHp));
+            float ar = Mathf.Clamp01(s.currentArmor / Mathf.Max(1f, s.maxArmor));
+            _hpFill.rectTransform.anchorMax = new Vector2(hp, 1f);
+            _armorFill.rectTransform.anchorMax = new Vector2(ar, 1f);
+            if (_hpBarText != null) _hpBarText.text = $"MÁU  {Mathf.CeilToInt(s.currentHp)}/{s.maxHp}";
+            if (_armorBarText != null) _armorBarText.text = $"GIÁP  {Mathf.CeilToInt(s.currentArmor)}/{s.maxArmor}";
+        }
+
+        private void StyleInventoryChrome()
+        {
+            if (panelRoot == null) return;
+            EnsurePixelOutline(panelRoot, new Color(0.32f, 0.45f, 0.65f, 0.95f), 3f);
+            var pImg = panelRoot.GetComponent<Image>();
+            if (pImg != null) pImg.color = new Color(0.08f, 0.11f, 0.16f, 0.99f);
+
+            var invTitleTmp = panelRoot.transform.Find("InvTitle")?.GetComponent<TextMeshProUGUI>();
+            if (invTitleTmp != null)
+            {
+                invTitleTmp.color = new Color(1f, 0.86f, 0.35f);
+                StyleRibbon(invTitleTmp, new Color(0.62f, 0.12f, 0.16f, 1f));
+            }
+            if (closeButton != null)
+            {
+                var cImg = closeButton.GetComponent<Image>();
+                if (cImg != null) cImg.color = new Color(0.85f, 0.18f, 0.22f, 1f);
+                EnsurePixelOutline(closeButton.gameObject, new Color(0.07f, 0.09f, 0.14f, 1f), 2f);
+                foreach (var tx in closeButton.GetComponentsInChildren<TextMeshProUGUI>(true)) tx.text = "X";
+            }
+
+            EnsureStatsDecor();
+            StyleRibbon(panelRoot.transform.Find("EquipPanel/EquipHeader")?.GetComponent<TextMeshProUGUI>(), new Color(0.45f, 0.15f, 0.55f, 1f));
+            StyleRibbon(panelRoot.transform.Find("GridPanel/GridHeader")?.GetComponent<TextMeshProUGUI>(), new Color(0.65f, 0.42f, 0.08f, 1f));
+            foreach (var pn in new[] { "StatsPanel", "EquipPanel", "GridPanel" })
+            {
+                var ptr = panelRoot.transform.Find(pn);
+                if (ptr != null) EnsurePixelOutline(ptr.gameObject, new Color(0.18f, 0.24f, 0.34f, 1f), 2f);
+            }
+        }
+
+        private void UpdateTooltipFollow()
+        {
+            if (tooltipRoot == null || !tooltipRoot.activeSelf) return;
+            var trt = tooltipRoot.GetComponent<RectTransform>();
+            if (trt == null) return;
+            trt.pivot = new Vector2(0f, 1f);
+            Vector2 sz = Vector2.Scale(trt.rect.size, trt.lossyScale);
+            Vector3 pos = Input.mousePosition + new Vector3(18f, -18f, 0f);
+            if (pos.x + sz.x > Screen.width) pos.x = Input.mousePosition.x - sz.x - 18f;
+            if (pos.y - sz.y < 0f) pos.y = Input.mousePosition.y + sz.y + 18f;
+            trt.position = pos;
+            EnsurePixelOutline(tooltipRoot, new Color(0.95f, 0.8f, 0.3f, 0.9f), 2f);
+            tooltipRoot.transform.SetAsLastSibling();
+        }
         private void AlignInventoryLayout()
         {
+            StyleInventoryChrome();
             // Verify panel positions & dark fantasy backing
             if (panelRoot != null)
             {

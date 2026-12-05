@@ -29,7 +29,18 @@ namespace InfiniteDungeon.UI
             _currentItem = item;
             if (item == null)
             {
-                if (itemIcon != null) itemIcon.gameObject.SetActive(false);
+                if (itemIcon != null)
+                {
+                    // Ô trang bị trống: hiện bóng mờ (silhouette) gợi ý loại đồ cần đặt vào
+                    if (isEquipmentSlot || isPetSlot)
+                    {
+                        itemIcon.gameObject.SetActive(true);
+                        itemIcon.sprite = isPetSlot ? PixelArtIconRegistry.GetUIIcon("slot_pet") : PixelArtIconRegistry.GetSlotPlaceholderSprite(equipmentSlot);
+                        itemIcon.color = Color.white;
+                        itemIcon.preserveAspect = true;
+                    }
+                    else itemIcon.gameObject.SetActive(false);
+                }
                 if (durabilitySlider != null) durabilitySlider.gameObject.SetActive(false);
                 if (stackText != null) stackText.gameObject.SetActive(false);
                 if (borderImage != null) borderImage.color = new Color(0.2f, 0.2f, 0.25f);

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using InfiniteDungeon.Core;
 using InfiniteDungeon.Data.Database;
@@ -89,8 +89,11 @@ namespace InfiniteDungeon.Dungeon
             LoadBiomeSprites(BiomeTheme.JUNGLE);
         }
 
+        private string _biomeName = "JUNGLE";
+
         public void LoadBiomeSprites(BiomeTheme biome)
         {
+            _biomeName = biome.ToString();
             string suffix = biome switch
             {
                 BiomeTheme.JUNGLE => "_jungle",
@@ -462,28 +465,28 @@ namespace InfiniteDungeon.Dungeon
             switch (dec.type)
             {
                 case DecorationType.CRATE:
-                    CreateDestructibleObstacle(parent, $"Crate_{index}", pos, crateSprite, new Color(0.85f, 0.65f, 0.45f), 1.2f, 1.2f, 25, "Thùng Gỗ");
+                    CreateDestructibleObstacle(parent, $"Crate_{index}", pos, InfiniteDungeon.Core.PixelArtWorldVisuals.GetObstacleSprite("crate", _biomeName), new Color(0.85f, 0.65f, 0.45f), 1.2f, 1.2f, 25, "Thùng Gỗ");
                     break;
                 case DecorationType.BARREL:
-                    CreateDestructibleObstacle(parent, $"Barrel_{index}", pos, crateSprite, new Color(0.6f, 0.5f, 0.4f), 1.1f, 1.3f, 30, "Thùng Phuy");
+                    CreateDestructibleObstacle(parent, $"Barrel_{index}", pos, InfiniteDungeon.Core.PixelArtWorldVisuals.GetObstacleSprite("barrel", _biomeName), new Color(0.6f, 0.5f, 0.4f), 1.1f, 1.3f, 30, "Thùng Phuy");
                     break;
                 case DecorationType.POT:
-                    CreateDestructibleObstacle(parent, $"Pot_{index}", pos, crateSprite, new Color(0.9f, 0.5f, 0.35f), 0.9f, 1.0f, 15, "Bình Cổ");
+                    CreateDestructibleObstacle(parent, $"Pot_{index}", pos, InfiniteDungeon.Core.PixelArtWorldVisuals.GetObstacleSprite("pot", _biomeName), new Color(0.9f, 0.5f, 0.35f), 0.9f, 1.0f, 15, "Bình Cổ");
                     break;
                 case DecorationType.BARRICADE:
-                    CreateDestructibleObstacle(parent, $"Barricade_{index}", pos, crateSprite != null ? crateSprite : rockSprite, new Color(0.7f, 0.55f, 0.38f), 1.4f, 0.9f, 35, "Rào Gỗ");
+                    CreateDestructibleObstacle(parent, $"Barricade_{index}", pos, InfiniteDungeon.Core.PixelArtWorldVisuals.GetObstacleSprite("barricade", _biomeName), new Color(0.7f, 0.55f, 0.38f), 1.4f, 0.9f, 35, "Rào Gỗ");
                     break;
                 case DecorationType.PILLAR:
-                    CreateIndestructibleObstacle(parent, $"Pillar_{index}", pos, pillarSprite, new Color(0.85f, 0.85f, 0.9f), 1.2f, 1.6f);
+                    CreateIndestructibleObstacle(parent, $"Pillar_{index}", pos, InfiniteDungeon.Core.PixelArtWorldVisuals.GetObstacleSprite("pillar", _biomeName), new Color(0.85f, 0.85f, 0.9f), 1.2f, 1.6f);
                     break;
                 case DecorationType.STEEL_BARRIER:
-                    CreateIndestructibleObstacle(parent, $"SteelBarrier_{index}", pos, pillarSprite != null ? pillarSprite : rockSprite, new Color(0.38f, 0.42f, 0.5f), 1.4f, 1.0f);
+                    CreateIndestructibleObstacle(parent, $"SteelBarrier_{index}", pos, InfiniteDungeon.Core.PixelArtWorldVisuals.GetObstacleSprite("steel", _biomeName), new Color(0.38f, 0.42f, 0.5f), 1.4f, 1.0f);
                     break;
                 case DecorationType.SPIKE_BLOCK:
-                    CreateIndestructibleObstacle(parent, $"SpikeBlock_{index}", pos, rockSprite != null ? rockSprite : pillarSprite, Color.white, 1.2f, 1.2f);
+                    CreateIndestructibleObstacle(parent, $"SpikeBlock_{index}", pos, InfiniteDungeon.Core.PixelArtWorldVisuals.GetObstacleSprite("spike", _biomeName), Color.white, 1.2f, 1.2f);
                     break;
                 case DecorationType.WARNING_LIGHT:
-                    CreateIndestructibleObstacle(parent, $"Light_{index}", pos, pillarSprite, new Color(1f, 0.5f, 0.15f), 0.8f, 0.8f);
+                    CreateIndestructibleObstacle(parent, $"Light_{index}", pos, InfiniteDungeon.Core.PixelArtWorldVisuals.GetObstacleSprite("warning_light", _biomeName), new Color(1f, 0.5f, 0.15f), 0.8f, 0.8f);
                     break;
             }
         }
@@ -542,6 +545,7 @@ namespace InfiniteDungeon.Dungeon
             sr.sprite = sprite;
             sr.color = sprite != null ? Color.white : tint;
             sr.sortingOrder = 2;
+            InfiniteDungeon.Core.PixelArtIconRegistry.AttachGroundShadow(obs.transform, -0.42f, 0.9f);
 
             if (useSingleImageObjects)
             {
@@ -581,6 +585,7 @@ namespace InfiniteDungeon.Dungeon
             sr.sprite = sprite;
             sr.color = sprite != null ? Color.white : tint;
             sr.sortingOrder = 2;
+            InfiniteDungeon.Core.PixelArtIconRegistry.AttachGroundShadow(obs.transform, -0.42f, 0.9f);
 
             if (useSingleImageObjects)
             {
@@ -623,6 +628,8 @@ namespace InfiniteDungeon.Dungeon
         private SpriteRenderer _sr;
         private Color _baseColor;
         private bool _isDestroyed = false;
+        private Vector3 _restPos;
+        private bool _hasRestPos = false;
 
         private void OnEnable()
         {
@@ -664,6 +671,8 @@ namespace InfiniteDungeon.Dungeon
             if (_isDestroyed) return;
 
             currentHp -= damage;
+            if (!_hasRestPos) { _restPos = transform.position; _hasRestPos = true; }
+            transform.position = _restPos + new Vector3(Random.Range(-0.07f, 0.07f), Random.Range(-0.05f, 0.05f), 0f);
 
             // Flash effect
             if (_sr != null)
@@ -684,6 +693,7 @@ namespace InfiniteDungeon.Dungeon
 
         private void ResetColor()
         {
+            if (_hasRestPos) transform.position = _restPos;
             if (_sr != null && !_isDestroyed)
             {
                 _sr.color = _baseColor;
