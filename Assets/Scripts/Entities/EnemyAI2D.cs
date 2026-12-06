@@ -394,87 +394,63 @@ namespace InfiniteDungeon.Entities
             var proj = projObj.GetComponent<Projectile2D>();
             if (proj != null)
             {
-                Sprite enemyProjSprite = null;
+                Sprite enemyProjSprite = ProjectileArt.GetForEnemy(_controller.enemyType, out Color trailCol, out float trailW);
                 Color enemyProjTint = Color.white;
                 Vector3 enemyProjScale = Vector3.one;
-                float projSpeed = 8.5f; // Tăng tốc độ đường đạn quái từ xa (trước đây 5.0f)
+                float projSpeed = 8.5f;
 
                 switch (_controller.enemyType)
                 {
                     case EnemyType.DART_BEETLE:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_acid_dart");
-                        enemyProjTint = new Color(0.85f, 1f, 0.45f);
                         enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
-                        projSpeed = 10.5f; // Bọ bắn gai axit cực nhanh (trước đây 6.8f)
+                        projSpeed = 10.5f;
                         break;
                     case EnemyType.ARCHER:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_enemy");
-                        enemyProjTint = new Color(1f, 0.9f, 0.7f);
-                        enemyProjScale = new Vector3(1.2f, 1.2f, 1f);
-                        projSpeed = 11.2f; // Cung thủ xương bắn tên thần tốc
+                        enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
+                        projSpeed = 11.2f;
                         break;
                     case EnemyType.BONE_MAGE:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_dark_skull");
-                        enemyProjTint = new Color(0.95f, 0.7f, 1f);
-                        enemyProjScale = new Vector3(1.25f, 1.25f, 1f);
-                        projSpeed = 9.2f; // Đầu lâu ma thuật hắc ám (trước đây 5.2f)
+                        enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
+                        projSpeed = 9.2f;
                         break;
                     case EnemyType.WISP:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_spirit_flame");
-                        enemyProjTint = new Color(0.4f, 1f, 0.9f);
                         enemyProjScale = new Vector3(1.0f, 1.0f, 1f);
-                        projSpeed = 8.5f; // Linh hồn lửa ma trơi (trước đây 4.8f)
+                        projSpeed = 8.5f;
                         break;
                     case EnemyType.VOID_CULTIST:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
-                        enemyProjTint = new Color(0.7f, 0.3f, 1f);
-                        enemyProjScale = new Vector3(1.2f, 1.2f, 1f);
+                        enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
                         projSpeed = 9.5f;
                         break;
                     case EnemyType.SHAMAN:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_pulse");
-                        enemyProjTint = new Color(1f, 0.5f, 0.2f);
-                        enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
+                        enemyProjScale = new Vector3(1.05f, 1.05f, 1f);
                         projSpeed = 8.8f;
                         break;
                     case EnemyType.JUNGLE_TRIBESMAN:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_enemy");
-                        enemyProjTint = new Color(0.65f, 0.95f, 0.4f); // Ngọn giáo tre rừng
-                        enemyProjScale = new Vector3(1.25f, 1.25f, 1f);
+                        enemyProjScale = new Vector3(1.15f, 1.15f, 1f);
                         projSpeed = 11.5f;
                         break;
                     case EnemyType.TOXIC_LIZARD:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_pulse");
-                        enemyProjTint = new Color(0.2f, 0.95f, 0.25f); // Gai độc kỳ giông
-                        enemyProjScale = new Vector3(1.15f, 1.15f, 1f);
+                        enemyProjScale = new Vector3(1.05f, 1.05f, 1f);
                         projSpeed = 9.2f;
                         break;
                     case EnemyType.POISON_PUFFERFISH:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_pulse");
-                        enemyProjTint = new Color(0.25f, 0.9f, 0.8f); // Gai độc cá nóc biển
-                        enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
+                        enemyProjScale = new Vector3(1.0f, 1.0f, 1f);
                         projSpeed = 9.8f;
                         break;
                     case EnemyType.SNOW_APE:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
-                        enemyProjTint = new Color(0.7f, 0.92f, 1.0f); // Cầu tuyết băng giá
-                        enemyProjScale = new Vector3(1.3f, 1.3f, 1f);
+                        enemyProjScale = new Vector3(1.15f, 1.15f, 1f);
                         projSpeed = 9.0f;
                         break;
                     case EnemyType.SHADOW_SPECTER:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_spirit_flame");
-                        enemyProjTint = new Color(0.75f, 0.35f, 0.95f); // Khói u linh Halloween
-                        enemyProjScale = new Vector3(1.2f, 1.2f, 1f);
+                        enemyProjTint = new Color(0.82f, 0.55f, 1f);
+                        enemyProjScale = new Vector3(1.1f, 1.1f, 1f);
                         projSpeed = 8.8f;
                         break;
                     case EnemyType.HELL_IMP:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_spirit_flame");
-                        enemyProjTint = new Color(1.0f, 0.45f, 0.1f); // Hỏa cầu quỷ lửa địa ngục
-                        enemyProjScale = new Vector3(1.25f, 1.25f, 1f);
+                        enemyProjScale = new Vector3(1.15f, 1.15f, 1f);
                         projSpeed = 10.8f;
                         break;
                     default:
-                        enemyProjSprite = Resources.Load<Sprite>("Sprites/projectile_enemy");
                         projSpeed = 8.5f;
                         break;
                 }
@@ -482,6 +458,7 @@ namespace InfiniteDungeon.Entities
                 proj.Initialize(dir, projSpeed, _controller.contactDamage, false, 0, 10f, false);
                 proj.lifetime = 1.35f; // Giới hạn tầm bay đạn quái, không bay xuyên qua toàn bộ map
                 proj.SetVisual(enemyProjSprite, enemyProjTint, enemyProjScale);
+                proj.SetTrail(trailCol, trailW);
             }
         }
 
@@ -685,7 +662,7 @@ namespace InfiniteDungeon.Entities
             }
             if (projectilePrefab == null) return;
 
-            var pulseSprite = Resources.Load<Sprite>("Sprites/projectile_pulse") ?? Resources.Load<Sprite>("Sprites/projectile_slash");
+            var pulseSprite = ProjectileArt.Get("shock_wave");
             int ringCount = 8;
             for (int i = 0; i < ringCount; i++)
             {
@@ -696,7 +673,8 @@ namespace InfiniteDungeon.Entities
                 if (proj != null)
                 {
                     proj.Initialize(shockDir, 8.5f, Mathf.RoundToInt(_controller.contactDamage * 0.9f), false, 0, 15f, false);
-                    proj.SetVisual(pulseSprite, new Color(1f, 0.6f, 0.1f), new Vector3(1.3f, 1.3f, 1f));
+                    proj.SetVisual(pulseSprite, Color.white, new Vector3(1.3f, 1.3f, 1f));
+                    proj.SetTrail(new Color(1f, 0.55f, 0.15f, 0.48f), 0.14f);
                 }
             }
         }
@@ -715,7 +693,7 @@ namespace InfiniteDungeon.Entities
             }
             if (projectilePrefab == null) return;
 
-            var skullSprite = Resources.Load<Sprite>("Sprites/projectile_dark_skull");
+            var skullSprite = ProjectileArt.Get("dark_skull");
             for (int i = 0; i < count; i++)
             {
                 float ang = (i * (360f / count) + offsetDeg) * Mathf.Deg2Rad;
@@ -725,7 +703,8 @@ namespace InfiniteDungeon.Entities
                 if (proj != null)
                 {
                     proj.Initialize(fireDir, 8.0f, Mathf.RoundToInt(_controller.contactDamage * 0.85f), false, 0, 10f, false);
-                    proj.SetVisual(skullSprite, new Color(0.9f, 0.4f, 1f), new Vector3(1.2f, 1.2f, 1f));
+                    proj.SetVisual(skullSprite, Color.white, new Vector3(1.2f, 1.2f, 1f));
+                    proj.SetTrail(new Color(0.75f, 0.35f, 1f, 0.5f), 0.13f);
                 }
             }
         }
@@ -738,7 +717,7 @@ namespace InfiniteDungeon.Entities
             }
             if (projectilePrefab == null) return;
 
-            var magicSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
+            var magicSprite = ProjectileArt.Get("laser_beam");
             float baseAng = Mathf.Atan2(targetDir.y, targetDir.x) * Mathf.Rad2Deg;
 
             // Bắn chùm 3 tia đạn xuyên thấu tốc độ cao
@@ -751,7 +730,8 @@ namespace InfiniteDungeon.Entities
                 if (proj != null)
                 {
                     proj.Initialize(beamDir, 14.5f, Mathf.RoundToInt(_controller.contactDamage * 1.15f), false, 1, 12f, false);
-                    proj.SetVisual(magicSprite, new Color(0.3f, 0.95f, 1f), new Vector3(1.35f, 1.35f, 1f));
+                    proj.SetVisual(magicSprite, Color.white, new Vector3(1.35f, 1.35f, 1f));
+                    proj.SetTrail(new Color(0.35f, 0.95f, 1f, 0.55f), 0.14f);
                 }
             }
         }
@@ -764,7 +744,7 @@ namespace InfiniteDungeon.Entities
             }
             if (projectilePrefab == null) return;
 
-            var acidSprite = Resources.Load<Sprite>("Sprites/projectile_acid_dart");
+            var acidSprite = ProjectileArt.Get("acid_thorn");
             float baseAng = Mathf.Atan2(targetDir.y, targetDir.x) * Mathf.Rad2Deg;
 
             // Bắn tỏa 6 gai độc hình nan quạt
@@ -780,7 +760,8 @@ namespace InfiniteDungeon.Entities
                 if (proj != null)
                 {
                     proj.Initialize(thornDir, 9.8f, Mathf.RoundToInt(_controller.contactDamage * 0.8f), false, 0, 8f, false);
-                    proj.SetVisual(acidSprite, new Color(0.8f, 1f, 0.4f), new Vector3(1.15f, 1.15f, 1f));
+                    proj.SetVisual(acidSprite, Color.white, new Vector3(1.15f, 1.15f, 1f));
+                    proj.SetTrail(new Color(0.55f, 1f, 0.28f, 0.45f), 0.1f);
                 }
             }
         }

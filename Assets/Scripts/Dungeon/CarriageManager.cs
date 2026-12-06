@@ -205,37 +205,63 @@ namespace InfiniteDungeon.Dungeon
                 ? (Vector2)PlayerController2D.Instance.transform.position
                 : new Vector2(0f, -8f);
 
-            for (int attempt = 0; attempt < 30; attempt++)
+            // Chia sàn toa thành lưới 3x4 vùng để quái tản đều khắp toa, không chụm vào giữa
+            float minX = -4.8f, maxX = 4.8f;
+            float minY = -9.8f, maxY = 10.2f;
+            float[] minSeps = { 2.4f, 1.75f, 1.25f };
+
+            foreach (float sep in minSeps)
             {
-                float x = UnityEngine.Random.Range(-4.6f, 4.6f);
-                float y = UnityEngine.Random.Range(-7.5f, 9.5f);
-                Vector2 candidate = new Vector2(x, y);
-
-
-                if (Vector2.Distance(candidate, playerPos) < 3.2f) continue;
-
-
-                bool tooClose = false;
-                for (int j = 0; j < existingPositions.Count; j++)
+                for (int attempt = 0; attempt < 24; attempt++)
                 {
-                    if (Vector2.Distance(candidate, existingPositions[j]) < 1.15f)
+                    int sectorIdx = (existingPositions.Count + attempt) % 12;
+                    int col = sectorIdx % 3;
+                    int row = sectorIdx / 3;
+                    float sx0 = Mathf.Lerp(minX, maxX, col / 3f) + 0.25f;
+                    float sx1 = Mathf.Lerp(minX, maxX, (col + 1) / 3f) - 0.25f;
+                    float sy0 = Mathf.Lerp(minY, maxY, row / 4f) + 0.25f;
+                    float sy1 = Mathf.Lerp(minY, maxY, (row + 1) / 4f) - 0.25f;
+
+                    Vector2 candidate = new Vector2(UnityEngine.Random.Range(sx0, sx1), UnityEngine.Random.Range(sy0, sy1));
+
+                    if (Vector2.Distance(candidate, playerPos) < 3.6f) continue;
+
+                    bool tooClose = false;
+                    for (int j = 0; j < existingPositions.Count; j++)
                     {
-                        tooClose = true;
-                        break;
+                        if (Vector2.Distance(candidate, existingPositions[j]) < sep)
+                        {
+                            tooClose = true;
+                            break;
+                        }
                     }
-                }
 
-                if (!tooClose)
-                {
-                    existingPositions.Add(candidate);
-                    return candidate;
+                    if (!tooClose)
+                    {
+                        existingPositions.Add(candidate);
+                        return candidate;
+                    }
                 }
             }
 
-
-            Vector2 fallback = new Vector2(UnityEngine.Random.Range(-4.2f, 4.2f), UnityEngine.Random.Range(-6.5f, 8.5f));
-            existingPositions.Add(fallback);
-            return fallback;
+            // Fallback thông minh: chọn điểm có khoảng cách nhỏ nhất tới các quái khác là lớn nhất
+            Vector2 bestPos = new Vector2(UnityEngine.Random.Range(minX, maxX), UnityEngine.Random.Range(minY, maxY));
+            float bestScore = -1f;
+            for (int k = 0; k < 16; k++)
+            {
+                Vector2 c = new Vector2(UnityEngine.Random.Range(minX, maxX), UnityEngine.Random.Range(minY, maxY));
+                if (Vector2.Distance(c, playerPos) < 3.0f) continue;
+                float nearest = float.MaxValue;
+                for (int j = 0; j < existingPositions.Count; j++)
+                    nearest = Mathf.Min(nearest, Vector2.Distance(c, existingPositions[j]));
+                if (nearest > bestScore)
+                {
+                    bestScore = nearest;
+                    bestPos = c;
+                }
+            }
+            existingPositions.Add(bestPos);
+            return bestPos;
         }
 
         private void SpawnEnemy(EnemyType type, Vector2 position, BalancingDatabase.DifficultyParams diff, bool isBoss)
@@ -303,7 +329,11 @@ namespace InfiniteDungeon.Dungeon
                     _isWaveTransitioning = true;
                     currentWave++;
                     CancelInvoke(nameof(SpawnNextWave));
-                    Invoke(nameof(SpawnNextWave), 1.0f);
+                    Invoke(nameof(SpawnNextWave), 3.0f);
+                    if (HUDManager.Instance != null)
+                    {
+                        HUDManager.Instance.ShowWaveBanner($"ĐỢT {currentWave}/{totalWaves} XUẤT HIỆN SAU 3 GIÂY...");
+                    }
                 }
                 else
                 {
@@ -348,6 +378,8 @@ namespace InfiniteDungeon.Dungeon
             if (chestPrefab != null && _activeChest == null)
             {
                 _activeChest = Instantiate(chestPrefab, new Vector3(0f, 2f, 0f), Quaternion.identity);
+                var rewardChest = _activeChest.GetComponent<RewardChest2D>();
+                if (rewardChest != null) rewardChest.SetBossChest(isBossCarriage);
             }
 
             if (HUDManager.Instance != null)

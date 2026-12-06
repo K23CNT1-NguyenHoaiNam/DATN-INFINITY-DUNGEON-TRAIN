@@ -62,12 +62,21 @@ namespace InfiniteDungeon.Combat
             transform.localScale = scale;
         }
 
+        public void SetTrail(Color trailColor, float width)
+        {
+            ProjectileArt.AttachTrail(gameObject, trailColor, width);
+        }
+
         private void Update()
         {
             var sr = GetComponent<SpriteRenderer>();
-            if (sr != null && sr.sprite != null && (sr.sprite.name.Contains("magic") || sr.sprite.name.Contains("flame") || sr.sprite.name.Contains("skull")))
+            if (sr != null && sr.sprite != null)
             {
-                transform.Rotate(0, 0, 240f * Time.deltaTime);
+                string sn = sr.sprite.name;
+                if (sn.Contains("orb_") || sn.Contains("projectile_magic"))
+                {
+                    transform.Rotate(0, 0, 260f * Time.deltaTime);
+                }
             }
         }
 

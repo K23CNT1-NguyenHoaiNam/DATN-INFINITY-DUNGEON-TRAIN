@@ -1015,54 +1015,42 @@ namespace InfiniteDungeon.Entities
             float projScale = 1.0f;
             float lifetime = 2.0f;
             Color projColor = Color.white;
-            Sprite projSprite = null;
 
             switch (kind)
             {
                 case WeaponKind.BOW:
-                    projSpeed = 15.0f;
-                    projScale = 0.85f;
+                    projSpeed = 15.5f;
+                    projScale = 1.05f;
                     lifetime = 1.6f;
-                    projColor = Color.white;
-                    projSprite = Resources.Load<Sprite>("Sprites/projectile_arrow");
                     break;
                 case WeaponKind.CROSSBOW:
-                    projSpeed = 17.5f;
-                    projScale = 0.95f;
+                    projSpeed = 18.0f;
+                    projScale = 1.1f;
                     lifetime = 1.7f;
-                    projColor = new Color(1f, 0.9f, 0.7f);
-                    projSprite = Resources.Load<Sprite>("Sprites/projectile_arrow");
                     break;
                 case WeaponKind.WAND:
-                    // Gậy phép: tầm đánh và tốc đánh thấp hơn cung nhưng sát thương và hitbox to hơn
-                    projSpeed = 7.5f;
-                    projScale = 1.85f;
+                    projSpeed = 8.5f;
+                    projScale = 1.3f;
                     lifetime = 1.35f;
-                    projColor = new Color(0.35f, 0.95f, 1f);
-                    projSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
                     break;
                 case WeaponKind.STAFF:
-                    // Trượng phép: sát thương uy lực, hitbox siêu lớn
-                    projSpeed = 8.0f;
-                    projScale = 2.15f;
+                    projSpeed = 9.0f;
+                    projScale = 1.45f;
                     lifetime = 1.4f;
-                    projColor = new Color(0.85f, 0.45f, 1f);
-                    projSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
                     break;
                 case WeaponKind.TOME:
-                    projSpeed = 7.0f;
-                    projScale = 1.65f;
+                    projSpeed = 8.0f;
+                    projScale = 1.25f;
                     lifetime = 1.4f;
-                    projColor = new Color(1f, 0.6f, 0.2f);
-                    projSprite = Resources.Load<Sprite>("Sprites/projectile_magic");
                     break;
                 default:
-                    projSpeed = 12.0f;
-                    projScale = 1.0f;
+                    projSpeed = 12.5f;
+                    projScale = 1.05f;
                     lifetime = 1.5f;
-                    projSprite = Resources.Load<Sprite>("Sprites/projectile_pulse");
                     break;
             }
+
+            Sprite projSprite = Combat.ProjectileArt.GetForWeapon(_runState.equippedWeapon, kind, out Color trailCol, out float trailW);
 
             int count = _runState.playerStats.projectileCount;
             float spreadAngle = 15f;
@@ -1087,6 +1075,7 @@ namespace InfiniteDungeon.Entities
                     proj.lifetime = lifetime;
                     proj.sourceWeapon = _runState.equippedWeapon;
                     proj.SetVisual(projSprite, projColor, new Vector3(projScale, projScale, 1f));
+                    proj.SetTrail(trailCol, trailW);
 
                     if (_runState != null)
                     {

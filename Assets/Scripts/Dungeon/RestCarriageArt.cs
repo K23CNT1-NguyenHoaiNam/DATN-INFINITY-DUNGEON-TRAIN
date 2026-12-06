@@ -191,6 +191,7 @@ namespace InfiniteDungeon.Dungeon
                     int near = 10 + Mathf.RoundToInt(Mathf.Sin(x * 0.3f + 1f) * 1.5f);
                     for (int y = 8; y <= near; y++) if (InGlass(x, y)) c.Plot(x, y, H("#120B2B"));
                 }
+                // hàng thông & đồi xa
                 int[] pineX = { 8, 13, 19, 24 };
                 int[] pineH = { 9, 12, 8, 11 };
                 for (int i = 0; i < pineX.Length; i++)
@@ -605,7 +606,114 @@ namespace InfiniteDungeon.Dungeon
         }
 
         // =====================================================================
-        // DỰNG NỘI THẤT TOA NGHỈ: vách gỗ + cửa sổ, bàn ghế, đèn, bình hoa
+        // VÁCH GỖ NGANG (TƯỜNG BẮC / NAM TOA NGHỈ) + CỬA SỔ TOA TÀU NHÌN RA NGOÀI
+        // =====================================================================
+        public static Sprite GetNorthWallPanel()
+        {
+            return Cached("rest_north_wall_panel", 32, 32, 16f, false, c =>
+            {
+                Color m1 = H("#4B2A1D"), m2 = H("#5A3523"), m3 = H("#6A4029"), seam = H("#2A150E");
+                Color gold = H("#D6A82C"), goldHi = H("#F8DE7E"), base1 = H("#2A160F"), base2 = H("#3A2015");
+
+                for (int y = 0; y < 32; y++)
+                {
+                    for (int x = 0; x < 32; x++)
+                    {
+                        Color col;
+                        if (y <= 3)
+                        {
+                            col = (y == 3) ? Color.Lerp(base2, goldHi, 0.25f) : base1; // len chân tường phía dưới
+                        }
+                        else if (y == 4 || y == 5)
+                        {
+                            col = (y == 5) ? goldHi : gold; // nẹp vàng ngang
+                            if (x % 16 == 8) col = H("#FFF3B0");
+                        }
+                        else if (y % 8 == 0) col = seam;
+                        else
+                        {
+                            int p = y / 8;
+                            col = (p % 3 == 0) ? m1 : (p % 3 == 1 ? m2 : m3);
+                            if ((x * 5 + y * 3 + p * 7) % 17 == 0) col = Color.Lerp(col, seam, 0.5f);
+                        }
+                        c.Plot(x, y, col);
+                    }
+                }
+            });
+        }
+
+        public static Sprite GetNorthWindow()
+        {
+            return Cached("rest_north_window", 44, 30, 16f, true, c =>
+            {
+                Color brass = H("#C9962B"), brassHi = H("#F6DC7A"), brassDk = H("#7A5414");
+                Color velvet = H("#8C1230"), velvetHi = H("#C42650"), velvetDk = H("#5A0A1E");
+                Color sill = H("#4A2A1A");
+
+                // Khung đồng bo vòm nhẹ
+                for (int y = 2; y < 29; y++)
+                {
+                    for (int x = 2; x < 42; x++)
+                    {
+                        if (y == 28 && (x < 4 || x > 39)) continue;
+                        if (y == 27 && (x < 3 || x > 40)) continue;
+                        c.Plot(x, y, (y >= 26 || x <= 3) ? brassHi : (x >= 40 ? brassDk : brass));
+                    }
+                }
+                // Bậu cửa gỗ
+                c.FillRect(1, 1, 42, 3, sill);
+                c.FillRect(1, 3, 42, 1, brassHi);
+
+                // Kính nhìn ra trời đêm, trăng tròn, sao & rặng núi
+                for (int y = 5; y < 26; y++)
+                {
+                    for (int x = 5; x < 39; x++)
+                    {
+                        if (y == 25 && (x < 7 || x > 36)) continue;
+                        float t = Mathf.Clamp01((y - 5f) / 20f);
+                        Color sky = Color.Lerp(H("#3B1F6B"), H("#070B1F"), t);
+                        if (t < 0.25f) sky = Color.Lerp(H("#7A3D8F"), H("#3B1F6B"), t / 0.25f);
+                        c.Plot(x, y, sky);
+                    }
+                }
+                // Trăng tròn sáng dịu
+                for (int y = 16; y <= 22; y++)
+                    for (int x = 27; x <= 33; x++)
+                    {
+                        float d = Vector2.Distance(new Vector2(x, y), new Vector2(30f, 19f));
+                        if (d <= 2.7f) c.Plot(x, y, d <= 1.8f ? H("#FFF8C9") : H("#FDE68A"));
+                    }
+                // Sao lấp lánh
+                int[,] stars = { { 9, 21 }, { 14, 18 }, { 19, 23 }, { 23, 17 }, { 11, 14 }, { 35, 22 }, { 17, 15 } };
+                for (int i = 0; i < stars.GetLength(0); i++)
+                    c.Plot(stars[i, 0], stars[i, 1], i % 2 == 0 ? Color.white : H("#FDE68A"));
+
+                // Dãy núi & rừng thông trôi ngoài cửa sổ
+                for (int x = 5; x < 39; x++)
+                {
+                    int hill = 9 + Mathf.RoundToInt(Mathf.Sin(x * 0.35f) * 2.0f + Mathf.Cos(x * 0.18f) * 1.5f);
+                    for (int y = 5; y <= hill; y++) c.Plot(x, y, H("#241647"));
+                    int near = 7 + Mathf.RoundToInt(Mathf.Sin(x * 0.5f + 1.2f) * 1.2f);
+                    for (int y = 5; y <= near; y++) c.Plot(x, y, H("#120B2B"));
+                }
+
+                // Rèm nhung đỏ 2 bên mép cửa sổ
+                for (int y = 5; y <= 25; y++)
+                {
+                    int wL = (y > 21) ? 4 : (y < 10 ? 3 : 2);
+                    for (int x = 5; x < 5 + wL; x++)
+                        c.Plot(x, y, (x == 5) ? velvetDk : (x == 6 ? velvet : velvetHi));
+                    for (int x = 39 - wL; x < 39; x++)
+                        c.Plot(x, y, (x == 38) ? velvetDk : (x == 37 ? velvet : velvetHi));
+                }
+                // Vệt phản chiếu kính chéo
+                for (int i = 0; i < 6; i++)
+                    c.Plot(12 + i, 12 + i * 2, new Color(0.85f, 0.94f, 1f, 0.25f));
+            });
+        }
+
+        // =====================================================================
+        // DỰNG NỘI THẤT TOA NGHỈ: vách gỗ 4 phía + cửa sổ, bàn ghế, đèn, bình hoa
         // =====================================================================
         public static void BuildInterior(Transform root, float halfW, float halfH)
         {
@@ -615,6 +723,50 @@ namespace InfiniteDungeon.Dungeon
             float h = halfH * 2f;
             var panel = GetWallPanel();
             var window = GetWallWindow();
+            var northPanel = GetNorthWallPanel();
+            var northWin = GetNorthWindow();
+
+            // Tường Bắc & Nam bằng gỗ gụ + dãy cửa sổ toa tàu nhìn thẳng ra ngoài
+            float halfDoor = 1.6f;
+            float sideSpan = Mathf.Max(2f, halfW - halfDoor);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float cx = side * (halfDoor + sideSpan * 0.5f);
+
+                // Tường Bắc (trên)
+                var nWall = new GameObject(side < 0 ? "WallPanel_North_L" : "WallPanel_North_R");
+                nWall.transform.SetParent(interior.transform, false);
+                nWall.transform.position = new Vector3(cx, halfH - 1.0f, 0f);
+                var nsr = nWall.AddComponent<SpriteRenderer>();
+                nsr.sprite = northPanel;
+                nsr.drawMode = SpriteDrawMode.Tiled;
+                nsr.size = new Vector2(sideSpan, 2.0f);
+                nsr.sortingOrder = 1;
+
+                // Cửa sổ toa tàu trên tường Bắc nhìn ra trời đêm
+                foreach (float wxOff in new[] { 2.1f, 5.2f })
+                {
+                    float winX = side * (halfDoor + wxOff);
+                    if (Mathf.Abs(winX) > halfW - 1.8f) continue;
+                    var nw = new GameObject($"NorthWindow_{(side < 0 ? "L" : "R")}_{wxOff}");
+                    nw.transform.SetParent(interior.transform, false);
+                    nw.transform.position = new Vector3(winX, halfH - 0.95f, 0f);
+                    var nwsr = nw.AddComponent<SpriteRenderer>();
+                    nwsr.sprite = northWin;
+                    nwsr.sortingOrder = 2;
+                    nw.AddComponent<RestWindowShimmer>();
+                }
+
+                // Tường Nam (dưới)
+                var sWall = new GameObject(side < 0 ? "WallPanel_South_L" : "WallPanel_South_R");
+                sWall.transform.SetParent(interior.transform, false);
+                sWall.transform.position = new Vector3(cx, -halfH + 0.6f, 0f);
+                var ssr = sWall.AddComponent<SpriteRenderer>();
+                ssr.sprite = northPanel;
+                ssr.drawMode = SpriteDrawMode.Tiled;
+                ssr.size = new Vector2(sideSpan, 1.2f);
+                ssr.sortingOrder = 1;
+            }
 
             for (int side = -1; side <= 1; side += 2)
             {
@@ -641,18 +793,19 @@ namespace InfiniteDungeon.Dungeon
                     sr.sprite = window;
                     sr.flipX = side > 0;
                     sr.sortingOrder = 2;
+                    win.AddComponent<RestWindowShimmer>();
                 }
 
                 // Đèn đứng giữa các cửa sổ
                 foreach (float ly in new[] { -9f, -3f, 3f, 9f })
-                    SpawnStandingLamp(interior.transform, new Vector3(side * (halfW - 2.45f), ly, 0f));
+                    SpawnStandingLamp(interior.transform, new Vector3(side * (halfW - 2.35f), ly, 0f));
 
-                // Bàn ghế dọc hai bên thảm đỏ
+                // Bàn ghế toa tàu dọc hai bên thảm đỏ (gọn gàng, chừa lối giữa thảm đỏ)
                 foreach (float ty in new[] { -12f, -6f, 6f, 12f })
-                    SpawnBooth(interior.transform, side, new Vector3(side * 4.7f, ty, 0f));
+                    SpawnBooth(interior.transform, side, new Vector3(side * 4.9f, ty, 0f));
 
                 // Bình hoa ở góc toa
-                foreach (float vy in new[] { -15.6f, 15.6f })
+                foreach (float vy in new[] { -15.4f, 15.4f })
                 {
                     var vase = new GameObject("Vase");
                     vase.transform.SetParent(interior.transform, false);
@@ -755,6 +908,26 @@ namespace InfiniteDungeon.Dungeon
             var c = _sr.color;
             c.a = _baseAlpha * f;
             _sr.color = c;
+        }
+    }
+
+    /// <summary>Hiệu ứng ánh trăng sao & kính cửa sổ toa tàu lấp lánh nhẹ ban đêm.</summary>
+    public sealed class RestWindowShimmer : MonoBehaviour
+    {
+        private SpriteRenderer _sr;
+        private float _seed;
+
+        private void Awake()
+        {
+            _sr = GetComponent<SpriteRenderer>();
+            _seed = Random.Range(0f, 8f);
+        }
+
+        private void Update()
+        {
+            if (_sr == null) return;
+            float b = 0.96f + Mathf.Sin(Time.time * 2.2f + _seed) * 0.04f;
+            _sr.color = new Color(b, b, 1f, 1f);
         }
     }
 }
