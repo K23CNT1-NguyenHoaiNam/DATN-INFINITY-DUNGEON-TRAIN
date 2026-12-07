@@ -1572,10 +1572,15 @@ namespace InfiniteDungeon.Entities
                     _headVisualSr = hObj.GetComponent<SpriteRenderer>();
                 }
             }
+            float layerScale = (_spriteRenderer != null && _spriteRenderer.sprite != null && _spriteRenderer.sprite.pixelsPerUnit > 0.01f)
+                ? (16f / _spriteRenderer.sprite.pixelsPerUnit) * (_spriteRenderer.sprite.rect.height / 32f)
+                : 1f;
+            Vector3 fitScale = new Vector3(layerScale, layerScale, 1f);
+
             if (_headVisualSr != null)
             {
                 _headVisualSr.transform.localPosition = Vector3.zero;
-                _headVisualSr.transform.localScale = Vector3.one;
+                _headVisualSr.transform.localScale = fitScale;
                 _headVisualSr.sortingOrder = 8;
             }
 
@@ -1597,7 +1602,7 @@ namespace InfiniteDungeon.Entities
             if (_chestVisualSr != null)
             {
                 _chestVisualSr.transform.localPosition = Vector3.zero;
-                _chestVisualSr.transform.localScale = Vector3.one;
+                _chestVisualSr.transform.localScale = fitScale;
                 _chestVisualSr.sortingOrder = 7;
             }
 
@@ -1619,7 +1624,7 @@ namespace InfiniteDungeon.Entities
             if (_bootsVisualSr != null)
             {
                 _bootsVisualSr.transform.localPosition = Vector3.zero;
-                _bootsVisualSr.transform.localScale = Vector3.one;
+                _bootsVisualSr.transform.localScale = fitScale;
                 _bootsVisualSr.sortingOrder = 7;
             }
 
@@ -1641,7 +1646,7 @@ namespace InfiniteDungeon.Entities
             if (_auraVisualSr != null)
             {
                 _auraVisualSr.transform.localPosition = Vector3.zero;
-                _auraVisualSr.transform.localScale = Vector3.one;
+                _auraVisualSr.transform.localScale = fitScale;
                 _auraVisualSr.sortingOrder = 4;
             }
         }

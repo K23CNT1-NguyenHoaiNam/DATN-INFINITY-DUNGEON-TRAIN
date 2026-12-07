@@ -42,7 +42,7 @@ namespace InfiniteDungeon.UI
             ApplyRaritySparkle(tex, slot, rarity);
             tex.Apply();
 
-            var sp = Sprite.Create(tex, new Rect(0, 0, 32, 32), new Vector2(0.5f, 0.5f), 32f);
+            var sp = Sprite.Create(tex, new Rect(0, 0, 32, 32), new Vector2(0.5f, 0.5f), 16f);
             sp.name = cacheKey;
             Cache[cacheKey] = sp;
             return sp;
