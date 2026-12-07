@@ -129,7 +129,7 @@ namespace InfiniteDungeon.Entities
                 }
                 return;
             }
-            if (_leapCooldown <= 0f && dist > 2.8f && dist < 5.2f && !_isWindingUp)
+            if (_leapCooldown <= 0f && dist > 2.8f && dist < 6.5f && !_isWindingUp)
             {
                 _isLeapWindup = true;
                 _leapTimer = 0.28f;
@@ -140,7 +140,7 @@ namespace InfiniteDungeon.Entities
             if (_isWindingUp)
             {
                 // Khi vung đòn, vẫn giữ quán tính trượt nhẹ về phía trước để áp sát mục tiêu
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.025f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.03125f);
                 _meleeWindupTimer -= Time.deltaTime;
                 if (_meleeWindupTimer <= 0f)
                 {
@@ -150,24 +150,23 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
-            // TẦM THEO ĐUỔI LỚN HƠN & ÁP SÁT LIÊN TỤC:
-            // Tướng cận chiến truy đuổi người chơi quyết liệt và áp sát tì đè
+            // TẦM THEO ĐUỔI TĂNG 25% & ÁP SÁT LIÊN TỤC:
             if (dist > 0.85f)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.056f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.070f);
             }
             else
             {
                 // Khi đã vào sát (< 0.85m), duy trì áp lực va chạm liên tục
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.030f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.035f);
             }
 
-            // TỐC ĐỘ ĐÁNH NHANH HƠN 10%: Cooldown giảm từ 1.35s xuống 1.20s, vung đòn nhanh hơn (0.19s)
-            if (_actionCooldownTimer <= 0f && dist <= 2.2f)
+            // Tầm vung đòn cận chiến tăng 25% (2.2f -> 2.75f)
+            if (_actionCooldownTimer <= 0f && dist <= 2.75f)
             {
                 _isWindingUp = true;
-                _meleeWindupTimer = 0.19f; // Telegraph vung kiếm/cào nhanh hơn 10% (trước 0.22s)
-                _actionCooldownTimer = 1.20f; // Hồi đòn đánh nhanh hơn 10% (trước 1.35s)
+                _meleeWindupTimer = 0.19f;
+                _actionCooldownTimer = 1.20f;
                 _controller.TelegraphAttack();
             }
         }
@@ -182,7 +181,7 @@ namespace InfiniteDungeon.Entities
             if (_playerTransform != null)
             {
                 Vector2 toPlayer = (Vector2)_playerTransform.position - (Vector2)transform.position;
-                if (toPlayer.magnitude <= 2.3f) // Tầm đánh chém trúng mở rộng (từ 1.7f lên 2.3f)
+                if (toPlayer.magnitude <= 2.875f) // Tầm đánh chém trúng tăng 25% (2.3f -> 2.875f)
                 {
                     float angle = Vector2.Angle(dir, toPlayer.normalized);
                     if (angle <= 90f) // Góc chém rộng 180 độ phía trước
@@ -229,20 +228,19 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
-            // TẦM THEO ĐUỔI LỚN HƠN & BƯỚC TIẾN ÁP SÁT BẤT BẠI:
-            // Tướng đỡ đòn liên tục tiến về phía người chơi, không bị dừng lại ở cự ly xa!
+            // TẦM THEO ĐUỔI TĂNG 25% & BƯỚC TIẾN ÁP SÁT:
             if (dist > 1.2f)
             {
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.050f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.0625f);
             }
             else
             {
                 // Khi đã vào sát người chơi, duy trì húc tì đè liên tục
-                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.025f);
+                _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.030f);
             }
 
-            // KỸ NĂNG HÚC NHANH HƠN 10%: Cooldown giảm 10% (từ 2.8s xuống 2.5s), cự ly húc mở rộng lên 6.5f
-            if (_actionCooldownTimer <= 0f && dist <= 6.5f)
+            // Cự ly lao húc tăng 25% (6.5f -> 8.125f)
+            if (_actionCooldownTimer <= 0f && dist <= 8.125f)
             {
                 _actionCooldownTimer = 2.50f; // Nhanh hơn 10% (trước 2.80s)
                 _isCharging = true;
