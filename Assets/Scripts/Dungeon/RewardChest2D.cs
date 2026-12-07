@@ -245,13 +245,15 @@ namespace InfiniteDungeon.Dungeon
             int maxChestItems = rng.Next(2, 6); // Rơi 2 đến 5 vật phẩm
             int currentDropped = 0;
 
+            Vector2 origin = transform.position;
+
             // 1. Rơi vũ khí (chắc chắn rơi nếu vũ khí hỏng, bình thường theo xác suất)
             float weaponDropChance = weaponLowDurability ? 1.0f : 0.50f;
             if (currentDropped < maxChestItems && Random.value < weaponDropChance)
             {
                 var weapon = WeaponDatabase.RollWeaponForChest(rng);
-                Vector2 dropOffset = new Vector2(Random.Range(-1.5f, 1.5f), Random.Range(-1.5f, 0.5f));
-                LootDropManager.Instance?.SpawnFloorItem((Vector2)transform.position + dropOffset, InventoryItemInstance.CreateWeapon(weapon));
+                Vector2 dropOffset = new Vector2(Random.Range(-1.7f, 1.7f), Random.Range(-1.6f, 0.5f));
+                LootDropManager.Instance?.SpawnFloorItemFromChest(origin, origin + dropOffset, InventoryItemInstance.CreateWeapon(weapon));
                 currentDropped++;
             }
 
@@ -259,8 +261,8 @@ namespace InfiniteDungeon.Dungeon
             if (currentDropped < maxChestItems)
             {
                 var gear = EquipmentDatabase.RollEquipmentForChest(rng);
-                Vector2 gearOffset = new Vector2(Random.Range(-1.5f, 1.5f), Random.Range(-1.5f, 0.5f));
-                LootDropManager.Instance?.SpawnFloorItem((Vector2)transform.position + gearOffset, InventoryItemInstance.CreateGear(gear));
+                Vector2 gearOffset = new Vector2(Random.Range(-1.7f, 1.7f), Random.Range(-1.6f, 0.5f));
+                LootDropManager.Instance?.SpawnFloorItemFromChest(origin, origin + gearOffset, InventoryItemInstance.CreateGear(gear));
                 currentDropped++;
             }
 
@@ -272,8 +274,8 @@ namespace InfiniteDungeon.Dungeon
                 var bag = EquipmentDatabase.RollBagDrop(rng, carriage);
                 if (bag != null)
                 {
-                    Vector2 bagOffset = new Vector2(Random.Range(-1.5f, 1.5f), Random.Range(-1.5f, 0.5f));
-                    LootDropManager.Instance?.SpawnFloorItem((Vector2)transform.position + bagOffset, InventoryItemInstance.CreateBag(bag));
+                    Vector2 bagOffset = new Vector2(Random.Range(-1.7f, 1.7f), Random.Range(-1.6f, 0.5f));
+                    LootDropManager.Instance?.SpawnFloorItemFromChest(origin, origin + bagOffset, InventoryItemInstance.CreateBag(bag));
                     currentDropped++;
                 }
             }
@@ -282,8 +284,8 @@ namespace InfiniteDungeon.Dungeon
             if (currentDropped < maxChestItems && Random.value < 0.70f)
             {
                 var rune = RuneDatabase.RollRuneDrop(rng, carriage);
-                Vector2 runeOffset = new Vector2(Random.Range(-1.5f, 1.5f), Random.Range(-1.5f, 0.5f));
-                LootDropManager.Instance?.SpawnFloorItem((Vector2)transform.position + runeOffset, InventoryItemInstance.CreateRune(rune));
+                Vector2 runeOffset = new Vector2(Random.Range(-1.7f, 1.7f), Random.Range(-1.6f, 0.5f));
+                LootDropManager.Instance?.SpawnFloorItemFromChest(origin, origin + runeOffset, InventoryItemInstance.CreateRune(rune));
                 currentDropped++;
             }
 
@@ -291,16 +293,16 @@ namespace InfiniteDungeon.Dungeon
             if (Random.value < 0.50f)
             {
                 int chestGold = Random.Range(10, 16); // 10 đến 15 đồng vàng
-                Vector2 goldOffset = new Vector2(Random.Range(-0.8f, 0.8f), -0.6f);
-                LootDropManager.Instance?.SpawnGold((Vector2)transform.position + goldOffset, chestGold);
+                Vector2 goldOffset = new Vector2(Random.Range(-1.1f, 1.1f), -0.8f);
+                LootDropManager.Instance?.SpawnGoldFromChest(origin, origin + goldOffset, chestGold);
             }
 
             // 5. Rơi Thức ăn cho Pet
             if (currentDropped < maxChestItems && Random.value < 0.60f)
             {
                 var food = PetDatabase.RollPetFoodDrop(rng);
-                Vector2 foodOffset = new Vector2(Random.Range(-1.5f, 1.5f), Random.Range(-1.5f, 0.5f));
-                LootDropManager.Instance?.SpawnFloorItem((Vector2)transform.position + foodOffset, InventoryItemInstance.CreatePetFood(food));
+                Vector2 foodOffset = new Vector2(Random.Range(-1.7f, 1.7f), Random.Range(-1.6f, 0.5f));
+                LootDropManager.Instance?.SpawnFloorItemFromChest(origin, origin + foodOffset, InventoryItemInstance.CreatePetFood(food));
                 currentDropped++;
             }
 
@@ -308,8 +310,8 @@ namespace InfiniteDungeon.Dungeon
             if (currentDropped < maxChestItems && Random.value < 0.25f)
             {
                 var pet = PetDatabase.RollPetDrop(rng, carriage);
-                Vector2 petOffset = new Vector2(Random.Range(-1.5f, 1.5f), Random.Range(-1.5f, 0.5f));
-                LootDropManager.Instance?.SpawnFloorItem((Vector2)transform.position + petOffset, InventoryItemInstance.CreatePet(pet));
+                Vector2 petOffset = new Vector2(Random.Range(-1.7f, 1.7f), Random.Range(-1.6f, 0.5f));
+                LootDropManager.Instance?.SpawnFloorItemFromChest(origin, origin + petOffset, InventoryItemInstance.CreatePet(pet));
                 currentDropped++;
             }
 
@@ -318,19 +320,19 @@ namespace InfiniteDungeon.Dungeon
             for (int i = 0; i < xpCount; i++)
             {
                 Vector2 xpOffset = new Vector2(Random.Range(-1.8f, 1.8f), Random.Range(-1.8f, 0.8f));
-                LootDropManager.Instance?.DropEnemyLoot((Vector2)transform.position + xpOffset, isBossChest ? 28 : 15, false);
+                LootDropManager.Instance?.DropEnemyLoot(origin + xpOffset, isBossChest ? 28 : 15, false);
             }
 
-            // 8. Rương Boss thưởng thêm trang bị + vàng
+            // 8. Rương Boss thưởng thêm trang bị + vàng nhảy ra khỏi rương
             if (isBossChest)
             {
                 var bonusGear = EquipmentDatabase.RollEquipmentForChest(rng);
                 if (bonusGear != null)
                 {
-                    Vector2 gOff = new Vector2(Random.Range(-1.6f, 1.6f), Random.Range(-1.2f, 0.6f));
-                    LootDropManager.Instance?.SpawnFloorItem((Vector2)transform.position + gOff, InventoryItemInstance.CreateGear(bonusGear));
+                    Vector2 gOff = new Vector2(Random.Range(-1.8f, 1.8f), Random.Range(-1.4f, 0.6f));
+                    LootDropManager.Instance?.SpawnFloorItemFromChest(origin, origin + gOff, InventoryItemInstance.CreateGear(bonusGear));
                 }
-                LootDropManager.Instance?.SpawnGold((Vector2)transform.position + new Vector2(0f, -0.8f), Random.Range(25, 41));
+                LootDropManager.Instance?.SpawnGoldFromChest(origin, origin + new Vector2(0f, -1.0f), Random.Range(25, 41));
             }
         }
     }

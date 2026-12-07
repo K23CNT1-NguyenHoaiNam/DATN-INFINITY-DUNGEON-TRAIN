@@ -145,3 +145,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   closedSprite: {fileID: 21300000, guid: 1dc1d226e55a82443a59e758e496fd94, type: 3}
   openSprite: {fileID: 21300000, guid: be69fcbc0ff5893478cade8dea0bec4f, type: 3}
+  isBossChest: 0

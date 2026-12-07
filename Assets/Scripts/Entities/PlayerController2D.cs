@@ -818,188 +818,7 @@ namespace InfiniteDungeon.Entities
 
         private void SpawnSlashEffect(Vector2 center, Vector2 dir, float reach, WeaponKind kind = WeaponKind.SWORD)
         {
-            float baseAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-
-            if (kind == WeaponKind.SPEAR)
-            {
-                // 1. Spear: Sharp straight thrust beam
-                var spearGo = new GameObject("SpearThrustEffect");
-                spearGo.transform.position = center;
-                var lr = spearGo.AddComponent<LineRenderer>();
-                lr.useWorldSpace = true;
-                lr.startWidth = 0.45f;
-                lr.endWidth = 0.08f;
-                lr.material = SharedLineMaterial;
-                lr.startColor = new Color(1f, 0.95f, 0.4f, 1.0f);
-                lr.endColor = new Color(0.2f, 0.8f, 1f, 0.0f);
-                lr.positionCount = 2;
-                lr.SetPosition(0, center);
-                lr.SetPosition(1, center + dir * reach);
-                Destroy(spearGo, 0.12f);
-
-                var slashSprite = Resources.Load<Sprite>("Sprites/projectile_slash");
-                if (slashSprite != null)
-                {
-                    var glintGo = new GameObject("SpearGlint");
-                    glintGo.transform.position = (Vector3)center + (Vector3)dir * reach;
-                    glintGo.transform.rotation = Quaternion.Euler(0, 0, baseAngle);
-                    glintGo.transform.localScale = new Vector3(0.7f, 0.25f, 1f);
-                    var sr = glintGo.AddComponent<SpriteRenderer>();
-                    sr.sprite = slashSprite;
-                    sr.color = new Color(1f, 1f, 0.6f, 0.95f);
-                    sr.sortingOrder = 6;
-                    Destroy(glintGo, 0.12f);
-                }
-                return;
-            }
-
-            if (kind == WeaponKind.DAGGER)
-            {
-                // 2. Dagger: Quick small silver arc
-                var slashSprite = Resources.Load<Sprite>("Sprites/projectile_slash");
-                if (slashSprite != null)
-                {
-                    var iconGo = new GameObject("DaggerSlashSprite");
-                    iconGo.transform.position = (Vector3)center + (Vector3)dir * (reach * 0.75f);
-                    iconGo.transform.rotation = Quaternion.Euler(0, 0, baseAngle);
-                    iconGo.transform.localScale = Vector3.one * (reach * 0.7f);
-                    var sr = iconGo.AddComponent<SpriteRenderer>();
-                    sr.sprite = slashSprite;
-                    sr.color = new Color(0.9f, 0.95f, 1f, 0.95f);
-                    sr.sortingOrder = 6;
-                    Destroy(iconGo, 0.08f);
-                }
-
-                var slashGo = new GameObject("DaggerSlashLine");
-                slashGo.transform.position = center;
-                var lr = slashGo.AddComponent<LineRenderer>();
-                lr.useWorldSpace = true;
-                lr.startWidth = 0.2f;
-                lr.endWidth = 0.04f;
-                lr.material = SharedLineMaterial;
-                lr.startColor = new Color(1f, 1f, 1f, 0.9f);
-                lr.endColor = new Color(0.7f, 0.8f, 1f, 0.0f);
-                lr.positionCount = 9;
-
-                float startAngle = (baseAngle - 38f) * Mathf.Deg2Rad;
-                float endAngle = (baseAngle + 38f) * Mathf.Deg2Rad;
-                for (int i = 0; i < 9; i++)
-                {
-                    float t = i / 8f;
-                    float a = Mathf.Lerp(startAngle, endAngle, t);
-                    Vector3 p = (Vector3)center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * reach;
-                    lr.SetPosition(i, p);
-                }
-                Destroy(slashGo, 0.08f);
-                return;
-            }
-
-            if (kind == WeaponKind.HAMMER || kind == WeaponKind.GREATSWORD || kind == WeaponKind.AXE || kind == WeaponKind.MACE)
-            {
-                // 3. Hammer / Greatsword: Huge, heavy golden cleave
-                var slashSprite = Resources.Load<Sprite>("Sprites/projectile_slash");
-                if (slashSprite != null)
-                {
-                    var iconGo = new GameObject("HeavyCleaveSprite");
-                    iconGo.transform.position = (Vector3)center + (Vector3)dir * (reach * 0.7f);
-                    iconGo.transform.rotation = Quaternion.Euler(0, 0, baseAngle);
-                    iconGo.transform.localScale = Vector3.one * (reach * 1.25f);
-                    var sr = iconGo.AddComponent<SpriteRenderer>();
-                    sr.sprite = slashSprite;
-                    sr.color = new Color(1f, 0.75f, 0.2f, 0.95f);
-                    sr.sortingOrder = 6;
-                    Destroy(iconGo, 0.20f);
-                }
-
-                var slashGo = new GameObject("HeavyCleaveLine");
-                slashGo.transform.position = center;
-                var lr = slashGo.AddComponent<LineRenderer>();
-                lr.useWorldSpace = true;
-                lr.startWidth = 0.65f;
-                lr.endWidth = 0.10f;
-                lr.material = SharedLineMaterial;
-                lr.startColor = new Color(1f, 0.8f, 0.25f, 0.95f);
-                lr.endColor = new Color(1f, 0.3f, 0.1f, 0.0f);
-                lr.positionCount = 17;
-
-                float startAngle = (baseAngle - 75f) * Mathf.Deg2Rad;
-                float endAngle = (baseAngle + 75f) * Mathf.Deg2Rad;
-                for (int i = 0; i < 17; i++)
-                {
-                    float t = i / 16f;
-                    float a = Mathf.Lerp(startAngle, endAngle, t);
-                    Vector3 p = (Vector3)center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * reach;
-                    lr.SetPosition(i, p);
-                }
-                Destroy(slashGo, 0.20f);
-                return;
-            }
-
-            if (kind == WeaponKind.WHIP)
-            {
-                // 4. Whip: Fast electric/purple streak lash
-                var whipGo = new GameObject("WhipLashLine");
-                whipGo.transform.position = center;
-                var lr = whipGo.AddComponent<LineRenderer>();
-                lr.useWorldSpace = true;
-                lr.startWidth = 0.28f;
-                lr.endWidth = 0.05f;
-                lr.material = SharedLineMaterial;
-                lr.startColor = new Color(0.9f, 0.3f, 1.0f, 0.95f);
-                lr.endColor = new Color(0.3f, 0.9f, 1.0f, 0.0f);
-                lr.positionCount = 11;
-
-                float startAngle = (baseAngle - 35f) * Mathf.Deg2Rad;
-                float endAngle = (baseAngle + 35f) * Mathf.Deg2Rad;
-                for (int i = 0; i < 11; i++)
-                {
-                    float t = i / 10f;
-                    float a = Mathf.Lerp(startAngle, endAngle, t);
-                    Vector3 p = (Vector3)center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * reach;
-                    lr.SetPosition(i, p);
-                }
-                Destroy(whipGo, 0.10f);
-                return;
-            }
-
-            // Default / Sword: Medium crescent slash
-            {
-                var slashSprite = Resources.Load<Sprite>("Sprites/projectile_slash");
-                if (slashSprite != null)
-                {
-                    var iconGo = new GameObject("SlashArcSprite");
-                    iconGo.transform.position = (Vector3)center + (Vector3)dir * (reach * 0.7f);
-                    iconGo.transform.rotation = Quaternion.Euler(0, 0, baseAngle);
-                    iconGo.transform.localScale = Vector3.one * (reach * 0.9f);
-                    var sr = iconGo.AddComponent<SpriteRenderer>();
-                    sr.sprite = slashSprite;
-                    sr.color = new Color(0.85f, 0.95f, 1f, 0.9f);
-                    sr.sortingOrder = 6;
-                    Destroy(iconGo, 0.15f);
-                }
-
-                var slashGo = new GameObject("MeleeSlashEffect");
-                slashGo.transform.position = center;
-                var lr = slashGo.AddComponent<LineRenderer>();
-                lr.useWorldSpace = true;
-                lr.startWidth = 0.35f;
-                lr.endWidth = 0.05f;
-                lr.material = SharedLineMaterial;
-                lr.startColor = new Color(0.95f, 0.98f, 1f, 0.9f);
-                lr.endColor = new Color(0.3f, 0.7f, 1f, 0.0f);
-                lr.positionCount = 13;
-
-                float startAngle = (baseAngle - 55f) * Mathf.Deg2Rad;
-                float endAngle = (baseAngle + 55f) * Mathf.Deg2Rad;
-                for (int i = 0; i < 13; i++)
-                {
-                    float t = i / 12f;
-                    float a = Mathf.Lerp(startAngle, endAngle, t);
-                    Vector3 p = (Vector3)center + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * reach;
-                    lr.SetPosition(i, p);
-                }
-                Destroy(slashGo, 0.15f);
-            }
+            Combat.MeleeSlashArt.Spawn(center, dir, reach, kind, _runState != null ? _runState.equippedWeapon : null);
         }
 
         private void ExecuteRangedAttack(Vector2 dir, DamageResult dmgResult)
@@ -1616,6 +1435,7 @@ namespace InfiniteDungeon.Entities
         private Transform _weaponVisualTransform;
         private Transform _weaponPivotTransform;
         private SpriteRenderer _headVisualSr;
+        private SpriteRenderer _weaponRarityGlowSr;
         private SpriteRenderer _chestVisualSr;
         private SpriteRenderer _bootsVisualSr;
         private SpriteRenderer _auraVisualSr;
@@ -1717,7 +1537,27 @@ namespace InfiniteDungeon.Entities
                 if (_weaponVisualSr != null) _weaponVisualSr.sortingOrder = 9;
             }
 
-            // 2. Headgear Overlay
+            // 1b. Weapon Rarity Glow (nâng cấp hiệu ứng vũ khí theo phẩm chất)
+            if (_weaponRarityGlowSr == null && _weaponVisualTransform != null)
+            {
+                var gTr = _weaponVisualTransform.Find("WeaponRarityGlow");
+                if (gTr == null)
+                {
+                    var gGo = new GameObject("WeaponRarityGlow");
+                    gGo.transform.SetParent(_weaponVisualTransform, false);
+                    gGo.transform.localPosition = Vector3.zero;
+                    gGo.transform.localScale = new Vector3(1.55f, 1.55f, 1f);
+                    _weaponRarityGlowSr = gGo.AddComponent<SpriteRenderer>();
+                    _weaponRarityGlowSr.sprite = UI.WearableGearArt.GetRarityGlowSprite();
+                    _weaponRarityGlowSr.sortingOrder = 8;
+                }
+                else
+                {
+                    _weaponRarityGlowSr = gTr.GetComponent<SpriteRenderer>();
+                }
+            }
+
+            // 2. Headgear Overlay (khớp 1:1 32x32 với thân nhân vật)
             if (_headVisualSr == null)
             {
                 var hObj = transform.Find("CombatHeadVisual");
@@ -1725,18 +1565,21 @@ namespace InfiniteDungeon.Entities
                 {
                     var go = new GameObject("CombatHeadVisual");
                     go.transform.SetParent(transform, false);
-                    go.transform.localPosition = new Vector3(0f, 0.32f, 0);
-                    go.transform.localScale = new Vector3(0.72f, 0.72f, 1f);
                     _headVisualSr = go.AddComponent<SpriteRenderer>();
-                    _headVisualSr.sortingOrder = 8;
                 }
                 else
                 {
                     _headVisualSr = hObj.GetComponent<SpriteRenderer>();
                 }
             }
+            if (_headVisualSr != null)
+            {
+                _headVisualSr.transform.localPosition = Vector3.zero;
+                _headVisualSr.transform.localScale = Vector3.one;
+                _headVisualSr.sortingOrder = 8;
+            }
 
-            // 3. Chest Armor Overlay
+            // 3. Chest Armor Overlay (khớp 1:1 32x32 với thân nhân vật)
             if (_chestVisualSr == null)
             {
                 var cObj = transform.Find("CombatChestVisual");
@@ -1744,18 +1587,21 @@ namespace InfiniteDungeon.Entities
                 {
                     var go = new GameObject("CombatChestVisual");
                     go.transform.SetParent(transform, false);
-                    go.transform.localPosition = new Vector3(0f, -0.02f, 0);
-                    go.transform.localScale = new Vector3(0.75f, 0.75f, 1f);
                     _chestVisualSr = go.AddComponent<SpriteRenderer>();
-                    _chestVisualSr.sortingOrder = 7;
                 }
                 else
                 {
                     _chestVisualSr = cObj.GetComponent<SpriteRenderer>();
                 }
             }
+            if (_chestVisualSr != null)
+            {
+                _chestVisualSr.transform.localPosition = Vector3.zero;
+                _chestVisualSr.transform.localScale = Vector3.one;
+                _chestVisualSr.sortingOrder = 7;
+            }
 
-            // 4. Boots Overlay
+            // 4. Boots Overlay (khớp 1:1 32x32 với chân nhân vật)
             if (_bootsVisualSr == null)
             {
                 var bObj = transform.Find("CombatBootsVisual");
@@ -1763,18 +1609,21 @@ namespace InfiniteDungeon.Entities
                 {
                     var go = new GameObject("CombatBootsVisual");
                     go.transform.SetParent(transform, false);
-                    go.transform.localPosition = new Vector3(0f, -0.32f, 0);
-                    go.transform.localScale = new Vector3(0.72f, 0.72f, 1f);
                     _bootsVisualSr = go.AddComponent<SpriteRenderer>();
-                    _bootsVisualSr.sortingOrder = 7;
                 }
                 else
                 {
                     _bootsVisualSr = bObj.GetComponent<SpriteRenderer>();
                 }
             }
+            if (_bootsVisualSr != null)
+            {
+                _bootsVisualSr.transform.localPosition = Vector3.zero;
+                _bootsVisualSr.transform.localScale = Vector3.one;
+                _bootsVisualSr.sortingOrder = 7;
+            }
 
-            // 5. Ring Aura Overlay (Under feet)
+            // 5. Ring Aura Overlay (khớp 1:1 32x32 dưới chân nhân vật)
             if (_auraVisualSr == null)
             {
                 var aObj = transform.Find("CombatAuraVisual");
@@ -1782,15 +1631,18 @@ namespace InfiniteDungeon.Entities
                 {
                     var go = new GameObject("CombatAuraVisual");
                     go.transform.SetParent(transform, false);
-                    go.transform.localPosition = new Vector3(0f, -0.45f, 0);
-                    go.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
                     _auraVisualSr = go.AddComponent<SpriteRenderer>();
-                    _auraVisualSr.sortingOrder = 3;
                 }
                 else
                 {
                     _auraVisualSr = aObj.GetComponent<SpriteRenderer>();
                 }
+            }
+            if (_auraVisualSr != null)
+            {
+                _auraVisualSr.transform.localPosition = Vector3.zero;
+                _auraVisualSr.transform.localScale = Vector3.one;
+                _auraVisualSr.sortingOrder = 4;
             }
         }
 
@@ -1799,7 +1651,7 @@ namespace InfiniteDungeon.Entities
             EnsureCombatPaperDoll();
             if (_runState == null) return;
 
-            // 1. Weapon
+            // 1. Weapon + hiệu ứng theo phẩm chất vũ khí
             if (_weaponVisualSr != null && _weaponVisualTransform != null)
             {
                 if (_runState.equippedWeapon != null)
@@ -1807,62 +1659,71 @@ namespace InfiniteDungeon.Entities
                     _weaponVisualSr.gameObject.SetActive(true);
                     _weaponVisualSr.sprite = WeaponDatabase.GetWeaponSprite(_runState.equippedWeapon.templateId, _runState.equippedWeapon.kind);
                     _weaponVisualSr.color = Color.white;
+                    if (_weaponRarityGlowSr != null)
+                    {
+                        Rarity wr = _runState.equippedWeapon.rarity;
+                        bool showGlow = wr >= Rarity.RARE;
+                        _weaponRarityGlowSr.gameObject.SetActive(showGlow);
+                        if (showGlow)
+                        {
+                            Color gc = UI.WearableGearArt.GetRarityAccent(wr);
+                            gc.a = wr == Rarity.LEGENDARY ? 0.65f : (wr == Rarity.EPIC ? 0.48f : 0.34f);
+                            _weaponRarityGlowSr.color = gc;
+                        }
+                    }
                 }
                 else
                 {
                     _weaponVisualSr.gameObject.SetActive(false);
+                    if (_weaponRarityGlowSr != null) _weaponRarityGlowSr.gameObject.SetActive(false);
                 }
             }
 
-            // 2. Headgear
+            // 2. Headgear (fit 1:1)
             if (_headVisualSr != null)
             {
                 bool hasHead = _runState.equippedGear.TryGetValue(EquipmentSlot.HEAD, out var headGear) && headGear != null;
                 _headVisualSr.gameObject.SetActive(hasHead);
                 if (hasHead)
                 {
-                    var customHead = PixelArtIconRegistry.GetEquipmentSprite(headGear.templateId, EquipmentSlot.HEAD);
-                    _headVisualSr.sprite = customHead != null ? customHead : Resources.Load<Sprite>("Sprites/gear_head");
-                    _headVisualSr.color = customHead != null ? Color.white : GetRarityColor(headGear.rarity);
+                    _headVisualSr.sprite = UI.WearableGearArt.GetWearableSprite(headGear.templateId, headGear.equipmentName, EquipmentSlot.HEAD, headGear.rarity);
+                    _headVisualSr.color = Color.white;
                 }
             }
 
-            // 3. Chestplate
+            // 3. Chestplate (fit 1:1)
             if (_chestVisualSr != null)
             {
                 bool hasChest = _runState.equippedGear.TryGetValue(EquipmentSlot.CHEST, out var chestGear) && chestGear != null;
                 _chestVisualSr.gameObject.SetActive(hasChest);
                 if (hasChest)
                 {
-                    var customChest = PixelArtIconRegistry.GetEquipmentSprite(chestGear.templateId, EquipmentSlot.CHEST);
-                    _chestVisualSr.sprite = customChest != null ? customChest : Resources.Load<Sprite>("Sprites/gear_chest");
-                    _chestVisualSr.color = customChest != null ? Color.white : GetRarityColor(chestGear.rarity);
+                    _chestVisualSr.sprite = UI.WearableGearArt.GetWearableSprite(chestGear.templateId, chestGear.equipmentName, EquipmentSlot.CHEST, chestGear.rarity);
+                    _chestVisualSr.color = Color.white;
                 }
             }
 
-            // 4. Boots
+            // 4. Boots (fit 1:1)
             if (_bootsVisualSr != null)
             {
                 bool hasBoots = _runState.equippedGear.TryGetValue(EquipmentSlot.BOOTS, out var bootsGear) && bootsGear != null;
                 _bootsVisualSr.gameObject.SetActive(hasBoots);
                 if (hasBoots)
                 {
-                    var customBoots = PixelArtIconRegistry.GetEquipmentSprite(bootsGear.templateId, EquipmentSlot.BOOTS);
-                    _bootsVisualSr.sprite = customBoots != null ? customBoots : Resources.Load<Sprite>("Sprites/gear_boots");
-                    _bootsVisualSr.color = customBoots != null ? Color.white : GetRarityColor(bootsGear.rarity);
+                    _bootsVisualSr.sprite = UI.WearableGearArt.GetWearableSprite(bootsGear.templateId, bootsGear.equipmentName, EquipmentSlot.BOOTS, bootsGear.rarity);
+                    _bootsVisualSr.color = Color.white;
                 }
             }
 
-            // 5. Ring Aura
+            // 5. Ring Aura (fit 1:1 dưới chân)
             if (_auraVisualSr != null)
             {
                 bool hasAcc = _runState.equippedGear.TryGetValue(EquipmentSlot.ACCESSORY, out var accGear) && accGear != null;
                 _auraVisualSr.gameObject.SetActive(hasAcc);
                 if (hasAcc)
                 {
-                    _auraVisualSr.sprite = Resources.Load<Sprite>("Sprites/gear_ring");
-                    var c = GetRarityColor(accGear.rarity);
-                    _auraVisualSr.color = new Color(c.r, c.g, c.b, 0.45f);
+                    _auraVisualSr.sprite = UI.WearableGearArt.GetWearableSprite(accGear.templateId, accGear.equipmentName, EquipmentSlot.ACCESSORY, accGear.rarity);
+                    _auraVisualSr.color = Color.white;
                 }
             }
         }

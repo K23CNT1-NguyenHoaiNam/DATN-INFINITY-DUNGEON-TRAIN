@@ -168,7 +168,7 @@ MonoBehaviour:
   knockback: 40
   lifetime: 2.5
   sourceWeapon:
-    uid: c13bd2ea-fd15-4254-a6ef-88102cb8bd8c
+    uid: ca5af5ae-839f-4785-ac9e-472c0341e7a5
     templateId: 
     weaponName: 
     kind: 0

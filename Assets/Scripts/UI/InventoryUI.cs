@@ -184,12 +184,12 @@ namespace InfiniteDungeon.UI
                     if (characterWeaponIcon != null && characterWeaponIcon.gameObject.activeSelf)
                     {
                         var wrt = characterWeaponIcon.GetComponent<RectTransform>();
-                        if (wrt != null) wrt.anchoredPosition = new Vector2(24, 8 + breath * 0.8f);
+                        if (wrt != null) wrt.anchoredPosition = new Vector2(18, 6 + breath * 0.8f);
                     }
                     if (characterHeadOverlay != null && characterHeadOverlay.gameObject.activeSelf)
                     {
                         var hrt = characterHeadOverlay.GetComponent<RectTransform>();
-                        if (hrt != null) hrt.anchoredPosition = new Vector2(0, 32 + breath);
+                        if (hrt != null) hrt.anchoredPosition = new Vector2(0, 12 + breath);
                     }
                     if (characterChestOverlay != null && characterChestOverlay.gameObject.activeSelf)
                     {
@@ -199,7 +199,7 @@ namespace InfiniteDungeon.UI
                     if (characterBootsOverlay != null && characterBootsOverlay.gameObject.activeSelf)
                     {
                         var brt = characterBootsOverlay.GetComponent<RectTransform>();
-                        if (brt != null) brt.anchoredPosition = new Vector2(0, -8 + breath * 0.3f);
+                        if (brt != null) brt.anchoredPosition = new Vector2(0, 12 + breath);
                     }
                     if (characterPetOverlay != null && characterPetOverlay.gameObject.activeSelf)
                     {
@@ -846,7 +846,7 @@ namespace InfiniteDungeon.UI
                 auraRt.anchorMax = new Vector2(0.5f, 0.5f);
                 auraRt.pivot = new Vector2(0.5f, 0.5f);
                 auraRt.anchoredPosition = new Vector2(0, 12);
-                auraRt.sizeDelta = new Vector2(74, 74);
+                auraRt.sizeDelta = new Vector2(62, 62);
             }
             characterAuraOverlay = auraTr.GetComponent<Image>();
             if (characterAuraOverlay != null)
@@ -897,7 +897,7 @@ namespace InfiniteDungeon.UI
                 chestRt.anchorMax = new Vector2(0.5f, 0.5f);
                 chestRt.pivot = new Vector2(0.5f, 0.5f);
                 chestRt.anchoredPosition = new Vector2(0, 12);
-                chestRt.sizeDelta = new Vector2(40, 40);
+                chestRt.sizeDelta = new Vector2(62, 62);
             }
             characterChestOverlay = chestTr.GetComponent<Image>();
             if (characterChestOverlay != null)
@@ -922,8 +922,8 @@ namespace InfiniteDungeon.UI
                 headRt.anchorMin = new Vector2(0.5f, 0.5f);
                 headRt.anchorMax = new Vector2(0.5f, 0.5f);
                 headRt.pivot = new Vector2(0.5f, 0.5f);
-                headRt.anchoredPosition = new Vector2(0, 32);
-                headRt.sizeDelta = new Vector2(38, 38);
+                headRt.anchoredPosition = new Vector2(0, 12);
+                headRt.sizeDelta = new Vector2(62, 62);
             }
             characterHeadOverlay = headTr.GetComponent<Image>();
             if (characterHeadOverlay != null)
@@ -948,8 +948,8 @@ namespace InfiniteDungeon.UI
                 bootsRt.anchorMin = new Vector2(0.5f, 0.5f);
                 bootsRt.anchorMax = new Vector2(0.5f, 0.5f);
                 bootsRt.pivot = new Vector2(0.5f, 0.5f);
-                bootsRt.anchoredPosition = new Vector2(0, -8);
-                bootsRt.sizeDelta = new Vector2(38, 38);
+                bootsRt.anchoredPosition = new Vector2(0, 12);
+                bootsRt.sizeDelta = new Vector2(62, 62);
             }
             characterBootsOverlay = bootsTr.GetComponent<Image>();
             if (characterBootsOverlay != null)
@@ -974,8 +974,8 @@ namespace InfiniteDungeon.UI
                 weaponRt.anchorMin = new Vector2(0.5f, 0.5f);
                 weaponRt.anchorMax = new Vector2(0.5f, 0.5f);
                 weaponRt.pivot = new Vector2(0.5f, 0.5f);
-                weaponRt.anchoredPosition = new Vector2(24, 8);
-                weaponRt.sizeDelta = new Vector2(36, 36);
+                weaponRt.anchoredPosition = new Vector2(18, 6);
+                weaponRt.sizeDelta = new Vector2(28, 28);
             }
             characterWeaponIcon = weaponTr.GetComponent<Image>();
             if (characterWeaponIcon != null)
@@ -1069,56 +1069,51 @@ namespace InfiniteDungeon.UI
                 }
             }
 
-            // 3. Headgear Overlay
+            // 3. Headgear Overlay (khớp 1:1 32x32)
             if (characterHeadOverlay != null)
             {
                 bool hasHead = run.equippedGear.TryGetValue(EquipmentSlot.HEAD, out var headGear) && headGear != null;
                 characterHeadOverlay.gameObject.SetActive(hasHead);
                 if (hasHead)
                 {
-                    var customHead = PixelArtIconRegistry.GetEquipmentSprite(headGear.templateId, EquipmentSlot.HEAD);
-                    characterHeadOverlay.sprite = customHead != null ? customHead : Resources.Load<Sprite>("Sprites/gear_head");
-                    characterHeadOverlay.color = customHead != null ? Color.white : GetRarityColor(headGear.rarity);
+                    characterHeadOverlay.sprite = WearableGearArt.GetWearableSprite(headGear.templateId, headGear.equipmentName, EquipmentSlot.HEAD, headGear.rarity);
+                    characterHeadOverlay.color = Color.white;
                 }
             }
 
-            // 4. Chest Overlay
+            // 4. Chest Overlay (khớp 1:1 32x32)
             if (characterChestOverlay != null)
             {
                 bool hasChest = run.equippedGear.TryGetValue(EquipmentSlot.CHEST, out var chestGear) && chestGear != null;
                 characterChestOverlay.gameObject.SetActive(hasChest);
                 if (hasChest)
                 {
-                    var customChest = PixelArtIconRegistry.GetEquipmentSprite(chestGear.templateId, EquipmentSlot.CHEST);
-                    characterChestOverlay.sprite = customChest != null ? customChest : Resources.Load<Sprite>("Sprites/gear_chest");
-                    characterChestOverlay.color = customChest != null ? Color.white : GetRarityColor(chestGear.rarity);
+                    characterChestOverlay.sprite = WearableGearArt.GetWearableSprite(chestGear.templateId, chestGear.equipmentName, EquipmentSlot.CHEST, chestGear.rarity);
+                    characterChestOverlay.color = Color.white;
                 }
             }
 
-            // 5. Boots Overlay
+            // 5. Boots Overlay (khớp 1:1 32x32)
             if (characterBootsOverlay != null)
             {
                 bool hasBoots = run.equippedGear.TryGetValue(EquipmentSlot.BOOTS, out var bootsGear) && bootsGear != null;
                 characterBootsOverlay.gameObject.SetActive(hasBoots);
                 if (hasBoots)
                 {
-                    var customBoots = PixelArtIconRegistry.GetEquipmentSprite(bootsGear.templateId, EquipmentSlot.BOOTS);
-                    characterBootsOverlay.sprite = customBoots != null ? customBoots : Resources.Load<Sprite>("Sprites/gear_boots");
-                    characterBootsOverlay.color = customBoots != null ? Color.white : GetRarityColor(bootsGear.rarity);
+                    characterBootsOverlay.sprite = WearableGearArt.GetWearableSprite(bootsGear.templateId, bootsGear.equipmentName, EquipmentSlot.BOOTS, bootsGear.rarity);
+                    characterBootsOverlay.color = Color.white;
                 }
             }
 
-            // 6. Accessory Aura Overlay
+            // 6. Accessory Aura Overlay (khớp 1:1 32x32 dưới chân)
             if (characterAuraOverlay != null)
             {
                 bool hasAcc = run.equippedGear.TryGetValue(EquipmentSlot.ACCESSORY, out var accGear) && accGear != null;
                 characterAuraOverlay.gameObject.SetActive(hasAcc);
                 if (hasAcc)
                 {
-                    var customAcc = PixelArtIconRegistry.GetEquipmentSprite(accGear.templateId, EquipmentSlot.ACCESSORY);
-                    characterAuraOverlay.sprite = customAcc != null ? customAcc : Resources.Load<Sprite>("Sprites/gear_ring");
-                    var c = GetRarityColor(accGear.rarity);
-                    characterAuraOverlay.color = customAcc != null ? Color.white : new Color(c.r, c.g, c.b, 0.45f);
+                    characterAuraOverlay.sprite = WearableGearArt.GetWearableSprite(accGear.templateId, accGear.equipmentName, EquipmentSlot.ACCESSORY, accGear.rarity);
+                    characterAuraOverlay.color = Color.white;
                 }
             }
 

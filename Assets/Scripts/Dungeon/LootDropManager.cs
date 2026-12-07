@@ -234,6 +234,34 @@ namespace InfiniteDungeon.Dungeon
             }
         }
 
+        public void SpawnFloorItemFromChest(Vector2 chestOrigin, Vector2 landingPosition, InventoryItemInstance item)
+        {
+            if (pickupItemPrefab == null || item == null) return;
+            var obj = Instantiate(pickupItemPrefab, chestOrigin, Quaternion.identity);
+            var pickup = obj.GetComponent<FloorItemPickup2D>();
+            if (pickup != null) pickup.Initialize(item);
+            var arc = obj.AddComponent<LootPopArc2D>();
+            arc.Launch(chestOrigin + Vector2.up * 0.25f, landingPosition, Random.Range(1.1f, 1.55f), Random.Range(0.38f, 0.48f));
+            Destroy(obj, GameConstants.ITEM_FLOOR_DESPAWN_TIME);
+        }
+
+        public void SpawnGoldFromChest(Vector2 chestOrigin, Vector2 landingPosition, int amount)
+        {
+            if (amount <= 0) return;
+            SpawnGold(chestOrigin, amount);
+            // Attach arc to most recently spawned gold object if found
+            var golds = FindObjectsOfType<GoldPickup2D>();
+            for (int i = golds.Length - 1; i >= 0; i--)
+            {
+                if (Vector2.Distance(golds[i].transform.position, chestOrigin) < 0.1f && golds[i].GetComponent<LootPopArc2D>() == null)
+                {
+                    var arc = golds[i].gameObject.AddComponent<LootPopArc2D>();
+                    arc.Launch(chestOrigin + Vector2.up * 0.25f, landingPosition, Random.Range(1.0f, 1.4f), 0.38f);
+                    break;
+                }
+            }
+        }
+
         public void SpawnGold(Vector2 position, int amount)
         {
             if (amount <= 0) return;
@@ -273,6 +301,52 @@ namespace InfiniteDungeon.Dungeon
                 rarity = rarity
             };
             SpawnFloorItem(position, InventoryItemInstance.CreateCraftMaterial(mat));
+        }
+    }
+
+    /// <summary>Hiệu ứng vật phẩm nhảy bật ra khỏi rương theo quỹ đạo parabol + nảy nhẹ khi chạm sàn.</summary>
+    public class LootPopArc2D : MonoBehaviour
+    {
+        private Vector2 _start, _end;
+        private float _height, _duration, _elapsed;
+        private bool _active;
+        private Collider2D _col;
+
+        public void Launch(Vector2 start, Vector2 end, float height = 1.25f, float duration = 0.42f)
+        {
+            _start = start;
+            _end = end;
+            _height = height;
+            _duration = Mathf.Max(0.18f, duration);
+            _elapsed = 0f;
+            _active = true;
+            transform.position = start;
+            _col = GetComponent<Collider2D>();
+            if (_col != null) _col.enabled = false;
+        }
+
+        private void Update()
+        {
+            if (!_active) return;
+            _elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(_elapsed / _duration);
+            Vector2 flat = Vector2.Lerp(_start, _end, t);
+            // Parabol chính + 1 nhịp nảy nhỏ ở cuối
+            float arc = t < 0.78f
+                ? Mathf.Sin((t / 0.78f) * Mathf.PI) * _height
+                : Mathf.Sin(((t - 0.78f) / 0.22f) * Mathf.PI) * (_height * 0.22f);
+            transform.position = new Vector3(flat.x, flat.y + arc, 0f);
+            float popScale = t < 0.2f ? Mathf.Lerp(0.45f, 1.12f, t / 0.2f) : Mathf.Lerp(1.12f, 1.0f, (t - 0.2f) / 0.8f);
+            transform.localScale = new Vector3(popScale, popScale, 1f);
+
+            if (t >= 1f)
+            {
+                _active = false;
+                transform.position = _end;
+                transform.localScale = Vector3.one;
+                if (_col != null) _col.enabled = true;
+                Destroy(this);
+            }
         }
     }
 }

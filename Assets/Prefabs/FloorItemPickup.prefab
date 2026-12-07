@@ -136,7 +136,7 @@ MonoBehaviour:
   itemData:
     kind: 0
     weapon:
-      uid: e77dcc57-9f93-4709-a3aa-e672d6689308
+      uid: 251a3d74-d72d-406a-a15a-43a1ea6c6e08
       templateId: 
       weaponName: 
       kind: 0
@@ -164,7 +164,7 @@ MonoBehaviour:
         name: 
         description: 
     gear:
-      uid: 5593884c-ef18-4f6f-8a6f-5e6ffa253b19
+      uid: fb2dece8-4832-4881-beb1-b8a402d29f16
       templateId: 
       equipmentName: 
       slot: 0
@@ -213,7 +213,7 @@ MonoBehaviour:
       description: 
       count: 1
     pet:
-      uid: dfa0b02d-9393-4c87-b868-5c84df22f733
+      uid: 09ce2b0e-dc25-4519-9411-27a081694476
       id: 
       petName: 
       petType: 0
