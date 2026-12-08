@@ -21,34 +21,35 @@ namespace InfiniteDungeon.Entities
     }
 
     /// <summary>
-    /// Động cơ sinh Pixel-Art độ phân giải cao (Quái: 48x48 ppu=24, Boss: 64x64 ppu=18).
-    /// Thiết kế theo ngôn ngữ Soul Knight / Dead Cells / Minecraft Dungeons:
-    /// đa sắc độ, viền đậm rõ khối, tách biệt TUYỆT ĐỐI giữa quái thường (isBoss=false) và Boss (isBoss=true).
+    /// Động cơ Pixel-Art Soul Knight / Dead Cells thế hệ mới:
+    /// - Quái thường: 64x64 (ppu=32), đầu chibi biểu cảm, giáp vát cạnh, chân phẳng, vũ khí cong sắc.
+    /// - Boss Độc Bản: 96x96 (ppu=24), hình khối đồ sộ, cánh màng, lưỡi hái cong, khiên kiếm chạm khắc.
+    /// - Tách biệt TUYỆT ĐỐI theo cờ isBoss.
     /// </summary>
     public static class EnemyModelAtlas
     {
         private static readonly Dictionary<string, EnemyModelSet> Cache = new Dictionary<string, EnemyModelSet>();
+        private static readonly Color InkDark = ColorRamp.Hex(0x0D0916);
 
         public static EnemyModelSet GetModelSet(EnemyType type, bool isBoss, BiomeTheme biome)
         {
             string key = isBoss
-                ? (type == EnemyType.GOLEM ? $"BOSS_{type}_{biome}" : $"BOSS_{type}")
-                : $"MOB_{type}";
+                ? (type == EnemyType.GOLEM ? $"B96v2_{type}_{biome}" : $"B96v2_{type}")
+                : $"M64v2_{type}";
 
             if (Cache.TryGetValue(key, out var set) && set.idle != null) return set;
 
             set = new EnemyModelSet
             {
-                idle = isBoss ? BuildBossSprite(type, biome, EnemyAnimState.Idle) : BuildMobSprite(type, EnemyAnimState.Idle),
-                chase = isBoss ? BuildBossSprite(type, biome, EnemyAnimState.Chase) : BuildMobSprite(type, EnemyAnimState.Chase),
-                attack = isBoss ? BuildBossSprite(type, biome, EnemyAnimState.Attack) : BuildMobSprite(type, EnemyAnimState.Attack),
-                death = isBoss ? BuildBossSprite(type, biome, EnemyAnimState.Death) : BuildMobSprite(type, EnemyAnimState.Death)
+                idle = isBoss ? BuildBoss96(type, biome, EnemyAnimState.Idle) : BuildMob64(type, EnemyAnimState.Idle),
+                chase = isBoss ? BuildBoss96(type, biome, EnemyAnimState.Chase) : BuildMob64(type, EnemyAnimState.Chase),
+                attack = isBoss ? BuildBoss96(type, biome, EnemyAnimState.Attack) : BuildMob64(type, EnemyAnimState.Attack),
+                death = isBoss ? BuildBoss96(type, biome, EnemyAnimState.Death) : BuildMob64(type, EnemyAnimState.Death)
             };
             Cache[key] = set;
             return set;
         }
 
-        // Overload giữ tương thích nếu caller cũ truyền (EnemyType, BiomeTheme)
         public static EnemyModelSet GetModelSet(EnemyType type, BiomeTheme biome)
             => GetModelSet(type, IsBossType(type), biome);
 
@@ -59,20 +60,14 @@ namespace InfiniteDungeon.Entities
                    t == EnemyType.GOBLIN_KING;
         }
 
-        // =====================================================================
-        // QUÁI THƯỜNG & TINH ANH (48x48, ppu = 24 -> độ chi tiết gấp 2.25x 32x32)
-        // =====================================================================
-        private static Sprite BuildMobSprite(EnemyType type, EnemyAnimState state)
+        private static Sprite BuildMob64(EnemyType type, EnemyAnimState state)
         {
-            int w = 48, h = 48;
-            var t = MakeTex(w, h);
-
+            var c = new PixelArtCanvas(64, 64);
             if (state == EnemyAnimState.Death)
             {
-                DrawMobDeath48(t, type);
-                AddOutline(t, Hex(0x0D0A14));
-                t.Apply();
-                return Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 24f);
+                DrawMobDeath64(c, type);
+                c.FinalizeOutline(InkDark, true);
+                return c.ToSprite(32f);
             }
 
             int stride = state == EnemyAnimState.Chase ? 2 : 0;
@@ -80,753 +75,656 @@ namespace InfiniteDungeon.Entities
 
             switch (type)
             {
-                case EnemyType.JUNGLE_TRIBESMAN:
-                    DrawForestTribesman48(t, Hex(0xB45309), Hex(0xD97706), Hex(0x16A34A), true, false, stride, atk);
-                    break;
-                case EnemyType.SHAMAN:
-                    DrawForestTribesman48(t, Hex(0x15803D), Hex(0xB91C1C), Hex(0xFACC15), false, true, stride, atk);
-                    break;
-                case EnemyType.HEADMAN:
-                    DrawForestTribesman48(t, Hex(0x9A3412), Hex(0x0EA5E9), Hex(0xF97316), true, true, stride, atk);
-                    break;
-                case EnemyType.DIRE_WOLF:
-                    DrawBeast48(t, Hex(0x573E2B), Hex(0x8C6239), Hex(0xD97706), Hex(0xFACC15), false, stride, atk);
-                    break;
-                case EnemyType.FROST_WOLF:
-                    DrawBeast48(t, Hex(0x475569), Hex(0xBAE6FD), Hex(0xF8FAFC), Hex(0x38BDF8), true, stride, atk);
-                    break;
-                case EnemyType.SNOW_APE:
-                    DrawSnowApe48(t, stride, atk);
-                    break;
-                case EnemyType.CRYSTAL_BEETLE:
-                    DrawSpikedBeetle48(t, Hex(0x1E293B), Hex(0x0284C7), Hex(0x7DD3FC), true, stride, atk);
-                    break;
-                case EnemyType.DART_BEETLE:
-                    DrawSpikedBeetle48(t, Hex(0x14532D), Hex(0x16A34A), Hex(0xA3E635), false, stride, atk);
-                    break;
-                case EnemyType.FIRE_BEETLE:
-                    DrawSpikedBeetle48(t, Hex(0x450A0A), Hex(0xDC2626), Hex(0xFACC15), false, stride, atk);
-                    break;
-                case EnemyType.CRAWLER:
-                    DrawSpiderCrawler48(t, Hex(0x3B0764), Hex(0x7E22CE), Hex(0xEF4444), stride, atk);
-                    break;
-                case EnemyType.TOXIC_LIZARD:
-                    DrawLizard48(t, stride, atk);
-                    break;
-                case EnemyType.GUARD:
-                case EnemyType.PHANTOM_KNIGHT:
-                    DrawArmoredKnight48(t, Hex(0x475569), Hex(0x94A3B8), Hex(0xDC2626), true, stride, atk);
-                    break;
-                case EnemyType.SKELETON_WARRIOR:
-                    DrawArmoredKnight48(t, Hex(0x334155), Hex(0xCBD5E1), Hex(0x0284C7), false, stride, atk);
-                    break;
-                case EnemyType.CHARGER:
-                    DrawChargerBull48(t, stride, atk);
-                    break;
-                case EnemyType.ARCHER:
-                    DrawSkeletonArcher48(t, stride, atk);
-                    break;
-                case EnemyType.BONE_MAGE:
-                    DrawHoodedMage48(t, Hex(0x4C1D95), Hex(0x9333EA), Hex(0xEC4899), false, stride, atk);
-                    break;
-                case EnemyType.VOID_CULTIST:
-                    // Giáo sĩ Hắc Hỏa trong toa quái thường: tu sĩ trùm mũ cầm lư hương lửa, KHÁC HOÀN TOÀN Boss Anubis!
-                    DrawHoodedMage48(t, Hex(0x7F1D1D), Hex(0xDC2626), Hex(0xFB923C), true, stride, atk);
-                    break;
-                case EnemyType.PIRATE_SAILOR:
-                    DrawPirate48(t, stride, atk);
-                    break;
-                case EnemyType.ARMORED_CRAB:
-                    DrawArmoredCrab48(t, stride, atk);
-                    break;
-                case EnemyType.POISON_PUFFERFISH:
-                    DrawPufferfish48(t, stride, atk);
-                    break;
-                case EnemyType.WISP:
-                    DrawElementalWisp48(t, Hex(0x0284C7), Hex(0x67E8F9), stride, atk);
-                    break;
-                case EnemyType.SHADOW_SPECTER:
-                    DrawSpecter48(t, stride, atk);
-                    break;
-                case EnemyType.PUMPKIN_HEAD:
-                    DrawPumpkin48(t, stride, atk);
-                    break;
-                case EnemyType.BAT_SWARM:
-                    DrawBatSwarm48(t, stride, atk);
-                    break;
-                case EnemyType.SLIME_SPLITTER:
-                    DrawSlime48(t, Hex(0x15803D), Hex(0x4ADE80), Hex(0xBBF7D0), false, stride, atk);
-                    break;
-                case EnemyType.MAGMA_SLIME:
-                    DrawSlime48(t, Hex(0x991B1B), Hex(0xEA580C), Hex(0xFEF08A), true, stride, atk);
-                    break;
-                case EnemyType.JUNGLE_GOLEM:
-                    DrawSmallGolem48(t, Hex(0x365314), Hex(0x65A30D), Hex(0x34D399), true, stride, atk);
-                    break;
-                case EnemyType.BARRICADE_GOLEM:
-                    DrawSmallGolem48(t, Hex(0x450A0A), Hex(0x7F1D1D), Hex(0xF97316), false, stride, atk);
-                    break;
-                case EnemyType.MINI_GOLEM:
-                    DrawSmallGolem48(t, Hex(0x334155), Hex(0x64748B), Hex(0xFACC15), false, stride, atk);
-                    break;
-                case EnemyType.HELL_IMP:
-                    DrawHellImp48(t, stride, atk);
-                    break;
-                default:
-                    DrawSpiderCrawler48(t, Hex(0x334155), Hex(0x64748B), Hex(0xF43F5E), stride, atk);
-                    break;
+                case EnemyType.JUNGLE_TRIBESMAN: DrawTribesman64(c, new ColorRamp(0x6B3A18, 0xB46328, 0xDF8C4A, 0xF5B77E), new ColorRamp(0x0E7490, 0x06B6D4, 0x67E8F9, 0xCFFAFE), new ColorRamp(0x14532D, 0x16A34A, 0x4ADE80, 0xBBF7D0), 0, stride, atk); break;
+                case EnemyType.SHAMAN:           DrawTribesman64(c, new ColorRamp(0x166534, 0x22C55E, 0x4ADE80, 0xBBF7D0), new ColorRamp(0x7F1D1D, 0xDC2626, 0xF87171, 0xFECACA), new ColorRamp(0x9A3412, 0xF97316, 0xFDBA74, 0xFEF08A), 1, stride, atk); break;
+                case EnemyType.HEADMAN:          DrawTribesman64(c, new ColorRamp(0x7C2D12, 0xC2410C, 0xFB923C, 0xFED7AA), new ColorRamp(0x1E3A8A, 0x0284C7, 0x38BDF8, 0xE0F2FE), new ColorRamp(0x581C87, 0x9333EA, 0xC084FC, 0xF3E8FF), 2, stride, atk); break;
+                case EnemyType.DIRE_WOLF:        DrawBeast64(c, new ColorRamp(0x3E2723, 0x6D4C41, 0x8D6E63, 0xBCAAA4), new ColorRamp(0x7C2D12, 0xC2410C, 0xF59E0B, 0xFDE047), ColorRamp.Hex(0xFACC15), false, stride, atk); break;
+                case EnemyType.FROST_WOLF:       DrawBeast64(c, new ColorRamp(0x334155, 0x64748B, 0xCBD5E1, 0xF8FAFC), new ColorRamp(0x0369A1, 0x38BDF8, 0xBAE6FD, 0xFFFFFF), ColorRamp.Hex(0x38BDF8), true, stride, atk); break;
+                case EnemyType.SNOW_APE:         DrawSnowApe64(c, stride, atk); break;
+                case EnemyType.CRYSTAL_BEETLE:   DrawBeetle64(c, new ColorRamp(0x1E1B4B, 0x334155, 0x475569, 0x94A3B8), new ColorRamp(0x0369A1, 0x0EA5E9, 0x7DD3FC, 0xFFFFFF), true, stride, atk); break;
+                case EnemyType.DART_BEETLE:      DrawBeetle64(c, new ColorRamp(0x052E16, 0x15803D, 0x22C55E, 0x86EFAC), new ColorRamp(0x365314, 0x84CC16, 0xD9F99D, 0xFFFFFF), false, stride, atk); break;
+                case EnemyType.FIRE_BEETLE:      DrawBeetle64(c, new ColorRamp(0x450A0A, 0x991B1B, 0xDC2626, 0xFCA5A5), new ColorRamp(0x9A3412, 0xF97316, 0xFACC15, 0xFEF9C3), true, stride, atk); break;
+                case EnemyType.CRAWLER:          DrawSpider64(c, new ColorRamp(0x2E1065, 0x581C87, 0x9333EA, 0xD8B4FE), ColorRamp.Hex(0xEF4444), stride, atk); break;
+                case EnemyType.TOXIC_LIZARD:     DrawLizard64(c, stride, atk); break;
+                case EnemyType.GUARD:            DrawKnight64(c, new ColorRamp(0x334155, 0x64748B, 0xCBD5E1, 0xF8FAFC), new ColorRamp(0x7F1D1D, 0xDC2626, 0xF87171, 0xFECACA), true, false, stride, atk); break;
+                case EnemyType.PHANTOM_KNIGHT:   DrawKnight64(c, new ColorRamp(0x1E3A8A, 0x0284C7, 0x7DD3FC, 0xE0F2FE), new ColorRamp(0x312E81, 0x6366F1, 0xA5B4FC, 0xFFFFFF), true, false, stride, atk); break;
+                case EnemyType.SKELETON_WARRIOR: DrawKnight64(c, new ColorRamp(0x475569, 0x94A3B8, 0xE2E8F0, 0xFFFFFF), new ColorRamp(0x1E293B, 0x475569, 0x94A3B8, 0xE2E8F0), false, true, stride, atk); break;
+                case EnemyType.CHARGER:          DrawCharger64(c, stride, atk); break;
+                case EnemyType.ARCHER:           DrawArcher64(c, stride, atk); break;
+                case EnemyType.BONE_MAGE:        DrawCultistMob64(c, new ColorRamp(0x2E1065, 0x6B21A8, 0xA855F7, 0xE9D5FF), new ColorRamp(0x9D174D, 0xEC4899, 0xF9A8D4, 0xFFFFFF), false, stride, atk); break;
+                case EnemyType.VOID_CULTIST:     DrawCultistMob64(c, new ColorRamp(0x450A0A, 0x991B1B, 0xDC2626, 0xFCA5A5), new ColorRamp(0x9A3412, 0xF97316, 0xFACC15, 0xFEF08A), true, stride, atk); break;
+                case EnemyType.PIRATE_SAILOR:    DrawPirate64(c, stride, atk); break;
+                case EnemyType.ARMORED_CRAB:     DrawCrab64(c, stride, atk); break;
+                case EnemyType.POISON_PUFFERFISH:DrawPuffer64(c, stride, atk); break;
+                case EnemyType.WISP:             DrawWisp64(c, new ColorRamp(0x0369A1, 0x0EA5E9, 0x67E8F9, 0xFFFFFF), stride, atk); break;
+                case EnemyType.SHADOW_SPECTER:   DrawSpecter64(c, stride, atk); break;
+                case EnemyType.PUMPKIN_HEAD:     DrawPumpkin64(c, stride, atk); break;
+                case EnemyType.BAT_SWARM:        DrawBat64(c, stride, atk); break;
+                case EnemyType.SLIME_SPLITTER:   DrawSlime64(c, new ColorRamp(0x14532D, 0x16A34A, 0x4ADE80, 0xDCFCE7), ColorRamp.Hex(0x166534), false, stride, atk); break;
+                case EnemyType.MAGMA_SLIME:      DrawSlime64(c, new ColorRamp(0x7F1D1D, 0xDC2626, 0xF97316, 0xFEF08A), ColorRamp.Hex(0xFEF08A), true, stride, atk); break;
+                case EnemyType.JUNGLE_GOLEM:     DrawGolemMob64(c, new ColorRamp(0x2E342B, 0x4E5847, 0x728067, 0xA3B198), new ColorRamp(0x14532D, 0x22C55E, 0x4ADE80, 0xBBF7D0), true, stride, atk); break;
+                case EnemyType.BARRICADE_GOLEM:  DrawGolemMob64(c, new ColorRamp(0x2D0F12, 0x5E1F1E, 0x8E3129, 0xC45340), new ColorRamp(0xB91C1C, 0xF97316, 0xFACC15, 0xFFFFFF), false, stride, atk); break;
+                case EnemyType.MINI_GOLEM:       DrawGolemMob64(c, new ColorRamp(0x334155, 0x64748B, 0x94A3B8, 0xCBD5E1), new ColorRamp(0xD97706, 0xF59E0B, 0xFDE047, 0xFFFFFF), false, stride, atk); break;
+                case EnemyType.HELL_IMP:         DrawImp64(c, stride, atk); break;
+                default:                         DrawSpider64(c, new ColorRamp(0x334155, 0x64748B, 0x94A3B8, 0xCBD5E1), ColorRamp.Hex(0xF43F5E), stride, atk); break;
             }
 
-            AddOutline(t, Hex(0x0D0A14));
-            t.Apply();
-            return Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 24f);
+            c.FinalizeOutline(InkDark, true);
+            return c.ToSprite(32f);
         }
 
-        // =====================================================================
-        // BOSS ĐỘC BẢN (64x64, ppu = 18 -> ĐỒ SỘ & SẮC NÉT VƯỢT TRỘI)
-        // =====================================================================
-        private static Sprite BuildBossSprite(EnemyType type, BiomeTheme biome, EnemyAnimState state)
+        private static Sprite BuildBoss96(EnemyType type, BiomeTheme biome, EnemyAnimState state)
         {
-            int w = 64, h = 64;
-            var t = MakeTex(w, h);
-
+            var c = new PixelArtCanvas(96, 96);
             if (state == EnemyAnimState.Death)
             {
-                DrawBossDeath64(t, type, biome);
-                AddOutline(t, Hex(0x08060E));
-                t.Apply();
-                return Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 18f);
+                DrawBossDeath96(c, type);
+                c.FinalizeOutline(InkDark, true);
+                return c.ToSprite(24f);
             }
 
-            int dy = state == EnemyAnimState.Chase ? 2 : 0;
+            int dy = state == EnemyAnimState.Chase ? 3 : 0;
             int atk = state == EnemyAnimState.Attack ? 1 : 0;
 
             switch (type)
             {
-                case EnemyType.GOLEM:           DrawBossColossus64(t, biome, dy, atk); break;
-                case EnemyType.SLIME_KING:      DrawBossSlimeKing64(t, dy, atk); break;
-                case EnemyType.NECROMANCER:     DrawBossDeathReaper64(t, dy, atk); break;
-                case EnemyType.VAMPIRE_LORD:    DrawBossDemonVampire64(t, dy, atk); break;
-                case EnemyType.SPIDER_QUEEN:    DrawBossConjunctivius64(t, dy, atk); break;
-                case EnemyType.PHANTOM_KNIGHT:  DrawBossGrandKnight64(t, dy, atk); break;
-                case EnemyType.VOID_CULTIST:    DrawBossAnubis64(t, dy, atk); break;
-                case EnemyType.SHADOW_ASSASSIN: DrawBossTimeKeeper64(t, dy, atk); break;
-                case EnemyType.GOBLIN_KING:     DrawBossWarChief64(t, dy, atk); break;
-                default:                        DrawBossColossus64(t, biome, dy, atk); break;
+                case EnemyType.GOLEM:           DrawBossColossus96(c, biome, dy, atk); break;
+                case EnemyType.SLIME_KING:      DrawBossGrandSlime96(c, dy, atk); break;
+                case EnemyType.NECROMANCER:     DrawBossDeath96(c, dy, atk); break;
+                case EnemyType.VAMPIRE_LORD:    DrawBossVampire96(c, dy, atk); break;
+                case EnemyType.SPIDER_QUEEN:    DrawBossConjunctivius96(c, dy, atk); break;
+                case EnemyType.PHANTOM_KNIGHT:  DrawBossGrandKnight96(c, dy, atk); break;
+                case EnemyType.VOID_CULTIST:    DrawBossAnubis96(c, dy, atk); break;
+                case EnemyType.SHADOW_ASSASSIN: DrawBossDualBlade96(c, dy, atk); break;
+                case EnemyType.GOBLIN_KING:     DrawBossGoblinChief96(c, dy, atk); break;
+                default:                        DrawBossColossus96(c, biome, dy, atk); break;
             }
 
-            AddOutline(t, Hex(0x08060E));
-            t.Apply();
-            return Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 18f);
+            c.FinalizeOutline(InkDark, true);
+            return c.ToSprite(24f);
         }
 
         // =====================================================================
-        // CHI TIẾT MODEL BOSS 64x64 (Lấy cảm hứng từ Soul Knight & Dead Cells)
+        // MOBS 64x64 (Ngôn ngữ Soul Knight: chân phẳng, giáp vát, mắt biểu cảm)
         // =====================================================================
-        private static void DrawBossColossus64(Texture2D t, BiomeTheme biome, int dy, int atk)
+        private static void DrawTribesman64(PixelArtCanvas c, ColorRamp skin, ColorRamp paint, ColorRamp feather, int mode, int stride, int atk)
         {
-            Color dk = Hex(0x1E293B), md = Hex(0x475569), hi = Hex(0x94A3B8), core = Hex(0xF59E0B), eye = Hex(0x38BDF8);
-            if (biome == BiomeTheme.FROZEN) { dk = Hex(0x0C4A6E); md = Hex(0x0284C7); hi = Hex(0xBAE6FD); core = Hex(0x38BDF8); eye = Color.white; }
-            else if (biome == BiomeTheme.HELL) { dk = Hex(0x450A0A); md = Hex(0x7F1D1D); hi = Hex(0xEF4444); core = Hex(0xFB923C); eye = Hex(0xFEF08A); }
-            else if (biome == BiomeTheme.JUNGLE) { dk = Hex(0x1A2E05); md = Hex(0x3F6212); hi = Hex(0x84CC16); core = Hex(0x10B981); eye = Hex(0xA7F3D0); }
+            var leather = new ColorRamp(0x2D160B, 0x5C3317, 0x854D27, 0xA16207);
+            var wood = new ColorRamp(0x451A03, 0x78350F, 0xB45309, 0xD97706);
+            c.DrawChibiFeet(32, 8, 6, 6, 6, leather, stride, 1);
+            c.FillBevelBox(32, 19 + stride, 10, 7, 3, mode > 0 ? new ColorRamp(0x1E293B, 0x334155, 0x475569, 0x64748B) : leather, 2);
+            // Đầu mặt nạ gỗ góc cạnh kiểu Forest Soul Knight
+            c.FillBevelBox(32, 36 + stride, 12, 11, 4, skin, 3);
+            c.FillRectShaded(29, 27 + stride, 35, 46 + stride, paint, 4);
+            c.DrawExpressiveEye(24, 34 + stride, 4, 3, 1, ColorRamp.Hex(0xFEF08A), InkDark);
+            c.DrawExpressiveEye(36, 34 + stride, 4, 3, -1, ColorRamp.Hex(0xFEF08A), InkDark);
+            // Búi lông chim
+            c.DrawCrystalSpike(24, 46 + stride, 17, 56 + stride, 3.0f, feather, 5);
+            c.DrawCrystalSpike(32, 47 + stride, 32, 59 + stride, 3.4f, feather, 5);
+            c.DrawCrystalSpike(40, 46 + stride, 47, 56 + stride, 3.0f, feather, 5);
+            // Giáo / trượng xương
+            int ay = atk * 6;
+            c.DrawCapsule(46, 12 + ay, 53, 45 + ay, 1.6f, 1.4f, wood, 6);
+            if (mode == 0)
+                c.DrawCrystalSpike(53, 43 + ay, 55, 55 + ay, 3.0f, new ColorRamp(0x64748B, 0xCBD5E1, 0xFFFFFF, 0xFFFFFF), 7);
+            else
+                c.FillEllipseShaded(53, 46 + ay, 5, 5, feather, 7, true);
+        }
 
-            // Vòng hào quang Zulan Colossus trên lưng
-            for (int a = -15; a <= 195; a += 5)
+        private static void DrawBeast64(PixelArtCanvas c, ColorRamp fur, ColorRamp mane, Color eyeCol, bool frost, int stride, int atk)
+        {
+            // 4 chân lợn lòi / sói rừng thon nhọn góc cạnh (không phải xúc xích!)
+            int[] lx = { 16 - stride, 24 + stride, 38 - stride, 46 + stride };
+            foreach (int x in lx) c.FillBevelBox(x, 12, 2.5f, 4.5f, 1, fur, 1);
+            c.FillBevelBox(29, 24 + stride, 16, 10, 5, fur, 2);
+            for (int i = 0; i < 4; i++) c.DrawCrystalSpike(16 + i * 7, 31 + stride, 13 + i * 7, 42 + stride, 3.4f, mane, 3);
+            // Đầu dữ + tai nhọn + nanh cong lên
+            c.FillBevelBox(43, 29 + stride, 10, 8, 3, fur, 4);
+            c.DrawCrystalSpike(37, 36 + stride, 34, 47 + stride, 2.8f, fur, 5);
+            c.DrawCrystalSpike(45, 36 + stride, 48, 47 + stride, 2.8f, fur, 5);
+            c.DrawExpressiveEye(42, 29 + stride, 4, 3, -1, eyeCol, InkDark);
+            var ivory = new ColorRamp(0x94A3B8, 0xE2E8F0, 0xFFFFFF, 0xFFFFFF);
+            c.DrawQuadraticBlade(new Vector2(47, 22 + stride), new Vector2(54, 21 + stride), new Vector2(56 + atk * 3, 29 + stride), 2.0f, 0.4f, ivory, 6, 14);
+            if (frost) c.ApplySurfaceTexture(2, ColorRamp.Hex(0x0369A1), Color.white, 15);
+        }
+
+        private static void DrawSnowApe64(PixelArtCanvas c, int stride, int atk)
+        {
+            // Tham khảo King Snow Ape Soul Knight: thân rộng vát góc, 2 tay khổng lồ tì đất, mặt xanh lam phẳng!
+            var white = new ColorRamp(0x64748B, 0xCBD5E1, 0xF1F5F9, 0xFFFFFF);
+            var face = new ColorRamp(0x1E3A8A, 0x1D4ED8, 0x3B82F6, 0x60A5FA);
+            c.DrawChibiFeet(32, 8, 8, 7, 5, white, stride, 1);
+            c.FillBevelBox(32, 23 + stride, 15, 12, 5, white, 2);
+            // Đôi tay tì đất góc cạnh (bên trái + bên phải)
+            c.FillBevelBox(12, 18 + stride + atk * 7, 5, 11, 2, white, 3);
+            c.FillBevelBox(52, 18 + stride + atk * 7, 5, 11, 2, white, 3);
+            // Đầu bờm tuyết xù
+            c.FillBevelBox(32, 39 + stride, 12, 10, 4, white, 4);
+            c.DrawCrystalSpike(24, 46 + stride, 21, 56 + stride, 3.2f, white, 4);
+            c.DrawCrystalSpike(32, 47 + stride, 32, 58 + stride, 3.6f, white, 4);
+            c.DrawCrystalSpike(40, 46 + stride, 43, 56 + stride, 3.2f, white, 4);
+            c.FillBevelBox(32, 36 + stride, 8, 5, 2, face, 5);
+            c.DrawExpressiveEye(26, 36 + stride, 3, 2, 1, ColorRamp.Hex(0xEF4444), InkDark);
+            c.DrawExpressiveEye(35, 36 + stride, 3, 2, -1, ColorRamp.Hex(0xEF4444), InkDark);
+            c.DrawCrystalSpike(32, 42 + stride, 32, 49 + stride, 2.5f, new ColorRamp(0xB45309, 0xF59E0B, 0xFEF08A, 0xFFFFFF), 6);
+        }
+
+        private static void DrawBeetle64(PixelArtCanvas c, ColorRamp body, ColorRamp spikes, bool hasCrystals, int stride, int atk)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                float y = 15 + k * 7 + stride;
+                c.DrawCapsule(21, y, 11, y + 3, 2.0f, 1.4f, body, 1);
+                c.DrawCapsule(11, y + 3, 7, y - 4, 1.4f, 0.8f, body, 1);
+                c.DrawCapsule(43, y, 53, y + 3, 2.0f, 1.4f, body, 1);
+                c.DrawCapsule(53, y + 3, 57, y - 4, 1.4f, 0.8f, body, 1);
+            }
+            c.FillBevelBox(32, 23 + stride, 14, 11, 5, body, 2);
+            if (hasCrystals)
+            {
+                c.DrawCrystalSpike(20, 31 + stride, 11, 50 + stride, 4.2f, spikes, 3);
+                c.DrawCrystalSpike(29, 33 + stride, 28, 56 + stride, 4.8f, spikes, 3);
+                c.DrawCrystalSpike(38, 32 + stride, 45, 52 + stride, 4.5f, spikes, 3);
+                c.DrawCrystalSpike(44, 28 + stride, 55, 43 + stride, 3.8f, spikes, 3);
+            }
+            else
+                c.FillEllipseShaded(32, 27 + stride, 10, 7, spikes, 3, true);
+            c.DrawExpressiveEye(24, 17 + stride, 3, 3, 1, spikes.spec, InkDark);
+            c.DrawExpressiveEye(37, 17 + stride, 3, 3, -1, spikes.spec, InkDark);
+            if (atk > 0) c.DrawCrystalSpike(32, 12, 32, 4, 2.6f, spikes, 5);
+        }
+
+        private static void DrawSpider64(PixelArtCanvas c, ColorRamp body, Color eye, int stride, int atk)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                float sy = 16 + k * 7 + (k % 2 == 0 ? stride : -stride);
+                c.DrawCapsule(22, sy, 11, sy + 5, 2.0f, 1.5f, body, 1);
+                c.DrawCapsule(11, sy + 5, 6, sy - 4, 1.5f, 0.9f, body, 1);
+                c.DrawCapsule(42, sy, 53, sy + 5, 2.0f, 1.5f, body, 1);
+                c.DrawCapsule(53, sy + 5, 58, sy - 4, 1.5f, 0.9f, body, 1);
+            }
+            c.FillEllipseShaded(32, 34 + stride, 13, 11, body, 2, true);
+            c.FillBevelBox(32, 22 + stride, 9, 6, 3, body, 3);
+            c.DrawExpressiveEye(26, 20 + stride, 3, 2, 1, eye, InkDark);
+            c.DrawExpressiveEye(35, 20 + stride, 3, 2, -1, eye, InkDark);
+            if (atk > 0) { c.DrawCrystalSpike(28, 15, 27, 8, 2.0f, new ColorRamp(0xCBD5E1, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF), 4); c.DrawCrystalSpike(36, 15, 37, 8, 2.0f, new ColorRamp(0xCBD5E1, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF), 4); }
+        }
+
+        private static void DrawLizard64(PixelArtCanvas c, int stride, int atk)
+        {
+            var scales = new ColorRamp(0x14532D, 0x16A34A, 0x4ADE80, 0xBBF7D0);
+            var spine = new ColorRamp(0x3F6212, 0x84CC16, 0xBEF264, 0xFFFFFF);
+            c.DrawChibiFeet(32, 8, 7, 5, 5, scales, stride, 1);
+            c.DrawQuadraticBlade(new Vector2(22, 16), new Vector2(12, 14), new Vector2(7, 22), 3.2f, 0.8f, scales, 1, 12);
+            c.FillBevelBox(32, 23 + stride, 11, 10, 4, scales, 2);
+            c.FillBevelBox(34, 37 + stride, 11, 8, 3, scales, 3);
+            for (int i = 0; i < 4; i++) c.DrawCrystalSpike(25, 24 + i * 6 + stride, 16, 29 + i * 6 + stride, 2.6f, spine, 4);
+            c.DrawExpressiveEye(29, 36 + stride, 3, 3, 1, ColorRamp.Hex(0xFACC15), InkDark);
+            c.DrawExpressiveEye(38, 36 + stride, 3, 3, -1, ColorRamp.Hex(0xFACC15), InkDark);
+            if (atk > 0) c.FillEllipseShaded(46, 35, 4, 3, spine, 5, true);
+        }
+
+        private static void DrawKnight64(PixelArtCanvas c, ColorRamp steel, ColorRamp plume, bool hasShield, bool skull, int stride, int atk)
+        {
+            var dk = new ColorRamp(0x0F172A, 0x1E293B, 0x334155, 0x475569);
+            c.DrawChibiFeet(32, 8, 6, 6, 5, dk, stride, 1);
+            c.FillBevelBox(32, 22 + stride, 11, 8, 3, steel, 2);
+            // Mũ giáp sắt Soul Knight vát cạnh + lưới khe thở dọc
+            c.FillBevelBox(32, 38 + stride, 12, 10, 4, skull ? new ColorRamp(0x64748B, 0xCBD5E1, 0xF8FAFC, 0xFFFFFF) : steel, 3);
+            c.DrawQuadraticBlade(new Vector2(32, 48 + stride), new Vector2(28, 57 + stride), new Vector2(19, 55 + stride), 4.5f, 1.5f, plume, 4, 14);
+            c.FillRectShaded(25, 32 + stride, 39, 37 + stride, dk, 5);
+            c.DrawExpressiveEye(26, 33 + stride, 3, 3, 1, ColorRamp.Hex(0xEF4444), Color.clear);
+            c.DrawExpressiveEye(35, 33 + stride, 3, 3, -1, ColorRamp.Hex(0xEF4444), Color.clear);
+            if (hasShield)
+            {
+                c.FillBevelBox(14, 24 + stride, 6, 9, 2, steel, 6);
+                c.FillRectShaded(11, 18 + stride, 17, 30 + stride, plume, 6);
+            }
+            // Kiếm bản vát có chắn kiếm
+            int ay = atk * 6;
+            c.DrawQuadraticBlade(new Vector2(46, 17 + ay), new Vector2(51, 31 + ay), new Vector2(55, 47 + ay), 2.8f, 1.2f, new ColorRamp(0x64748B, 0xCBD5E1, 0xFFFFFF, 0xFFFFFF), 7, 14);
+            c.FillRectShaded(42, 16 + ay, 51, 19 + ay, new ColorRamp(0x92400E, 0xF59E0B, 0xFDE047, 0xFFFFFF), 7);
+        }
+
+        private static void DrawCharger64(PixelArtCanvas c, int stride, int atk)
+        {
+            var armor = new ColorRamp(0x1E293B, 0x475569, 0x64748B, 0xCBD5E1);
+            var horn = new ColorRamp(0x92400E, 0xD97706, 0xFACC15, 0xFEF08A);
+            c.DrawChibiFeet(32, 8, 8, 7, 6, armor, stride, 1);
+            c.FillBevelBox(32, 24 + stride, 16, 12, 5, armor, 2);
+            c.FillBevelBox(32, 39 + stride, 12, 9, 4, armor, 3);
+            c.DrawQuadraticBlade(new Vector2(21, 41 + stride), new Vector2(11, 43 + stride), new Vector2(10, 56 + stride), 3.8f, 0.9f, horn, 4, 14);
+            c.DrawQuadraticBlade(new Vector2(43, 41 + stride), new Vector2(53, 43 + stride), new Vector2(54, 56 + stride), 3.8f, 0.9f, horn, 4, 14);
+            c.DrawExpressiveEye(25, 36 + stride, 3, 3, 1, ColorRamp.Hex(0xEF4444), InkDark);
+            c.DrawExpressiveEye(36, 36 + stride, 3, 3, -1, ColorRamp.Hex(0xEF4444), InkDark);
+            if (atk > 0) c.FillBevelBox(32, 19, 10, 3, 1, horn, 5);
+        }
+
+        private static void DrawArcher64(PixelArtCanvas c, int stride, int atk)
+        {
+            var hood = new ColorRamp(0x1E293B, 0x334155, 0x475569, 0x64748B);
+            var skull = new ColorRamp(0x94A3B8, 0xCBD5E1, 0xF1F5F9, 0xFFFFFF);
+            c.DrawChibiFeet(32, 8, 5, 5, 5, hood, stride, 1);
+            c.FillPoly(new[] { new Vector2(20, 12), new Vector2(44, 12), new Vector2(39, 32 + stride), new Vector2(25, 32 + stride) }, hood, 1);
+            c.FillBevelBox(32, 37 + stride, 10, 9, 3, skull, 2);
+            c.FillPoly(new[] { new Vector2(20, 39 + stride), new Vector2(32, 54 + stride), new Vector2(44, 39 + stride), new Vector2(39, 44 + stride), new Vector2(25, 44 + stride) }, hood, 3);
+            c.DrawExpressiveEye(26, 35 + stride, 3, 3, 1, ColorRamp.Hex(0xEF4444), InkDark);
+            c.DrawExpressiveEye(35, 35 + stride, 3, 3, -1, ColorRamp.Hex(0xEF4444), InkDark);
+            var wood = new ColorRamp(0x451A03, 0x78350F, 0xB45309, 0xF59E0B);
+            c.DrawQuadraticBlade(new Vector2(46, 15 + stride), new Vector2(56, 26 + stride), new Vector2(46, 39 + stride), 1.8f, 1.8f, wood, 5, 16);
+            c.DrawCapsule(46, 15 + stride, 46, 39 + stride, 0.5f, 0.5f, skull, 5); // dây cung
+            if (atk > 0) c.DrawCapsule(40, 27 + stride, 58, 27 + stride, 1.1f, 0.6f, skull, 6);
+        }
+
+        private static void DrawCultistMob64(PixelArtCanvas c, ColorRamp cloak, ColorRamp magic, bool emberCenser, int stride, int atk)
+        {
+            c.FillPoly(new[] { new Vector2(18, 9), new Vector2(46, 9), new Vector2(41, 35 + stride), new Vector2(23, 35 + stride) }, cloak, 1);
+            c.FillPoly(new[] { new Vector2(19, 35 + stride), new Vector2(32, 55 + stride), new Vector2(45, 35 + stride) }, cloak, 2);
+            c.FillBevelBox(32, 36 + stride, 8, 6, 3, new ColorRamp(0x090710, 0x090710, 0x090710, 0x090710), 3);
+            c.DrawExpressiveEye(27, 34 + stride, 2, 4, 1, magic.midHi, Color.clear);
+            c.DrawExpressiveEye(35, 34 + stride, 2, 4, -1, magic.midHi, Color.clear);
+            int ay = atk * 5;
+            c.DrawCapsule(46, 13 + stride, 50, 38 + stride + ay, 1.6f, 1.4f, new ColorRamp(0x451A03, 0x78350F, 0xB45309, 0xD97706), 4);
+            if (emberCenser)
+                c.FillEllipseShaded(51, 30 + ay, 5, 6, magic, 5, true);
+            else
+                c.DrawCrystalSpike(50, 36 + stride + ay, 52, 50 + stride + ay, 4.2f, magic, 5);
+        }
+
+        private static void DrawPirate64(PixelArtCanvas c, int stride, int atk)
+        {
+            var pants = new ColorRamp(0x1E293B, 0x334155, 0x475569, 0x64748B);
+            var shirt = new ColorRamp(0x1E3A8A, 0x1D4ED8, 0x3B82F6, 0x93C5FD);
+            var bandana = new ColorRamp(0x7F1D1D, 0xDC2626, 0xEF4444, 0xFCA5A5);
+            var skin = new ColorRamp(0xB45309, 0xF59E0B, 0xFDBA74, 0xFED7AA);
+            c.DrawChibiFeet(32, 8, 6, 6, 5, pants, stride, 1);
+            c.FillBevelBox(32, 22 + stride, 11, 7, 3, shirt, 2);
+            c.FillBevelBox(32, 36 + stride, 11, 9, 4, skin, 3);
+            c.FillBevelBox(32, 43 + stride, 12, 4, 2, bandana, 4);
+            c.DrawExpressiveEye(26, 35 + stride, 3, 3, 1, Color.black, InkDark);
+            c.FillBevelBox(37, 36 + stride, 3, 3, 1, pants, 5);
+            c.DrawQuadraticBlade(new Vector2(44, 19 + stride + atk * 4), new Vector2(53, 25 + stride + atk * 4), new Vector2(56, 38 + stride + atk * 4), 2.5f, 0.8f, new ColorRamp(0x64748B, 0xCBD5E1, 0xFFFFFF, 0xFFFFFF), 6, 14);
+        }
+
+        private static void DrawCrab64(PixelArtCanvas c, int stride, int atk)
+        {
+            var shell = new ColorRamp(0x7F1D1D, 0xDC2626, 0xF97316, 0xFDBA74);
+            var claw = new ColorRamp(0x334155, 0x64748B, 0xCBD5E1, 0xFFFFFF);
+            for (int k = 0; k < 3; k++)
+            {
+                c.DrawCapsule(20, 14 + k * 4, 9, 10 + k * 4 + stride, 2.0f, 1.1f, shell, 1);
+                c.DrawCapsule(44, 14 + k * 4, 55, 10 + k * 4 + stride, 2.0f, 1.1f, shell, 1);
+            }
+            c.FillBevelBox(32, 24 + stride, 16, 10, 5, shell, 2);
+            c.FillBevelBox(12, 33 + stride + atk * 5, 6, 5, 2, claw, 3);
+            c.FillBevelBox(52, 33 + stride + atk * 5, 6, 5, 2, claw, 3);
+            c.DrawExpressiveEye(25, 31 + stride, 3, 3, 1, ColorRamp.Hex(0xFACC15), InkDark);
+            c.DrawExpressiveEye(36, 31 + stride, 3, 3, -1, ColorRamp.Hex(0xFACC15), InkDark);
+        }
+
+        private static void DrawPuffer64(PixelArtCanvas c, int stride, int atk)
+        {
+            var body = new ColorRamp(0x0369A1, 0x0EA5E9, 0x7DD3FC, 0xFFFFFF);
+            var spine = new ColorRamp(0x365314, 0x65A30D, 0xBEF264, 0xFFFFFF);
+            float r = 13 + atk * 2;
+            for (int a = 0; a < 360; a += 45)
             {
                 float rad = a * Mathf.Deg2Rad;
-                int r = 24 + atk * 2;
-                FillCircle(t, Mathf.RoundToInt(32 + Mathf.Cos(rad) * r), Mathf.RoundToInt(34 + Mathf.Sin(rad) * r), 1, atk > 0 ? Color.white : Hex(0xFACC15));
+                c.DrawCrystalSpike(32 + Mathf.Cos(rad) * (r - 2), 28 + stride + Mathf.Sin(rad) * (r - 2),
+                                   32 + Mathf.Cos(rad) * (r + 8), 28 + stride + Mathf.Sin(rad) * (r + 8), 2.8f, spine, 1);
             }
-            // Chân cột cổ đại
-            FillRect(t, 16, 4, 25, 16, dk); FillRect(t, 18, 6, 23, 14, md);
-            FillRect(t, 38, 4, 47, 16, dk); FillRect(t, 40, 6, 45, 14, md);
-            // Thân Titan đồ sộ + cầu vai khắc cổ ngữ
-            FillRect(t, 15, 15 + dy, 48, 39 + dy, dk);
-            FillRect(t, 18, 18 + dy, 45, 37 + dy, md);
-            FillRect(t, 20, 29 + dy, 43, 36 + dy, hi);
-            // Lõi năng lượng lớn giữa ngực
-            FillCircle(t, 32, 24 + dy, 6 + atk, core);
-            FillCircle(t, 32, 24 + dy, 3, Color.white);
-            // Đầu giáp nặng có vương miện đá
-            FillRect(t, 23, 38 + dy, 40, 51 + dy, md);
-            HLine(t, 24, 39, 51 + dy, hi);
-            FillRect(t, 25, 42 + dy, 38, 46 + dy, Hex(0x090D16));
-            FillRect(t, 27, 43 + dy, 30, 45 + dy, eye);
-            FillRect(t, 33, 43 + dy, 36, 45 + dy, eye);
-            // Đôi nắm đấm khổng lồ giơ lên khi attack
-            int ay = atk > 0 ? 25 : 10 + dy;
-            FillRect(t, 4, ay, 14, ay + 21, md); FillRect(t, 6, ay + 2, 12, ay + 7, core);
-            FillRect(t, 49, ay, 59, ay + 21, md); FillRect(t, 51, ay + 2, 57, ay + 7, core);
+            c.FillEllipseShaded(32, 28 + stride, r, r - 1, body, 2, true);
+            c.DrawExpressiveEye(25, 28 + stride, 3, 3, 1, ColorRamp.Hex(0xFEF08A), InkDark);
+            c.DrawExpressiveEye(36, 28 + stride, 3, 3, -1, ColorRamp.Hex(0xFEF08A), InkDark);
         }
 
-        private static void DrawBossSlimeKing64(Texture2D t, int dy, int atk)
+        private static void DrawWisp64(PixelArtCanvas c, ColorRamp fire, int stride, int atk)
         {
-            Color dk = Hex(0x991B1B), md = Hex(0xEF4444), hi = Hex(0xFCA5A5), eye = Hex(0xFACC15), gold = Hex(0xFACC15);
-            int sq = atk > 0 ? 4 : 0;
-            // Thân Grand Slime đỏ rực nung nấu với vương miện vàng khổng lồ
-            FillEllipse(t, 32, 22 + dy, 24 + sq, 18 - sq / 2, dk);
-            FillEllipse(t, 32, 23 + dy, 21 + sq, 15 - sq / 2, md);
-            FillEllipse(t, 24, 30 + dy, 9, 6, hi);
-            FillCircle(t, 42, 18 + dy, 3, hi);
-            // Đôi mắt quỷ & miệng răng cưa (tham khảo Grand Slime Soul Knight!)
-            FillEllipse(t, 23, 27 + dy, 4, 3, eye); Plot(t, 24, 27 + dy, Color.black);
-            FillEllipse(t, 41, 27 + dy, 4, 3, eye); Plot(t, 40, 27 + dy, Color.black);
-            FillRect(t, 19, 13 + dy, 45, 19 + dy, Hex(0x2B0909));
-            for (int x = 21; x <= 43; x += 4) FillRect(t, x, 17 + dy, x + 1, 19 + dy, Color.white);
-            // Vương miện vàng nạm ngọc lam
-            int cy = 39 + dy - sq;
-            FillRect(t, 19, cy, 44, cy + 5, gold);
-            FillRect(t, 19, cy + 5, 23, cy + 12, gold);
-            FillRect(t, 29, cy + 5, 34, cy + 14, gold);
-            FillRect(t, 40, cy + 5, 44, cy + 12, gold);
-            FillCircle(t, 32, cy + 3, 2, Hex(0x38BDF8));
+            c.DrawCrystalSpike(32, 22 + stride, 32, 54 + stride, 13f, fire, 1);
+            c.FillEllipseShaded(32, 28 + stride, 12 + atk * 2, 12 + atk * 2, fire, 2, true);
+            c.DrawExpressiveEye(26, 28 + stride, 3, 4, 1, ColorRamp.Hex(0x090D16), Color.clear);
+            c.DrawExpressiveEye(35, 28 + stride, 3, 4, -1, ColorRamp.Hex(0x090D16), Color.clear);
+            c.FillEllipseShaded(14, 34 - stride, 3, 3, fire, 3, true);
+            c.FillEllipseShaded(50, 26 + stride, 3, 3, fire, 3, true);
         }
 
-        private static void DrawBossDeathReaper64(Texture2D t, int dy, int atk)
+        private static void DrawSpecter64(PixelArtCanvas c, int stride, int atk)
         {
-            Color dk = Hex(0x1E1B4B), md = Hex(0x4C1D95), hi = Hex(0x9333EA), bone = Hex(0xE2E8F0), blade = Hex(0x2DD4BF);
+            var ghost = new ColorRamp(0x64748B, 0xCBD5E1, 0xF8FAFC, 0xFFFFFF);
+            c.FillPoly(new[] {
+                new Vector2(16, 13 + stride), new Vector2(23, 8 + stride), new Vector2(28, 14 + stride),
+                new Vector2(32, 8 + stride), new Vector2(36, 14 + stride), new Vector2(41, 8 + stride),
+                new Vector2(48, 13 + stride), new Vector2(45, 38 + stride), new Vector2(19, 38 + stride)
+            }, ghost, 1);
+            c.FillChibiDome(32, 38 + stride, 13, 13, ghost, 1);
+            c.DrawExpressiveEye(25, 36 + stride, 3, 4, 1, ColorRamp.Hex(0xEF4444), Color.clear);
+            c.DrawExpressiveEye(36, 36 + stride, 3, 4, -1, ColorRamp.Hex(0xEF4444), Color.clear);
+            c.FillRectShaded(28, 28 + stride, 36, 30 + stride, new ColorRamp(0x090710, 0x090710, 0x090710, 0x090710), 3);
+        }
+
+        private static void DrawPumpkin64(PixelArtCanvas c, int stride, int atk)
+        {
+            var cloak = new ColorRamp(0x1E1B4B, 0x312E81, 0x4338CA, 0x6366F1);
+            var pump = new ColorRamp(0x9A3412, 0xEA580C, 0xFB923C, 0xFDE047);
+            c.FillPoly(new[] { new Vector2(18, 9), new Vector2(46, 9), new Vector2(39, 30 + stride), new Vector2(25, 30 + stride) }, cloak, 1);
+            c.FillBevelBox(32, 38 + stride, 13, 10, 5, pump, 2);
+            c.DrawCrystalSpike(32, 47 + stride, 35, 55 + stride, 3.0f, new ColorRamp(0x14532D, 0x16A34A, 0x4ADE80, 0x86EFAC), 3);
+            c.DrawExpressiveEye(25, 38 + stride, 4, 3, 1, ColorRamp.Hex(0xFEF08A), Color.clear);
+            c.DrawExpressiveEye(36, 38 + stride, 4, 3, -1, ColorRamp.Hex(0xFEF08A), Color.clear);
+            c.FillRectShaded(26, 30 + stride, 38, 33 + stride, new ColorRamp(0xFEF08A, 0xFEF08A, 0xFFFFFF, 0xFFFFFF), 4);
+            if (atk > 0) c.DrawQuadraticBlade(new Vector2(46, 16), new Vector2(53, 36), new Vector2(45, 50), 2.4f, 0.8f, new ColorRamp(0x94A3B8, 0xE2E8F0, 0xFFFFFF, 0xFFFFFF), 5, 14);
+        }
+
+        private static void DrawBat64(PixelArtCanvas c, int stride, int atk)
+        {
+            var wing = new ColorRamp(0x1E1B4B, 0x4338CA, 0x818CF8, 0xC7D2FE);
+            int flap = stride * 3 - atk * 4;
+            c.DrawBatWing(27, 31, 6, 40 + flap, 30 + flap, wing, wing, 1);
+            c.DrawBatWing(37, 31, 58, 40 + flap, 30 + flap, wing, wing, 1);
+            c.FillBevelBox(32, 29, 8, 9, 4, wing, 2);
+            c.DrawCrystalSpike(26, 36, 24, 46, 2.4f, wing, 3);
+            c.DrawCrystalSpike(38, 36, 40, 46, 2.4f, wing, 3);
+            c.DrawExpressiveEye(27, 29, 3, 3, 1, ColorRamp.Hex(0xF43F5E), InkDark);
+            c.DrawExpressiveEye(35, 29, 3, 3, -1, ColorRamp.Hex(0xF43F5E), InkDark);
+        }
+
+        private static void DrawSlime64(PixelArtCanvas c, ColorRamp jelly, Color core, bool magma, int stride, int atk)
+        {
+            float sx = 18 + atk * 3;
+            float sy = 13 - atk * 2;
+            c.FillChibiDome(32, 22 + stride, sx, sy, jelly, 1);
+            c.FillEllipseShaded(23, 27 + stride, 5, 3, new ColorRamp(jelly.midHi, Color.white, Color.white, Color.white), 2);
+            c.FillEllipseShaded(32, 20 + stride, 4, 4, new ColorRamp(core, core, Color.white, Color.white), 2);
+            c.DrawExpressiveEye(24, 24 + stride, 4, 3, 1, magma ? ColorRamp.Hex(0xFEF08A) : Color.black, InkDark);
+            c.DrawExpressiveEye(36, 24 + stride, 4, 3, -1, magma ? ColorRamp.Hex(0xFEF08A) : Color.black, InkDark);
+        }
+
+        private static void DrawGolemMob64(PixelArtCanvas c, ColorRamp stone, ColorRamp core, bool moss, int stride, int atk)
+        {
+            c.DrawChibiFeet(32, 8, 8, 8, 6, stone, stride, 1);
+            c.FillBevelBox(32, 25 + stride, 15, 11, 4, stone, 2);
+            // Đầu Golem vát cạnh + hốc mắt đen sắc nét (không dùng lông mày!)
+            c.FillBevelBox(32, 41 + stride, 11, 8, 3, stone, 3);
+            c.FillEllipseShaded(32, 24 + stride, 4, 4, core, 4, true);
+            c.FillRectShaded(24, 38 + stride, 40, 42 + stride, new ColorRamp(0x090710, 0x090710, 0x090710, 0x090710), 4);
+            c.DrawExpressiveEye(26, 39 + stride, 4, 2, 1, core.spec, Color.clear);
+            c.DrawExpressiveEye(34, 39 + stride, 4, 2, -1, core.spec, Color.clear);
+            if (moss) c.ApplySurfaceTexture(2, ColorRamp.Hex(0x166534), ColorRamp.Hex(0x4ADE80), 11);
+            c.FillBevelBox(11, 21 + stride + atk * 7, 4.5f, 9, 2, stone, 5);
+            c.FillBevelBox(53, 21 + stride + atk * 7, 4.5f, 9, 2, stone, 5);
+        }
+
+        private static void DrawImp64(PixelArtCanvas c, int stride, int atk)
+        {
+            var skin = new ColorRamp(0x7F1D1D, 0xDC2626, 0xEF4444, 0xFCA5A5);
+            var horn = new ColorRamp(0xB45309, 0xF59E0B, 0xFEF08A, 0xFFFFFF);
+            c.DrawChibiFeet(32, 8, 6, 5, 5, skin, stride, 1);
+            c.FillBevelBox(32, 22 + stride, 9, 7, 3, skin, 2);
+            c.FillBevelBox(32, 36 + stride, 10, 9, 4, skin, 3);
+            c.DrawQuadraticBlade(new Vector2(24, 43 + stride), new Vector2(18, 48 + stride), new Vector2(17, 56 + stride), 2.5f, 0.7f, horn, 4, 10);
+            c.DrawQuadraticBlade(new Vector2(40, 43 + stride), new Vector2(46, 48 + stride), new Vector2(47, 56 + stride), 2.5f, 0.7f, horn, 4, 10);
+            c.DrawExpressiveEye(26, 35 + stride, 3, 3, 1, ColorRamp.Hex(0xFEF08A), InkDark);
+            c.DrawExpressiveEye(35, 35 + stride, 3, 3, -1, ColorRamp.Hex(0xFEF08A), InkDark);
+            int ay = atk * 6;
+            c.DrawCapsule(48, 13 + ay, 51, 44 + ay, 1.5f, 1.4f, horn, 5);
+            c.DrawCrystalSpike(47, 43 + ay, 45, 53 + ay, 1.8f, horn, 5);
+            c.DrawCrystalSpike(51, 44 + ay, 51, 55 + ay, 2.0f, horn, 5);
+            c.DrawCrystalSpike(54, 43 + ay, 57, 52 + ay, 1.8f, horn, 5);
+        }
+
+        // =====================================================================
+        // 9 BOSS ĐỘC BẢN 96x96 (Kiến trúc Boss Soul Knight / Dead Cells!)
+        // =====================================================================
+        private static void DrawBossColossus96(PixelArtCanvas c, BiomeTheme biome, int dy, int atk)
+        {
+            var stone = new ColorRamp(0x1E293B, 0x475569, 0x64748B, 0x94A3B8);
+            var gold = new ColorRamp(0x92400E, 0xD97706, 0xFACC15, 0xFEF9C3);
+            var core = new ColorRamp(0x0369A1, 0x0EA5E9, 0x7DD3FC, 0xFFFFFF);
+            if (biome == BiomeTheme.FROZEN) { stone = new ColorRamp(0x0C4A6E, 0x0284C7, 0x38BDF8, 0xE0F2FE); core = new ColorRamp(0x7C2D12, 0xF59E0B, 0xFEF08A, 0xFFFFFF); }
+            else if (biome == BiomeTheme.HELL) { stone = new ColorRamp(0x2D0F12, 0x5E1F1E, 0x8E3129, 0xC45340); core = new ColorRamp(0xB91C1C, 0xF97316, 0xFACC15, 0xFFFFFF); }
+            else if (biome == BiomeTheme.JUNGLE) { stone = new ColorRamp(0x273022, 0x4B5940, 0x71855E, 0xA3B88C); core = new ColorRamp(0x14532D, 0x22C55E, 0x4ADE80, 0xBBF7D0); }
+
+            // Vòng cổ ngữ Zulan Colossus sau lưng
+            for (int a = -12; a <= 192; a += 4)
+            {
+                float rad = a * Mathf.Deg2Rad;
+                c.FillBevelBox(48 + Mathf.Cos(rad) * (36 + atk * 3), 50 + Mathf.Sin(rad) * (34 + atk * 3), 2.5f, 2.5f, 1, gold, 1);
+            }
+            c.DrawChibiFeet(48, 8, 16, 12, 11, stone, 0, 1);
+            // Thân & cầu vai đá tảng vát cạnh
+            c.FillBevelBox(48, 39 + dy, 22, 19, 6, stone, 2);
+            c.FillBevelBox(25, 53 + dy, 9, 7, 3, gold, 3);
+            c.FillBevelBox(71, 53 + dy, 9, 7, 3, gold, 3);
+            c.ApplySurfaceTexture(2, stone.shadow, gold.midHi, 17);
+            c.FillEllipseShaded(48, 37 + dy, 8 + atk, 8 + atk, core, 4, true);
+            // Đầu giáp vuông góc cạnh & khe mắt cổ ngữ
+            c.FillBevelBox(48, 63 + dy, 13, 11, 4, stone, 5);
+            c.FillRectShaded(39, 59 + dy, 57, 64 + dy, new ColorRamp(0x090710, 0x090710, 0x090710, 0x090710), 6);
+            c.DrawExpressiveEye(40, 60 + dy, 5, 3, 1, core.spec, Color.clear);
+            c.DrawExpressiveEye(51, 60 + dy, 5, 3, -1, core.spec, Color.clear);
+            // Nắm đấm đá vát góc khổng lồ
+            c.FillBevelBox(13, 30 + dy + atk * 18, 8, 14, 3, stone, 7);
+            c.FillBevelBox(83, 30 + dy + atk * 18, 8, 14, 3, stone, 7);
+            c.FillRectShaded(8, 22 + dy + atk * 18, 18, 26 + dy + atk * 18, core, 7);
+            c.FillRectShaded(78, 22 + dy + atk * 18, 88, 26 + dy + atk * 18, core, 7);
+        }
+
+        private static void DrawBossGrandSlime96(PixelArtCanvas c, int dy, int atk)
+        {
+            var jelly = new ColorRamp(0x7F1D1D, 0xDC2626, 0xF87171, 0xFEE2E2);
+            var gold = new ColorRamp(0x92400E, 0xD97706, 0xFACC15, 0xFEF9C3);
+            int sq = atk * 5;
+            // Đáy phẳng bám sàn (béo tròn uy nghi như Grand Slime Soul Knight!)
+            c.FillChibiDome(48, 33 + dy, 34 + sq, 25 - sq / 2, jelly, 1);
+            c.FillEllipseShaded(28, 43 + dy, 9, 5, new ColorRamp(0xFCA5A5, 0xFEE2E2, 0xFFFFFF, 0xFFFFFF), 2);
+            c.DrawExpressiveEye(31, 38 + dy, 8, 5, 1, ColorRamp.Hex(0xFACC15), InkDark);
+            c.DrawExpressiveEye(57, 38 + dy, 8, 5, -1, ColorRamp.Hex(0xFACC15), InkDark);
+            c.FillBevelBox(48, 21 + dy, 19, 6, 3, new ColorRamp(0x1E0808, 0x2B0909, 0x2B0909, 0x2B0909), 4);
+            for (int x = 33; x <= 63; x += 6) c.DrawCrystalSpike(x, 26 + dy, x, 19 + dy, 2.2f, new ColorRamp(0xCBD5E1, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF), 5);
+            int cy = 57 + dy - sq;
+            c.FillRectShaded(28, cy, 68, cy + 7, gold, 6);
+            c.DrawCrystalSpike(31, cy + 6, 28, cy + 20, 4.5f, gold, 6);
+            c.DrawCrystalSpike(48, cy + 6, 48, cy + 24, 5.5f, gold, 6);
+            c.DrawCrystalSpike(65, cy + 6, 68, cy + 20, 4.5f, gold, 6);
+            c.FillEllipseShaded(48, cy + 4, 3, 3, new ColorRamp(0x0284C7, 0x38BDF8, 0xBAE6FD, 0xFFFFFF), 7, true);
+        }
+
+        private static void DrawBossDeath96(PixelArtCanvas c, int dy, int atk)
+        {
+            var cloak = new ColorRamp(0x1E1B4B, 0x4C1D95, 0x7E22CE, 0xC084FC);
+            var bone = new ColorRamp(0x94A3B8, 0xCBD5E1, 0xF1F5F9, 0xFFFFFF);
+            var blade = new ColorRamp(0x0D9488, 0x2DD4BF, 0x99F6E4, 0xFFFFFF);
             // Áo choàng Tử Thần dài rách tua tủa
-            FillRect(t, 18, 10 + dy, 45, 40 + dy, dk);
-            FillRect(t, 21, 16 + dy, 42, 38 + dy, md);
-            for (int x = 15; x <= 48; x += 4) FillRect(t, x, 4 + (x % 3) * 2, x + 2, 13, dk);
-            // Xương sườn & cột sống phát sáng
-            VLine(t, 31, 18 + dy, 36 + dy, bone); VLine(t, 32, 18 + dy, 36 + dy, bone);
-            for (int y = 21; y <= 33; y += 3) FillRect(t, 24, y + dy, 39, y + 1 + dy, bone);
-            // Đầu lâu & mũ chóp nhọn Tử Thần
-            FillRect(t, 26, 38 + dy, 37, 47 + dy, bone);
-            FillRect(t, 23, 46 + dy, 40, 51 + dy, md);
-            FillRect(t, 26, 51 + dy, 37, 56 + dy, md);
-            FillRect(t, 29, 56 + dy, 34, 61 + dy, hi);
-            FillRect(t, 28, 41 + dy, 30, 43 + dy, Hex(0xEF4444));
-            FillRect(t, 33, 41 + dy, 35, 43 + dy, Hex(0xEF4444));
-            // Đại lưỡi hái 2 đầu vắt chéo toàn khung 64x64 (như ảnh Dead Cells Death!)
-            for (int i = 0; i < 50; i++)
-            {
-                int sx = 7 + i;
-                int sy = atk > 0 ? 48 - i / 2 : 9 + i;
-                FillRect(t, sx, sy, sx + 1, sy + 1, Hex(0xCBD5E1));
-            }
-            FillEllipse(t, 12, atk > 0 ? 49 : 14, 9, 4, blade);
-            FillEllipse(t, 52, atk > 0 ? 25 : 53, 10, 4, blade);
-            HLine(t, 47, 58, atk > 0 ? 27 : 55, Color.white);
+            c.FillPoly(new[] { new Vector2(25, 13), new Vector2(71, 13), new Vector2(61, 56 + dy), new Vector2(35, 56 + dy) }, cloak, 1);
+            for (int x = 23; x <= 73; x += 6) c.DrawCrystalSpike(x, 17 + dy, x + (x % 12 == 0 ? 3 : -3), 5, 3.8f, cloak, 1);
+            c.DrawCapsule(48, 22 + dy, 48, 54 + dy, 2.5f, 2.5f, bone, 2);
+            for (int y = 29; y <= 47; y += 5) c.DrawCapsule(36, y + dy, 60, y + dy, 2.2f, 2.2f, bone, 2);
+            c.FillBevelBox(48, 63 + dy, 9, 8, 3, bone, 3);
+            c.FillPoly(new[] { new Vector2(33, 66 + dy), new Vector2(63, 66 + dy), new Vector2(48, 91 + dy) }, cloak, 4);
+            c.DrawExpressiveEye(41, 61 + dy, 4, 3, 1, ColorRamp.Hex(0xEF4444), InkDark);
+            c.DrawExpressiveEye(51, 61 + dy, 4, 3, -1, ColorRamp.Hex(0xEF4444), InkDark);
+            // Đại lưỡi hái CONG thực thụ theo đường Bezier (hết bị giống cây gậy thẳng!)
+            int ay = atk * 14;
+            c.DrawCapsule(14, 16 + ay, 78, 72 - ay / 2, 2.2f, 2.2f, bone, 5);
+            c.DrawQuadraticBlade(new Vector2(76, 70 - ay / 2), new Vector2(88, 84 - ay / 2), new Vector2(48, 89 - ay / 2), 6.2f, 1.0f, blade, 6, 28);
+            c.DrawQuadraticBlade(new Vector2(16, 18 + ay), new Vector2(6, 9 + ay), new Vector2(32, 6 + ay), 5.2f, 0.9f, blade, 6, 24);
         }
 
-        private static void DrawBossDemonVampire64(Texture2D t, int dy, int atk)
+        private static void DrawBossVampire96(PixelArtCanvas c, int dy, int atk)
         {
-            Color wingDk = Hex(0x18181B), wing = Hex(0x7F1D1D), skin = Hex(0xE2E8F0), gold = Hex(0xFACC15), crim = Hex(0xDC2626);
-            int flap = atk > 0 ? 6 : 0;
-            // Đôi cánh dơi khổng lồ vươn rộng 60px
-            for (int i = 0; i < 20; i++)
-            {
-                FillRect(t, 2 + i, 24 + dy + flap - i / 3, 4 + i, 45 + dy + flap - i / 2, wingDk);
-                FillRect(t, 59 - i, 24 + dy + flap - i / 3, 61 - i, 45 + dy + flap - i / 2, wingDk);
-            }
-            HLine(t, 2, 22, 44 + dy + flap, wing); HLine(t, 41, 61, 44 + dy + flap, wing);
-            // Giáp huyết tộc & áo choàng cao cổ
-            FillRect(t, 22, 7 + dy, 41, 38 + dy, Hex(0x0F172A));
-            FillRect(t, 25, 16 + dy, 38, 36 + dy, crim);
-            HLine(t, 23, 40, 21 + dy, gold);
-            FillRect(t, 18, 37 + dy, 23, 48 + dy, wing);
-            FillRect(t, 40, 37 + dy, 45, 48 + dy, wing);
-            // Đầu bá tước sừng vàng mắt đỏ rực
-            FillRect(t, 25, 38 + dy, 38, 49 + dy, skin);
-            FillRect(t, 25, 47 + dy, 38, 52 + dy, Hex(0x0F172A));
-            FillRect(t, 21, 49 + dy, 24, 57 + dy, gold);
-            FillRect(t, 39, 49 + dy, 42, 57 + dy, gold);
-            FillRect(t, 27, 42 + dy, 29, 44 + dy, Hex(0xEF4444));
-            FillRect(t, 34, 42 + dy, 36, 44 + dy, Hex(0xEF4444));
-            Plot(t, 29, 39 + dy, Color.white); Plot(t, 34, 39 + dy, Color.white);
-            // Huyết kiếm khổng lồ
-            FillRect(t, 46, 16 + dy + atk * 5, 49, 46 + dy + atk * 5, crim);
-            VLine(t, 47, 18 + dy + atk * 5, 45 + dy + atk * 5, Color.white);
-            HLine(t, 43, 52, 18 + dy + atk * 5, gold);
+            var wingWeb = new ColorRamp(0x18181B, 0x450A0A, 0x7F1D1D, 0xB91C1C);
+            var suit = new ColorRamp(0x0F172A, 0x7F1D1D, 0xDC2626, 0xFCA5A5);
+            var gold = new ColorRamp(0x92400E, 0xF59E0B, 0xFEF08A, 0xFFFFFF);
+            int flap = atk * 8;
+            c.DrawBatWing(36, 48 + dy, 5, 70 + dy + flap, 38 + dy, gold, wingWeb, 1);
+            c.DrawBatWing(60, 48 + dy, 91, 70 + dy + flap, 38 + dy, gold, wingWeb, 1);
+            c.DrawChibiFeet(48, 8, 9, 8, 8, new ColorRamp(0x0F172A, 0x1E293B, 0x334155, 0x475569), 0, 1);
+            c.FillBevelBox(48, 36 + dy, 16, 17, 5, suit, 2);
+            c.FillRectShaded(44, 24 + dy, 52, 48 + dy, gold, 3);
+            c.DrawCrystalSpike(31, 49 + dy, 24, 67 + dy, 4.5f, suit, 3);
+            c.DrawCrystalSpike(65, 49 + dy, 72, 67 + dy, 4.5f, suit, 3);
+            // Đầu bá tước có tóc đen vuốt nhọn & tai nhọn (hết bị đầu trọc!)
+            c.FillBevelBox(48, 60 + dy, 10, 9, 3, new ColorRamp(0x94A3B8, 0xCBD5E1, 0xF8FAFC, 0xFFFFFF), 4);
+            c.FillPoly(new[] { new Vector2(36, 63 + dy), new Vector2(48, 76 + dy), new Vector2(60, 63 + dy), new Vector2(54, 68 + dy), new Vector2(42, 68 + dy) }, new ColorRamp(0x090710, 0x18181B, 0x3F3F46, 0x52525B), 5);
+            c.DrawExpressiveEye(41, 59 + dy, 4, 3, 1, ColorRamp.Hex(0xEF4444), InkDark);
+            c.DrawExpressiveEye(51, 59 + dy, 4, 3, -1, ColorRamp.Hex(0xEF4444), InkDark);
+            // Huyết kiếm cong có chắn kiếm vàng
+            c.DrawQuadraticBlade(new Vector2(73, 24 + dy + atk * 10), new Vector2(76, 48 + dy + atk * 10), new Vector2(73, 76 + dy + atk * 10), 4.2f, 1.2f, suit, 6, 20);
+            c.FillRectShaded(65, 22 + dy + atk * 10, 81, 26 + dy + atk * 10, gold, 6);
         }
 
-        private static void DrawBossConjunctivius64(Texture2D t, int dy, int atk)
+        private static void DrawBossConjunctivius96(PixelArtCanvas c, int dy, int atk)
         {
-            Color dk = Hex(0x1E1B4B), teal = Hex(0x0D9488), hi = Hex(0x2DD4BF), purp = Hex(0x9333EA), eyeRim = Hex(0xEC4899);
-            // 6 chân nhện khổng lồ có gai độc
+            var body = new ColorRamp(0x1E1B4B, 0x0D9488, 0x2DD4BF, 0x99F6E4);
+            var purp = new ColorRamp(0x3B0764, 0x7E22CE, 0xC084FC, 0xF3E8FF);
+            var toxic = new ColorRamp(0x365314, 0x84CC16, 0xBEF264, 0xFFFFFF);
             for (int k = 0; k < 3; k++)
             {
-                int ly = 12 + k * 10 + (k % 2 == 0 ? dy : -dy);
-                FillRect(t, 2, ly, 16, ly + 3, purp);
-                FillRect(t, 2, ly - 7, 5, ly, Hex(0xA3E635));
-                FillRect(t, 47, ly, 61, ly + 3, purp);
-                FillRect(t, 58, ly - 7, 61, ly, Hex(0xA3E635));
+                float y = 24 + k * 14 + (k % 2 == 0 ? dy : -dy);
+                c.DrawCapsule(26, y, 11, y + 10, 3.2f, 2.4f, purp, 1);
+                c.DrawCapsule(11, y + 10, 5, y - 9, 2.4f, 1.1f, toxic, 1);
+                c.DrawCapsule(70, y, 85, y + 10, 3.2f, 2.4f, purp, 1);
+                c.DrawCapsule(85, y + 10, 91, y - 9, 2.4f, 1.1f, toxic, 1);
             }
-            // Thân quái mắt khổng lồ Conjunctivius (như ảnh #9!)
-            FillEllipse(t, 32, 29 + dy, 19, 17, dk);
-            FillEllipse(t, 32, 30 + dy, 17, 15, teal);
-            FillEllipse(t, 32, 33 + dy, 13, 10, hi);
-            FillRect(t, 23, 44 + dy, 40, 52 + dy, purp);
-            FillRect(t, 30, 52 + dy, 33, 59 + dy, Hex(0x94A3B8)); // sừng chóp thép trên đỉnh!
-            // Nhãn cầu khổng lồ giữa thân
-            FillCircle(t, 32, 30 + dy, 9, Hex(0x2E1065));
-            FillCircle(t, 30, 30 + dy, 6, eyeRim);
-            FillCircle(t, 30, 30 + dy, 2, Color.black);
-            FillCircle(t, 33, 33 + dy, 2, Color.white);
-            // Hàm răng nanh & đốm tím quanh thân
-            FillRect(t, 23, 14 + dy, 40, 18 + dy, Hex(0x581C87));
-            for (int x = 25; x <= 39; x += 3) Plot(t, x, 17 + dy, Color.white);
-            FillCircle(t, 19, 34 + dy, 3, purp); FillCircle(t, 45, 34 + dy, 3, purp);
-            if (atk > 0) FillCircle(t, 32, 11, 3, Hex(0xA3E635));
+            c.FillEllipseShaded(48, 45 + dy, 26, 23, body, 2, true);
+            c.DrawCrystalSpike(38, 64 + dy, 31, 80 + dy, 5.2f, purp, 3);
+            c.DrawCrystalSpike(48, 65 + dy, 48, 86 + dy, 4.5f, new ColorRamp(0x475569, 0x94A3B8, 0xE2E8F0, 0xFFFFFF), 3);
+            c.DrawCrystalSpike(58, 64 + dy, 65, 80 + dy, 5.2f, purp, 3);
+            c.FillEllipseShaded(48, 45 + dy, 13, 12, new ColorRamp(0x1E1B4B, 0x3B0764, 0x581C87, 0x581C87), 4);
+            c.FillEllipseShaded(46, 45 + dy, 9, 9, new ColorRamp(0x9D174D, 0xEC4899, 0xF9A8D4, 0xFFFFFF), 5, true);
+            c.FillEllipseShaded(46, 45 + dy, 3, 5, new ColorRamp(0x090710, 0x090710, 0x090710, 0x090710), 6);
+            c.FillEllipseShaded(51, 49 + dy, 3, 2, new ColorRamp(0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF), 7);
+            for (int x = 35; x <= 61; x += 6) c.DrawCrystalSpike(x, 26 + dy - atk * 2, x, 20 + dy - atk * 2, 2.2f, toxic, 8);
         }
 
-        private static void DrawBossGrandKnight64(Texture2D t, int dy, int atk)
+        private static void DrawBossGrandKnight96(PixelArtCanvas c, int dy, int atk)
         {
-            Color dk = Hex(0x1E293B), steel = Hex(0x64748B), hi = Hex(0xE2E8F0), red = Hex(0xDC2626), gold = Hex(0xFACC15);
-            // Chân giáp nặng
-            FillRect(t, 19, 5, 27, 16, dk); FillRect(t, 36, 5, 44, 16, dk);
-            // Thân giáp Grand Knight có chữ thập đỏ & áo choàng
-            FillRect(t, 18, 15 + dy, 45, 39 + dy, steel);
-            FillRect(t, 21, 17 + dy, 42, 37 + dy, dk);
-            FillRect(t, 30, 19 + dy, 33, 35 + dy, red);
-            FillRect(t, 23, 25 + dy, 40, 28 + dy, red);
-            // Mũ giáp sắt tròn + chỏm lông đỏ bay phất phới (ảnh Grand Knight!)
-            FillRect(t, 22, 39 + dy, 41, 52 + dy, steel);
-            HLine(t, 23, 40, 52 + dy, hi);
-            FillRect(t, 24, 42 + dy, 39, 46 + dy, Hex(0x090B12));
-            FillRect(t, 26, 43 + dy, 29, 45 + dy, red);
-            FillRect(t, 34, 43 + dy, 37, 45 + dy, red);
-            FillRect(t, 25, 53 + dy, 38, 60 + dy, red);
-            // Khiên Tháp khổng lồ bên trái
-            FillRect(t, 5, 13 + dy, 17, 39 + dy, dk);
-            FillRect(t, 7, 15 + dy, 15, 37 + dy, hi);
-            FillRect(t, 9, 19 + dy, 13, 33 + dy, red);
-            HLine(t, 7, 15, 26 + dy, gold);
-            // Đại Kiếm khổng lồ bên phải
-            int sy = atk > 0 ? 28 : 12 + dy;
-            FillRect(t, 48, sy, 55, sy + 32, hi);
-            VLine(t, 51, sy + 1, sy + 31, Color.white); VLine(t, 52, sy + 1, sy + 31, Color.white);
-            HLine(t, 45, 58, sy, gold);
+            var steel = new ColorRamp(0x1E293B, 0x475569, 0x94A3B8, 0xE2E8F0);
+            var red = new ColorRamp(0x7F1D1D, 0xDC2626, 0xF87171, 0xFECACA);
+            var gold = new ColorRamp(0x92400E, 0xF59E0B, 0xFEF08A, 0xFFFFFF);
+            c.DrawChibiFeet(48, 8, 12, 11, 10, steel, 0, 1);
+            c.FillBevelBox(48, 39 + dy, 21, 18, 5, steel, 2);
+            c.FillRectShaded(45, 25 + dy, 51, 53 + dy, red, 3);
+            c.FillRectShaded(34, 38 + dy, 62, 43 + dy, red, 3);
+            c.FillBevelBox(48, 63 + dy, 16, 14, 5, steel, 4);
+            c.DrawQuadraticBlade(new Vector2(48, 76 + dy), new Vector2(42, 89 + dy), new Vector2(28, 87 + dy), 7.5f, 2.2f, red, 5, 16);
+            c.FillRectShaded(37, 56 + dy, 59, 62 + dy, new ColorRamp(0x090710, 0x090710, 0x090710, 0x090710), 6);
+            c.DrawExpressiveEye(39, 57 + dy, 5, 3, 1, ColorRamp.Hex(0xEF4444), Color.clear);
+            c.DrawExpressiveEye(52, 57 + dy, 5, 3, -1, ColorRamp.Hex(0xEF4444), Color.clear);
+            c.FillBevelBox(17, 37 + dy, 8, 18, 3, steel, 7);
+            c.FillRectShaded(13, 24 + dy, 21, 50 + dy, red, 7);
+            c.FillRectShaded(11, 35 + dy, 23, 39 + dy, gold, 7);
+            int ay = atk * 14;
+            c.DrawQuadraticBlade(new Vector2(76, 22 + ay), new Vector2(77, 54 + ay), new Vector2(76, 86 + ay), 5.2f, 1.5f, new ColorRamp(0x94A3B8, 0xE2E8F0, 0xFFFFFF, 0xFFFFFF), 8, 18);
+            c.FillRectShaded(67, 21 + ay, 85, 26 + ay, gold, 8);
         }
 
-        private static void DrawBossAnubis64(Texture2D t, int dy, int atk)
+        private static void DrawBossAnubis96(PixelArtCanvas c, int dy, int atk)
         {
-            Color robe = Hex(0x1E1B4B), gold = Hex(0xF59E0B), goldHi = Hex(0xFDE047), teal = Hex(0x0284C7), eye = Hex(0xEF4444);
-            // 3 đôi cánh vàng Ai Cập xòe rộng như ảnh Anubis!
-            for (int k = 0; k < 4; k++)
-            {
-                FillRect(t, 6 + k * 3, 18 + k * 4 + dy, 19, 21 + k * 4 + dy, gold);
-                FillRect(t, 44, 18 + k * 4 + dy, 57 - k * 3, 21 + k * 4 + dy, gold);
-                HLine(t, 6 + k * 3, 19, 20 + k * 4 + dy, teal);
-                HLine(t, 44, 57 - k * 3, 20 + k * 4 + dy, teal);
-            }
-            // Áo choàng Pharaoh + ngọc ngực
-            FillRect(t, 20, 7 + dy, 43, 39 + dy, robe);
-            FillRect(t, 24, 24 + dy, 39, 34 + dy, gold);
-            FillCircle(t, 32, 27 + dy, 3, eye);
-            // Mũ Pharaoh sọc vàng-lam + tai Anubis cao vút
-            FillRect(t, 20, 38 + dy, 43, 50 + dy, gold);
-            for (int y = 39; y <= 49; y += 2) HLine(t, 21, 42, y + dy, teal);
-            FillRect(t, 24, 50 + dy, 28, 60 + dy, Hex(0x0F172A));
-            FillRect(t, 35, 50 + dy, 39, 60 + dy, Hex(0x0F172A));
-            FillRect(t, 25, 39 + dy, 38, 47 + dy, Hex(0x27130C));
-            FillRect(t, 27, 42 + dy, 29, 44 + dy, eye); FillRect(t, 34, 42 + dy, 36, 44 + dy, eye);
-            // Quyền trượng mặt trời khổng lồ bên trái
-            VLine(t, 12, 8 + dy, 46 + dy + atk * 4, gold);
-            VLine(t, 13, 8 + dy, 46 + dy + atk * 4, goldHi);
-            FillCircle(t, 12, 48 + dy + atk * 4, 4, eye);
-            Plot(t, 12, 48 + dy + atk * 4, Color.white);
-        }
-
-        private static void DrawBossTimeKeeper64(Texture2D t, int dy, int atk)
-        {
-            Color cloth = Hex(0x312E81), gold = Hex(0xF59E0B), crim = Hex(0xF43F5E), bladeA = Hex(0xFDE047), bladeB = Hex(0xFB7185);
-            // Dáng đứng chiến binh song kiếm khổng lồ (ảnh #10!)
-            FillRect(t, 17, 5, 24, 19, cloth); FillRect(t, 39, 5, 46, 19, cloth);
-            FillRect(t, 22, 18 + dy, 41, 38 + dy, cloth);
-            HLine(t, 22, 41, 24 + dy, gold);
-            // Cầu vai vàng đồ sộ & khăn choàng bay
-            FillCircle(t, 20, 36 + dy, 5, gold); FillCircle(t, 43, 36 + dy, 5, gold);
-            FillRect(t, 26, 38 + dy, 37, 49 + dy, Hex(0x0F172A));
-            FillRect(t, 23, 48 + dy, 40, 54 + dy, Hex(0xE2E8F0));
-            FillRect(t, 28, 42 + dy, 30, 44 + dy, crim); FillRect(t, 33, 42 + dy, 35, 44 + dy, crim);
-            // Song Đại Kiếm (thanh vàng vác vai + thanh huyết đỏ lao tới)
-            for (int i = 0; i < 24; i++)
-            {
-                FillRect(t, 4 + i, 40 + i / 3 + dy, 6 + i, 43 + i / 3 + dy, bladeA);
-                Plot(t, 5 + i, 42 + i / 3 + dy, Color.white);
-                FillRect(t, 38 + i, 24 - i / 2 + dy + atk * 8, 40 + i, 26 - i / 2 + dy + atk * 8, bladeB);
-                Plot(t, 39 + i, 25 - i / 2 + dy + atk * 8, Color.white);
-            }
-        }
-
-        private static void DrawBossWarChief64(Texture2D t, int dy, int atk)
-        {
-            Color skin = Hex(0x3F6212), skinHi = Hex(0x84CC16), cloak = Hex(0x991B1B), fur = Hex(0xD97706), bone = Hex(0xFEF3C7), gold = Hex(0xFACC15);
-            FillRect(t, 18, 5, 27, 16, Hex(0x451A03)); FillRect(t, 36, 5, 45, 16, Hex(0x451A03));
-            // Thân to lớn bọc áo choàng lông thú
-            FillRect(t, 14, 15 + dy, 49, 39 + dy, cloak);
-            FillRect(t, 19, 18 + dy, 44, 37 + dy, skin);
-            FillRect(t, 17, 32 + dy, 46, 39 + dy, fur);
-            HLine(t, 19, 44, 19 + dy, gold);
-            // Mũ sọ thú có cặp sừng khổng lồ như ảnh Boss bộ lạc!
-            FillRect(t, 21, 38 + dy, 42, 52 + dy, skinHi);
-            FillRect(t, 21, 43 + dy, 42, 52 + dy, bone);
-            FillRect(t, 15, 46 + dy, 20, 58 + dy, bone);
-            FillRect(t, 43, 46 + dy, 48, 58 + dy, bone);
-            FillRect(t, 26, 41 + dy, 29, 44 + dy, Hex(0xEF4444));
-            FillRect(t, 34, 41 + dy, 37, 44 + dy, Hex(0xEF4444));
-            // Chùy vàng nạm gai khổng lồ
-            FillRect(t, 50, 14 + dy + atk * 5, 54, 44 + dy + atk * 5, Hex(0x78350F));
-            FillCircle(t, 52, 47 + dy + atk * 5, 7, gold);
-            FillCircle(t, 52, 47 + dy + atk * 5, 3, Hex(0xEF4444));
-        }
-
-        // =====================================================================
-        // CHI TIẾT QUÁI 48x48 (Soul Knight style - ĐA DẠNG & CHI TIẾT GẤP 2.25x)
-        // =====================================================================
-        private static void DrawForestTribesman48(Texture2D t, Color skin, Color paint, Color plume, bool spear, bool shamanMask, int dy, int atk)
-        {
-            Color dk = Hex(0x451A03), skirt = Hex(0x166534);
-            FillRect(t, 17, 6, 21, 13, dk); FillRect(t, 26, 6, 30, 13, dk);
-            FillRect(t, 15, 13 + dy, 32, 26 + dy, skirt);
-            FillRect(t, 17, 17 + dy, 30, 27 + dy, skin);
-            // Đầu bộ lạc có mặt nạ vẽ sọc
-            FillRect(t, 15, 25 + dy, 32, 37 + dy, shamanMask ? paint : skin);
-            VLine(t, 21, 27 + dy, 36 + dy, paint); VLine(t, 26, 27 + dy, 36 + dy, paint);
-            FillRect(t, 19, 29 + dy, 21, 31 + dy, Color.black); FillRect(t, 26, 29 + dy, 28, 31 + dy, Color.black);
-            Plot(t, 20, 30 + dy, Color.white); Plot(t, 27, 30 + dy, Color.white);
-            // Lông vũ trên đầu
-            FillRect(t, 19, 37 + dy, 22, 43 + dy, plume);
-            FillRect(t, 24, 38 + dy, 27, 44 + dy, Color.Lerp(plume, Color.white, 0.35f));
-            // Vũ khí: giáo tre hoặc trượng đầu lâu
-            int wy = dy + atk * 4;
-            VLine(t, 36, 6 + wy, 36 + wy, Hex(0x92400E)); VLine(t, 37, 6 + wy, 36 + wy, Hex(0xD97706));
-            if (spear) { FillRect(t, 35, 37 + wy, 38, 42 + wy, Color.white); }
-            else { FillCircle(t, 36, 38 + wy, 4, plume); Plot(t, 36, 38 + wy, Color.white); }
-        }
-
-        private static void DrawBeast48(Texture2D t, Color dk, Color md, Color mane, Color eye, bool iceSpikes, int dy, int atk)
-        {
-            // 4 chân chạy
-            FillRect(t, 9, 6, 13, 14, dk); FillRect(t, 16, 6, 20, 14, dk);
-            FillRect(t, 28, 6, 32, 14, dk); FillRect(t, 35, 6, 39, 14, dk);
-            // Thân sói/lợn lòi bờm xù
-            FillEllipse(t, 23, 19 + dy, 14, 9, dk);
-            FillEllipse(t, 23, 20 + dy, 12, 7, md);
-            FillRect(t, 12, 24 + dy, 29, 29 + dy, mane);
-            if (iceSpikes) { FillRect(t, 15, 29 + dy, 18, 34 + dy, Hex(0x7DD3FC)); FillRect(t, 23, 29 + dy, 26, 34 + dy, Hex(0x7DD3FC)); }
-            // Đầu dữ tợn hướng phải + nanh trắng
-            FillRect(t, 28, 21 + dy, 42, 33 + dy, md);
-            FillRect(t, 30, 33 + dy, 33, 38 + dy, dk); FillRect(t, 36, 33 + dy, 39, 38 + dy, dk);
-            FillRect(t, 34, 26 + dy, 37, 29 + dy, eye);
-            FillRect(t, 35, 19 + dy, 43, 22 + dy, Color.white); // nanh
-            if (atk > 0) FillCircle(t, 44, 21 + dy, 2, Hex(0xEF4444));
-        }
-
-        private static void DrawSnowApe48(Texture2D t, int dy, int atk)
-        {
-            Color white = Hex(0xF8FAFC), fur = Hex(0xCBD5E1), skin = Hex(0x1E3A8A), red = Hex(0xEF4444);
-            FillEllipse(t, 24, 19 + dy, 14, 12, white);
-            FillEllipse(t, 24, 18 + dy, 11, 9, fur);
-            FillRect(t, 5, 10 + dy + atk * 5, 13, 24 + dy + atk * 5, white);
-            FillRect(t, 35, 10 + dy + atk * 5, 43, 24 + dy + atk * 5, white);
-            FillCircle(t, 24, 33 + dy, 8, white);
-            FillRect(t, 18, 27 + dy, 30, 35 + dy, skin);
-            FillRect(t, 20, 30 + dy, 22, 32 + dy, red); FillRect(t, 26, 30 + dy, 28, 32 + dy, red);
-            FillRect(t, 23, 36 + dy, 25, 39 + dy, Hex(0xF59E0B)); // ngọc trán
-        }
-
-        private static void DrawSpikedBeetle48(Texture2D t, Color dk, Color shell, Color glow, bool crystalSpikes, int dy, int atk)
-        {
+            var gold = new ColorRamp(0x92400E, 0xD97706, 0xFACC15, 0xFEF9C3);
+            var lapis = new ColorRamp(0x1E3A8A, 0x0284C7, 0x38BDF8, 0xBAE6FD);
+            var robe = new ColorRamp(0x0F0B1A, 0x1E1B4B, 0x312E81, 0x4338CA);
             for (int k = 0; k < 3; k++)
             {
-                FillRect(t, 7, 12 + k * 7 + dy, 14, 14 + k * 7 + dy, dk);
-                FillRect(t, 33, 12 + k * 7 + dy, 40, 14 + k * 7 + dy, dk);
+                float yBase = 28 + k * 9 + dy;
+                c.DrawQuadraticBlade(new Vector2(31, yBase), new Vector2(18 + k * 2, yBase + 4), new Vector2(6 + k * 2, yBase + 10 + k * 2), 4.2f, 1.2f, gold, 1, 14);
+                c.DrawQuadraticBlade(new Vector2(65, yBase), new Vector2(78 - k * 2, yBase + 4), new Vector2(90 - k * 2, yBase + 10 + k * 2), 4.2f, 1.2f, gold, 1, 14);
             }
-            FillEllipse(t, 24, 23 + dy, 12, 13, dk);
-            FillEllipse(t, 24, 23 + dy, 10, 11, shell);
-            VLine(t, 24, 13 + dy, 34 + dy, dk);
-            if (crystalSpikes)
-            {
-                FillRect(t, 16, 31 + dy, 20, 40 + dy, glow);
-                FillRect(t, 23, 33 + dy, 26, 43 + dy, Color.white);
-                FillRect(t, 28, 31 + dy, 32, 40 + dy, glow);
-            }
-            FillRect(t, 19, 17 + dy, 21, 19 + dy, glow); FillRect(t, 27, 17 + dy, 29, 19 + dy, glow);
-            if (atk > 0) FillCircle(t, 24, 37 + dy, 3, glow);
+            c.FillPoly(new[] { new Vector2(28, 9), new Vector2(68, 9), new Vector2(62, 55 + dy), new Vector2(34, 55 + dy) }, robe, 2);
+            c.FillBevelBox(48, 43 + dy, 13, 8, 4, gold, 3);
+            c.FillEllipseShaded(48, 43 + dy, 4, 4, new ColorRamp(0x991B1B, 0xEF4444, 0xFCA5A5, 0xFFFFFF), 4, true);
+            c.FillBevelBox(48, 62 + dy, 17, 13, 5, gold, 5);
+            for (int y = 54; y <= 72; y += 5) c.FillRectShaded(33, y + dy, 63, y + 2 + dy, lapis, 5);
+            c.DrawCrystalSpike(38, 72 + dy, 35, 92 + dy, 4.5f, new ColorRamp(0x090710, 0x1E293B, 0x334155, 0x475569), 6);
+            c.DrawCrystalSpike(58, 72 + dy, 61, 92 + dy, 4.5f, new ColorRamp(0x090710, 0x1E293B, 0x334155, 0x475569), 6);
+            c.FillBevelBox(48, 59 + dy, 9, 8, 3, new ColorRamp(0x1C100B, 0x3E2723, 0x5D4037, 0x5D4037), 6);
+            c.DrawExpressiveEye(41, 59 + dy, 4, 3, 1, ColorRamp.Hex(0xEF4444), InkDark);
+            c.DrawExpressiveEye(51, 59 + dy, 4, 3, -1, ColorRamp.Hex(0xEF4444), InkDark);
+            int ay = atk * 7;
+            c.DrawCapsule(17, 12 + dy, 17, 66 + dy + ay, 2.4f, 2.4f, gold, 7);
+            c.FillEllipseShaded(17, 71 + dy + ay, 6, 6, new ColorRamp(0x991B1B, 0xEF4444, 0xFCA5A5, 0xFFFFFF), 8, true);
         }
 
-        private static void DrawSpiderCrawler48(Texture2D t, Color dk, Color md, Color eye, int dy, int atk)
+        private static void DrawBossDualBlade96(PixelArtCanvas c, int dy, int atk)
         {
-            for (int k = 0; k < 4; k++)
-            {
-                FillRect(t, 5, 11 + k * 6 + dy, 14, 13 + k * 6 + dy, dk);
-                FillRect(t, 33, 11 + k * 6 + dy, 42, 13 + k * 6 + dy, dk);
-            }
-            FillCircle(t, 24, 23 + dy, 11, dk);
-            FillCircle(t, 24, 24 + dy, 8, md);
-            FillCircle(t, 20, 21 + dy, 2, eye); FillCircle(t, 28, 21 + dy, 2, eye);
-            Plot(t, 24, 23 + dy, eye);
-            if (atk > 0) { FillRect(t, 20, 11, 22, 14, Color.white); FillRect(t, 26, 11, 28, 14, Color.white); }
+            var suit = new ColorRamp(0x1E1B4B, 0x312E81, 0x4F46E5, 0x818CF8);
+            var gold = new ColorRamp(0x92400E, 0xF59E0B, 0xFDE047, 0xFFFFFF);
+            var blood = new ColorRamp(0x7F1D1D, 0xE11D48, 0xFB7185, 0xFFFFFF);
+            // Thế chiến binh song kiếm có giáp đùi nối liền với thân & khăn choàng bay!
+            c.FillBevelBox(38, 17, 6, 9, 2, suit, 1);
+            c.FillBevelBox(58, 17, 6, 9, 2, suit, 1);
+            c.DrawChibiFeet(48, 8, 10, 10, 5, new ColorRamp(0x0F172A, 0x1E293B, 0x334155, 0x475569), 0, 1);
+            c.FillPoly(new[] { new Vector2(22, 18 + dy), new Vector2(48, 52 + dy), new Vector2(12, 46 + dy) }, blood, 1);
+            c.FillBevelBox(48, 37 + dy, 15, 16, 4, suit, 2);
+            c.FillRectShaded(34, 26 + dy, 62, 31 + dy, gold, 3);
+            c.FillBevelBox(32, 50 + dy, 7, 6, 2, gold, 3);
+            c.FillBevelBox(64, 50 + dy, 7, 6, 2, gold, 3);
+            c.FillBevelBox(48, 63 + dy, 11, 10, 4, new ColorRamp(0x090710, 0x1E293B, 0x334155, 0x475569), 4);
+            c.DrawCrystalSpike(43, 71 + dy, 32, 85 + dy, 4.5f, new ColorRamp(0x94A3B8, 0xE2E8F0, 0xFFFFFF, 0xFFFFFF), 5);
+            c.DrawCrystalSpike(52, 71 + dy, 45, 87 + dy, 4.5f, new ColorRamp(0x94A3B8, 0xE2E8F0, 0xFFFFFF, 0xFFFFFF), 5);
+            c.DrawExpressiveEye(41, 61 + dy, 4, 3, 1, ColorRamp.Hex(0xF43F5E), InkDark);
+            c.DrawExpressiveEye(51, 61 + dy, 4, 3, -1, ColorRamp.Hex(0xF43F5E), InkDark);
+            // Song đại kiếm thực thụ có chắn kiếm
+            c.DrawQuadraticBlade(new Vector2(38, 52 + dy), new Vector2(21, 63 + dy), new Vector2(6, 75 + dy), 4.0f, 1.2f, gold, 6, 18);
+            c.FillRectShaded(36, 48 + dy, 42, 56 + dy, gold, 6);
+            c.DrawQuadraticBlade(new Vector2(58, 36 + dy), new Vector2(74, 28 + atk * 12), new Vector2(91, 18 + atk * 22), 4.2f, 1.1f, blood, 7, 18);
+            c.FillRectShaded(55, 32 + dy, 61, 40 + dy, gold, 7);
         }
 
-        private static void DrawLizard48(Texture2D t, int dy, int atk)
+        private static void DrawBossGoblinChief96(PixelArtCanvas c, int dy, int atk)
         {
-            Color dk = Hex(0x14532D), md = Hex(0x16A34A), spine = Hex(0xA3E635);
-            FillRect(t, 15, 6, 19, 14, dk); FillRect(t, 29, 6, 33, 14, dk);
-            FillEllipse(t, 24, 22 + dy, 11, 12, dk);
-            FillEllipse(t, 24, 23 + dy, 9, 10, md);
-            for (int y = 26; y <= 38; y += 3) FillRect(t, 22, y + dy, 26, y + 1 + dy, spine);
-            FillCircle(t, 20, 31 + dy, 2, Hex(0xFACC15)); FillCircle(t, 28, 31 + dy, 2, Hex(0xFACC15));
-            if (atk > 0) FillCircle(t, 24, 39 + dy, 3, spine);
+            var skin = new ColorRamp(0x365314, 0x4D7C0F, 0x84CC16, 0xBEF264);
+            var cloak = new ColorRamp(0x450A0A, 0x991B1B, 0xDC2626, 0xF87171);
+            var fur = new ColorRamp(0x78350F, 0xB45309, 0xF59E0B, 0xFDE047);
+            var bone = new ColorRamp(0x94A3B8, 0xCBD5E1, 0xFEF3C7, 0xFFFFFF);
+            c.DrawChibiFeet(48, 8, 12, 11, 10, fur, 0, 1);
+            c.FillBevelBox(48, 37 + dy, 21, 18, 6, cloak, 2);
+            c.FillBevelBox(48, 37 + dy, 14, 13, 4, skin, 3);
+            c.FillBevelBox(48, 52 + dy, 19, 6, 3, fur, 4);
+            // Đầu Goblin xanh đội mũ sọ thú có cặp sừng cong + răng nanh (theo Goblin Priest!)
+            c.FillBevelBox(48, 63 + dy, 13, 10, 4, skin, 5);
+            c.FillBevelBox(48, 69 + dy, 14, 8, 4, bone, 6);
+            c.DrawQuadraticBlade(new Vector2(34, 69 + dy), new Vector2(22, 74 + dy), new Vector2(18, 89 + dy), 4.8f, 1.0f, bone, 6, 16);
+            c.DrawQuadraticBlade(new Vector2(62, 69 + dy), new Vector2(74, 74 + dy), new Vector2(78, 89 + dy), 4.8f, 1.0f, bone, 6, 16);
+            c.DrawExpressiveEye(40, 60 + dy, 5, 3, 1, ColorRamp.Hex(0xEF4444), InkDark);
+            c.DrawExpressiveEye(51, 60 + dy, 5, 3, -1, ColorRamp.Hex(0xEF4444), InkDark);
+            int ay = atk * 12;
+            c.DrawCapsule(76, 16 + dy + ay, 78, 68 + dy + ay, 3.0f, 3.0f, fur, 7);
+            c.FillBevelBox(78, 71 + dy + ay, 9, 9, 3, new ColorRamp(0x92400E, 0xF59E0B, 0xFACC15, 0xFFFFFF), 8);
+            c.DrawCrystalSpike(68, 71 + dy + ay, 58, 74 + dy + ay, 3.2f, bone, 8);
+            c.DrawCrystalSpike(88, 71 + dy + ay, 94, 74 + dy + ay, 3.2f, bone, 8);
         }
 
-        private static void DrawArmoredKnight48(Texture2D t, Color dk, Color steel, Color plume, bool shield, int dy, int atk)
-        {
-            FillRect(t, 16, 6, 21, 14, dk); FillRect(t, 27, 6, 32, 14, dk);
-            FillRect(t, 15, 14 + dy, 33, 30 + dy, steel);
-            FillRect(t, 18, 17 + dy, 30, 28 + dy, dk);
-            FillRect(t, 17, 29 + dy, 31, 39 + dy, steel);
-            FillRect(t, 20, 39 + dy, 28, 44 + dy, plume);
-            FillRect(t, 20, 32 + dy, 28, 35 + dy, Color.black);
-            Plot(t, 22, 33 + dy, Hex(0xEF4444)); Plot(t, 26, 33 + dy, Hex(0xEF4444));
-            if (shield) { FillRect(t, 8, 15 + dy, 14, 29 + dy, plume); HLine(t, 9, 13, 22 + dy, Color.white); }
-            FillRect(t, 35, 15 + dy + atk * 5, 39, 34 + dy + atk * 5, Color.white);
-            HLine(t, 33, 41, 16 + dy + atk * 5, Hex(0xF59E0B));
-        }
-
-        private static void DrawChargerBull48(Texture2D t, int dy, int atk)
-        {
-            Color dk = Hex(0x334155), md = Hex(0x64748B), horn = Hex(0xF59E0B);
-            FillRect(t, 14, 6, 20, 14, dk); FillRect(t, 28, 6, 34, 14, dk);
-            FillRect(t, 12, 13 + dy, 36, 33 + dy, md);
-            FillRect(t, 16, 17 + dy, 32, 29 + dy, dk);
-            FillRect(t, 7, 30 + dy, 13, 39 + dy, horn);
-            FillRect(t, 35, 30 + dy, 41, 39 + dy, horn);
-            FillRect(t, 19, 25 + dy, 22, 27 + dy, Hex(0xEF4444));
-            FillRect(t, 26, 25 + dy, 29, 27 + dy, Hex(0xEF4444));
-            if (atk > 0) HLine(t, 14, 34, 34 + dy, horn);
-        }
-
-        private static void DrawSkeletonArcher48(Texture2D t, int dy, int atk)
-        {
-            Color hood = Hex(0x334155), bone = Hex(0xE2E8F0), bow = Hex(0x92400E);
-            FillRect(t, 17, 6 + dy, 30, 26 + dy, hood);
-            FillRect(t, 18, 26 + dy, 29, 36 + dy, bone);
-            FillRect(t, 16, 35 + dy, 31, 41 + dy, hood);
-            Plot(t, 21, 30 + dy, Hex(0xEF4444)); Plot(t, 27, 30 + dy, Hex(0xEF4444));
-            for (int y = 14; y <= 32; y++) Plot(t, 35 + (Mathf.Abs(y - 23) < 6 ? 2 : 0), y + dy, bow);
-            if (atk > 0) HLine(t, 32, 43, 23 + dy, Color.white);
-        }
-
-        private static void DrawHoodedMage48(Texture2D t, Color dk, Color hi, Color orb, bool censer, int dy, int atk)
-        {
-            FillRect(t, 16, 6 + dy, 32, 29 + dy, dk);
-            FillRect(t, 17, 29 + dy, 31, 40 + dy, hi);
-            FillRect(t, 19, 28 + dy, 29, 35 + dy, Color.black);
-            Plot(t, 21, 31 + dy, orb); Plot(t, 27, 31 + dy, orb);
-            int wy = dy + atk * 4;
-            VLine(t, 37, 8 + wy, 32 + wy, Hex(0x78350F));
-            FillCircle(t, 37, 35 + wy, censer ? 3 : 4, orb);
-            Plot(t, 37, 35 + wy, Color.white);
-        }
-
-        private static void DrawPirate48(Texture2D t, int dy, int atk)
-        {
-            FillRect(t, 16, 6 + dy, 31, 26 + dy, Hex(0x1E3A8A));
-            FillCircle(t, 24, 32 + dy, 7, Hex(0xFDBA74));
-            FillRect(t, 16, 35 + dy, 32, 40 + dy, Hex(0xDC2626));
-            Plot(t, 21, 31 + dy, Color.black); Plot(t, 27, 31 + dy, Color.black);
-            FillRect(t, 34, 18 + dy + atk * 4, 41, 29 + dy + atk * 4, Hex(0xCBD5E1));
-        }
-
-        private static void DrawArmoredCrab48(Texture2D t, int dy, int atk)
-        {
-            FillEllipse(t, 24, 19 + dy, 13, 9, Hex(0xDC2626));
-            FillEllipse(t, 24, 21 + dy, 10, 6, Hex(0xF97316));
-            FillCircle(t, 9, 27 + dy + atk * 4, 6, Hex(0x94A3B8));
-            FillCircle(t, 39, 27 + dy + atk * 4, 6, Hex(0x94A3B8));
-            FillRect(t, 19, 27 + dy, 21, 30 + dy, Color.white); FillRect(t, 27, 27 + dy, 29, 30 + dy, Color.white);
-        }
-
-        private static void DrawPufferfish48(Texture2D t, int dy, int atk)
-        {
-            int r = 11 + atk * 2;
-            FillCircle(t, 24, 23 + dy, r, Hex(0x0284C7));
-            FillCircle(t, 24, 21 + dy, r - 3, Hex(0x7DD3FC));
-            FillRect(t, 19, 24 + dy, 21, 26 + dy, Color.black); FillRect(t, 27, 24 + dy, 29, 26 + dy, Color.black);
-            FillRect(t, 23, 23 + r + dy, 25, 26 + r + dy, Hex(0xA3E635));
-            FillRect(t, 23, 20 - r + dy, 25, 23 - r + dy, Hex(0xA3E635));
-        }
-
-        private static void DrawElementalWisp48(Texture2D t, Color outer, Color core, int dy, int atk)
-        {
-            FillCircle(t, 24, 25 + dy, 11 + atk * 2, outer);
-            FillCircle(t, 24, 25 + dy, 7, core);
-            FillCircle(t, 24, 26 + dy, 3, Color.white);
-            Plot(t, 19, 23 + dy, Color.black); Plot(t, 29, 23 + dy, Color.black);
-        }
-
-        private static void DrawSpecter48(Texture2D t, int dy, int atk)
-        {
-            FillEllipse(t, 24, 23 + dy, 12, 13, Hex(0xCBD5E1));
-            FillEllipse(t, 24, 25 + dy, 10, 11, Hex(0xF8FAFC));
-            for (int x = 14; x <= 34; x += 6) FillRect(t, x, 7 + dy, x + 3, 12 + dy, Hex(0xE2E8F0));
-            FillRect(t, 19, 26 + dy, 21, 29 + dy, Hex(0xEF4444)); FillRect(t, 27, 26 + dy, 29, 29 + dy, Hex(0xEF4444));
-            if (atk > 0) HLine(t, 20, 28, 20 + dy, Color.black);
-        }
-
-        private static void DrawPumpkin48(Texture2D t, int dy, int atk)
-        {
-            FillRect(t, 16, 7 + dy, 31, 22 + dy, Hex(0x312E81));
-            FillEllipse(t, 24, 30 + dy, 11, 9, Hex(0xEA580C));
-            FillRect(t, 22, 39 + dy, 26, 43 + dy, Hex(0x15803D));
-            FillRect(t, 19, 31 + dy, 22, 34 + dy, Hex(0xFEF08A)); FillRect(t, 26, 31 + dy, 29, 34 + dy, Hex(0xFEF08A));
-            HLine(t, 19, 29, 25 + dy, Hex(0xFEF08A));
-            if (atk > 0) FillCircle(t, 24, 30 + dy, 3, Hex(0xFACC15));
-        }
-
-        private static void DrawBatSwarm48(Texture2D t, int dy, int atk)
-        {
-            int flap = dy * 2 - atk * 3;
-            FillRect(t, 5, 22 + flap, 17, 33 + flap, Hex(0x312E81));
-            FillRect(t, 30, 22 + flap, 42, 33 + flap, Hex(0x312E81));
-            FillCircle(t, 24, 24, 8, Hex(0x6366F1));
-            FillRect(t, 20, 25, 22, 27, Hex(0xF43F5E)); FillRect(t, 26, 25, 28, 27, Hex(0xF43F5E));
-        }
-
-        private static void DrawSlime48(Texture2D t, Color dk, Color md, Color hi, bool magma, int dy, int atk)
-        {
-            FillEllipse(t, 24, 20 + dy, 14 + atk * 2, 11 - atk, dk);
-            FillEllipse(t, 24, 21 + dy, 12 + atk * 2, 9 - atk, md);
-            FillCircle(t, 18, 26 + dy, 4, hi);
-            FillRect(t, 18, 21 + dy, 20, 24 + dy, magma ? Hex(0xFACC15) : Color.black);
-            FillRect(t, 28, 21 + dy, 30, 24 + dy, magma ? Hex(0xFACC15) : Color.black);
-        }
-
-        private static void DrawSmallGolem48(Texture2D t, Color dk, Color md, Color core, bool moss, int dy, int atk)
-        {
-            FillRect(t, 14, 6, 21, 14, dk); FillRect(t, 27, 6, 34, 14, dk);
-            FillRect(t, 13, 14 + dy, 35, 31 + dy, md);
-            FillRect(t, 17, 31 + dy, 31, 40 + dy, md);
-            FillCircle(t, 24, 22 + dy, 3, core);
-            Plot(t, 20, 35 + dy, core); Plot(t, 27, 35 + dy, core);
-            if (moss) FillRect(t, 17, 39 + dy, 31, 42 + dy, Hex(0x22C55E));
-            FillRect(t, 7, 15 + dy + atk * 5, 12, 27 + dy + atk * 5, dk);
-            FillRect(t, 36, 15 + dy + atk * 5, 41, 27 + dy + atk * 5, dk);
-        }
-
-        private static void DrawHellImp48(Texture2D t, int dy, int atk)
-        {
-            FillRect(t, 16, 8 + dy, 31, 34 + dy, Hex(0xDC2626));
-            FillRect(t, 17, 34 + dy, 20, 39 + dy, Hex(0xFACC15));
-            FillRect(t, 28, 34 + dy, 31, 39 + dy, Hex(0xFACC15));
-            FillRect(t, 20, 28 + dy, 22, 30 + dy, Hex(0xFEF08A)); FillRect(t, 26, 28 + dy, 28, 30 + dy, Hex(0xFEF08A));
-            int wy = dy + atk * 5;
-            VLine(t, 36, 8 + wy, 36 + wy, Hex(0xF97316));
-            HLine(t, 33, 39, 36 + wy, Hex(0xFDE047));
-        }
-
-        private static void DrawMobDeath48(Texture2D t, EnemyType type)
+        private static void DrawMobDeath64(PixelArtCanvas c, EnemyType type)
         {
             if (type == EnemyType.SLIME_SPLITTER || type == EnemyType.MAGMA_SLIME)
             {
-                Color p = type == EnemyType.MAGMA_SLIME ? Hex(0xEA580C) : Hex(0x22C55E);
-                FillEllipse(t, 24, 12, 16, 5, p);
+                var p = type == EnemyType.MAGMA_SLIME
+                    ? new ColorRamp(0x7F1D1D, 0xDC2626, 0xF97316, 0xFEF08A)
+                    : new ColorRamp(0x14532D, 0x16A34A, 0x4ADE80, 0xBBF7D0);
+                c.FillEllipseShaded(32, 16, 22, 7, p, 1, true);
                 return;
             }
-            if (type == EnemyType.ARCHER || type == EnemyType.SKELETON_WARRIOR || type == EnemyType.BONE_MAGE)
-            {
-                FillEllipse(t, 24, 11, 14, 4, Hex(0x1E293B));
-                FillCircle(t, 18, 14, 4, Hex(0xE2E8F0));
-                HLine(t, 24, 36, 11, Hex(0xCBD5E1));
-                return;
-            }
-            FillEllipse(t, 24, 12, 14, 5, Hex(0x334155));
-            FillRect(t, 14, 11, 34, 16, Hex(0x475569));
+            var shadow = new ColorRamp(0x090710, 0x1E293B, 0x334155, 0x475569);
+            var bone = new ColorRamp(0x64748B, 0x94A3B8, 0xCBD5E1, 0xF8FAFC);
+            c.FillEllipseShaded(32, 16, 20, 7, shadow, 1);
+            c.FillBevelBox(21, 19, 6, 5, 2, bone, 2);
+            c.DrawCapsule(31, 14, 48, 17, 2.5f, 2.0f, bone, 3);
         }
 
-        private static void DrawBossDeath64(Texture2D t, EnemyType type, BiomeTheme biome)
+        private static void DrawBossDeath96(PixelArtCanvas c, EnemyType type)
         {
+            var gold = new ColorRamp(0x92400E, 0xF59E0B, 0xFACC15, 0xFFFFFF);
             if (type == EnemyType.SLIME_KING)
             {
-                FillEllipse(t, 32, 15, 24, 7, Hex(0xEF4444));
-                FillRect(t, 25, 18, 39, 25, Hex(0xFACC15));
+                c.FillEllipseShaded(48, 22, 34, 10, new ColorRamp(0x7F1D1D, 0xDC2626, 0xF87171, 0xFEE2E2), 1, true);
+                c.FillRectShaded(36, 25, 60, 35, gold, 2);
                 return;
             }
-            FillEllipse(t, 32, 14, 22, 7, Hex(0x1E293B));
-            FillRect(t, 16, 13, 46, 21, Hex(0x334155));
-            HLine(t, 18, 44, 17, Hex(0xFACC15));
-        }
-
-        // =====================================================================
-        // HELPERS
-        // =====================================================================
-        private static Texture2D MakeTex(int w, int h)
-        {
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp
-            };
-            t.SetPixels(new Color[w * h]);
-            return t;
-        }
-
-        private static Color Hex(int rgb)
-        {
-            return new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
-        }
-
-        private static void Plot(Texture2D t, int x, int y, Color c)
-        {
-            if (x >= 0 && x < t.width && y >= 0 && y < t.height) t.SetPixel(x, y, c);
-        }
-
-        private static void FillRect(Texture2D t, int x0, int y0, int x1, int y1, Color c)
-        {
-            for (int y = y0; y <= y1; y++)
-                for (int x = x0; x <= x1; x++)
-                    Plot(t, x, y, c);
-        }
-
-        private static void HLine(Texture2D t, int x0, int x1, int y, Color c) => FillRect(t, x0, y, x1, y, c);
-        private static void VLine(Texture2D t, int x, int y0, int y1, Color c) => FillRect(t, x, y0, x, y1, c);
-
-        private static void FillCircle(Texture2D t, int cx, int cy, int r, Color c)
-        {
-            for (int y = cy - r; y <= cy + r; y++)
-                for (int x = cx - r; x <= cx + r; x++)
-                    if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) Plot(t, x, y, c);
-        }
-
-        private static void FillEllipse(Texture2D t, int cx, int cy, int rx, int ry, Color c)
-        {
-            if (rx <= 0 || ry <= 0) return;
-            for (int y = cy - ry; y <= cy + ry; y++)
-                for (int x = cx - rx; x <= cx + rx; x++)
-                {
-                    float nx = (x - cx) / (float)rx;
-                    float ny = (y - cy) / (float)ry;
-                    if (nx * nx + ny * ny <= 1f) Plot(t, x, y, c);
-                }
-        }
-
-        private static void AddOutline(Texture2D t, Color outl)
-        {
-            int w = t.width, h = t.height;
-            Color[] src = t.GetPixels();
-            Color[] dst = (Color[])src.Clone();
-            int[] dx = { -1, 1, 0, 0 };
-            int[] dy = { 0, 0, -1, 1 };
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    if (src[y * w + x].a > 0.1f) continue;
-                    for (int k = 0; k < 4; k++)
-                    {
-                        int nx = x + dx[k], ny = y + dy[k];
-                        if (nx >= 0 && nx < w && ny >= 0 && ny < h && src[ny * w + nx].a > 0.1f)
-                        {
-                            dst[y * w + x] = outl;
-                            break;
-                        }
-                    }
-                }
-            t.SetPixels(dst);
+            c.FillEllipseShaded(48, 22, 32, 11, new ColorRamp(0x0F172A, 0x1E293B, 0x334155, 0x475569), 1);
+            c.DrawCapsule(22, 20, 74, 24, 5.0f, 3.0f, gold, 2);
+            c.FillBevelBox(48, 25, 10, 7, 3, new ColorRamp(0x475569, 0x94A3B8, 0xE2E8F0, 0xFFFFFF), 3);
         }
     }
 }

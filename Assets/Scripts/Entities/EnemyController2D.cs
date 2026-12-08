@@ -111,21 +111,21 @@ namespace InfiniteDungeon.Entities
             float scale = 1.0f;
             if (boss)
             {
-                // Boss dùng canvas 64x64 (ppu=18 -> 3.55u) * scale 1.16..1.28 -> cao 4.1..4.55u, đồ sộ gấp >2x quái thường!
+                // Boss dùng canvas 96x96 (ppu=24 -> 4.0u) * scale 1.08..1.20 -> cao 4.32..4.80u, áp đảo quái nhỏ!
                 switch (type)
                 {
                     case EnemyType.GOLEM:
                     case EnemyType.SLIME_KING:
                     case EnemyType.SPIDER_QUEEN:
-                        scale = 1.28f;
+                        scale = 1.20f;
                         break;
                     case EnemyType.PHANTOM_KNIGHT:
                     case EnemyType.NECROMANCER:
                     case EnemyType.GOBLIN_KING:
-                        scale = 1.22f;
+                        scale = 1.14f;
                         break;
                     default:
-                        scale = 1.18f;
+                        scale = 1.08f;
                         break;
                 }
             }
