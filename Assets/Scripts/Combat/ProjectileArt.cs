@@ -491,5 +491,6 @@ namespace InfiniteDungeon.Combat
         }
 
         private static void HLine(Texture2D t, int x0, int x1, int y, Color c) => FillRect(t, x0, y, x1, y, c);
+        private static void VLine(Texture2D t, int x, int y0, int y1, Color c) => FillRect(t, x, y0, x, y1, c);
     }
 }
