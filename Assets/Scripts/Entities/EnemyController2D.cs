@@ -32,8 +32,11 @@ namespace InfiniteDungeon.Entities
         private Vector3 _baseScale = Vector3.one;
         private float _flinchTimer = 0f;
         private float _telegraphTimer = 0f;
+        private float _attackPoseTimer = 0f;
         private float _spawnAge = 0f;
         private BossAuraPulse _bossAura;
+        private EnemyModelSet _modelSet;
+        private EnemyAnimState _currentAnimState = EnemyAnimState.Idle;
 
         public static readonly System.Collections.Generic.List<EnemyController2D> ActiveEnemies = new System.Collections.Generic.List<EnemyController2D>(64);
 
@@ -98,217 +101,73 @@ namespace InfiniteDungeon.Entities
 
         private void ConfigureVisuals(EnemyType type, bool boss)
         {
-            float scale = 1.0f;
-            Sprite enemySprite = null;
-            Color customTint = Color.white;
+            var currentBiome = Dungeon.CarriageManager.Instance != null
+                ? Dungeon.CarriageGenerator2D.GetBiomeForCarriage(Dungeon.CarriageManager.Instance.currentCarriage)
+                : BiomeTheme.HELL;
 
-            switch (type)
+            _modelSet = EnemyModelAtlas.GetModelSet(type, currentBiome);
+            _currentAnimState = EnemyAnimState.Idle;
+
+            float scale = 1.05f;
+            if (boss || EnemyModelAtlas.IsBossType(type))
             {
-                // =========================================================
-                // 1. JUNGLE BIOME MINIONS (Rừng Rậm Nguyên Sinh)
-                // =========================================================
-                case EnemyType.JUNGLE_GOLEM:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.35f;
-                    break;
-                case EnemyType.JUNGLE_TRIBESMAN:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.15f;
-                    break;
-                case EnemyType.DIRE_WOLF:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.2f;
-                    break;
-                case EnemyType.TOXIC_LIZARD:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.1f;
-                    break;    
-
-                // =========================================================
-                // 2. BEACH BIOME MINIONS (Bờ Biển Hải Tặc)
-                // =========================================================
-                case EnemyType.PIRATE_SAILOR:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.2f;
-                    break;
-                case EnemyType.ARMORED_CRAB:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.25f;
-                    break;
-                case EnemyType.POISON_PUFFERFISH:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.1f;
-                    break;
-
-                // =========================================================
-                // 3. FROZEN BIOME MINIONS (Băng Tuyết Vĩnh Cửu)
-                // =========================================================
-                case EnemyType.SNOW_APE:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.3f;
-                    break;
-                case EnemyType.FROST_WOLF:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.2f;
-                    break;
-                case EnemyType.CRYSTAL_BEETLE:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.15f;
-                    break;
-
-                // =========================================================
-                // 4. HALLOWEEN BIOME MINIONS (Nghĩa Trang Halloween)
-                // =========================================================
-                case EnemyType.PUMPKIN_HEAD:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.15f;
-                    break;
-                case EnemyType.SKELETON_WARRIOR:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.2f;
-                    break;
-                case EnemyType.SHADOW_SPECTER:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.15f;
-                    break;
-
-                // =========================================================
-                // 5. HELL BIOME MINIONS (Vương Quốc Địa Ngục)
-                // =========================================================
-                case EnemyType.HELL_IMP:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.15f;
-                    break;
-                case EnemyType.MAGMA_SLIME:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.25f;
-                    break;
-                case EnemyType.FIRE_BEETLE:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.15f;
-                    break;
-                case EnemyType.BARRICADE_GOLEM:
-                    enemySprite = EnemyVisuals.GetSprite(type);
-                    scale = 1.35f;
-                    break;
-
-                // =========================================================
-                // BIOME ELITES & BOSSES
-                // =========================================================
-                case EnemyType.CRAWLER:
-                case EnemyType.SLIME_SPLITTER:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_crawler");
-                    scale = 1.0f;
-                    break;
-                case EnemyType.BAT_SWARM:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_bat_swarm") ?? Resources.Load<Sprite>("Sprites/enemy_crawler");
-                    scale = 0.9f;
-                    break;
-                case EnemyType.CHARGER:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_charger");
-                    scale = 1.3f;
-                    break;
-                case EnemyType.MINI_GOLEM:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_charger");
-                    scale = 0.95f;
-                    break;
-                case EnemyType.DART_BEETLE:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_dart_beetle");
-                    scale = 1.0f;
-                    break;
-                case EnemyType.ARCHER:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_archer") ?? Resources.Load<Sprite>("Sprites/enemy_dart_beetle");
-                    scale = 1.05f;
-                    break;
-                case EnemyType.WISP:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_wisp");
-                    scale = 1.0f;
-                    break;
-                case EnemyType.VOID_CULTIST:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_boss_golem") ?? Resources.Load<Sprite>("Sprites/enemy_wisp");
-                    customTint = new Color(1.0f, 0.45f, 0.2f); // Lửa địa ngục
-                    scale = boss ? 1.75f : 1.15f;
-                    break;
-                case EnemyType.SHADOW_ASSASSIN:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_boss_golem") ?? Resources.Load<Sprite>("Sprites/enemy_wisp");
-                    customTint = new Color(0.45f, 0.55f, 0.75f); // Bóng ma hải tặc
-                    scale = boss ? 1.65f : 1.15f;
-                    break;
-                case EnemyType.GUARD:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_guard");
-                    scale = 1.15f;
-                    break;
-                case EnemyType.PHANTOM_KNIGHT:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_guard");
-                    customTint = new Color(0.65f, 0.9f, 1.0f); // Băng vĩnh cửu
-                    scale = boss ? 1.7f : 1.15f;
-                    break;
-                case EnemyType.SLIME_KING:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_boss_slime_king") ?? Resources.Load<Sprite>("Sprites/enemy_boss_golem");
-                    customTint = new Color(0.35f, 0.75f, 1.0f); // Thủy quái đại dương
-                    scale = 1.85f;
-                    break;
-                case EnemyType.GOLEM:
+                // Boss dùng canvas 48x48 + scale 1.45..1.65 -> to lớn vượt trội hẳn quái thường (32x32)
+                switch (type)
                 {
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_boss_golem");
-                    scale = 1.85f;
-                    var currentBiome = Dungeon.CarriageManager.Instance != null
-                        ? Dungeon.CarriageGenerator2D.GetBiomeForCarriage(Dungeon.CarriageManager.Instance.currentCarriage)
-                        : BiomeTheme.HELL;
-                    if (currentBiome == BiomeTheme.FROZEN) customTint = new Color(0.6f, 0.92f, 1.0f); // Titan Băng
-                    else if (currentBiome == BiomeTheme.HELL) customTint = new Color(1.0f, 0.4f, 0.15f); // Titan Nham Thạch
-                    break;
+                    case EnemyType.GOLEM:
+                    case EnemyType.SLIME_KING:
+                    case EnemyType.SPIDER_QUEEN:
+                        scale = 1.62f;
+                        break;
+                    case EnemyType.PHANTOM_KNIGHT:
+                    case EnemyType.NECROMANCER:
+                    case EnemyType.GOBLIN_KING:
+                        scale = 1.55f;
+                        break;
+                    default:
+                        scale = 1.48f;
+                        break;
                 }
-                case EnemyType.GOBLIN_KING:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_boss_golem");
-                    customTint = new Color(0.5f, 0.95f, 0.5f); // Vua Yêu Tinh Rừng
-                    scale = 1.75f;
-                    break;
-                case EnemyType.SHAMAN:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_shaman") ?? Resources.Load<Sprite>("Sprites/enemy_bone_mage");
-                    customTint = new Color(0.65f, 1.0f, 0.55f);
-                    scale = 1.15f;
-                    break;
-                case EnemyType.HEADMAN:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_shaman") ?? Resources.Load<Sprite>("Sprites/enemy_bone_mage");
-                    customTint = new Color(0.70f, 1.0f, 0.60f);
-                    scale = 1.20f;
-                    break;    
-                case EnemyType.VAMPIRE_LORD:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_vampire_lord") ?? Resources.Load<Sprite>("Sprites/enemy_bone_mage");
-                    customTint = new Color(1.0f, 0.45f, 0.55f); // Huyết sắc ma cà rồng
-                    scale = 1.75f;
-                    break;
-                case EnemyType.SPIDER_QUEEN:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_spider_queen") ?? Resources.Load<Sprite>("Sprites/enemy_bone_mage");
-                    customTint = new Color(0.6f, 0.95f, 0.65f); // Nhện chúa rừng xanh
-                    scale = 1.8f;
-                    break;
-                case EnemyType.BONE_MAGE:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_bone_mage");
-                    customTint = new Color(0.7f, 0.85f, 1.0f);
-                    scale = 1.15f;
-                    break;
-                case EnemyType.NECROMANCER:
-                default:
-                    enemySprite = Resources.Load<Sprite>("Sprites/enemy_bone_mage");
-                    customTint = new Color(0.85f, 0.5f, 1.0f); // Tử thần hắc ám
-                    scale = boss ? 1.7f : 1.05f;
-                    break;
+            }
+            else
+            {
+                switch (type)
+                {
+                    case EnemyType.BARRICADE_GOLEM:
+                    case EnemyType.JUNGLE_GOLEM:
+                        scale = 1.32f;
+                        break;
+                    case EnemyType.CHARGER:
+                    case EnemyType.SNOW_APE:
+                    case EnemyType.ARMORED_CRAB:
+                    case EnemyType.MAGMA_SLIME:
+                        scale = 1.24f;
+                        break;
+                    case EnemyType.GUARD:
+                    case EnemyType.SKELETON_WARRIOR:
+                    case EnemyType.HEADMAN:
+                        scale = 1.18f;
+                        break;
+                    case EnemyType.BAT_SWARM:
+                    case EnemyType.MINI_GOLEM:
+                        scale = 0.92f;
+                        break;
+                    default:
+                        scale = 1.08f;
+                        break;
+                }
             }
 
-            if (boss && scale < 1.4f) scale = 1.5f;
-
-            _baseColor = customTint;
-            PixelArtIconRegistry.AttachGroundShadow(transform, -0.42f, boss ? 1.1f : 0.85f);
+            _baseColor = Color.white;
+            PixelArtIconRegistry.AttachGroundShadow(transform, boss ? -0.52f : -0.42f, boss ? 1.55f : 0.85f);
             if (boss) EnsureBossAura();
             _baseScale = new Vector3(scale, scale, 1f);
             transform.localScale = _baseScale;
             if (_spriteRenderer != null)
             {
-                if (enemySprite != null) _spriteRenderer.sprite = enemySprite;
-                _spriteRenderer.color = customTint;
-                _spriteRenderer.sortingOrder = 4;
+                if (_modelSet.idle != null) _spriteRenderer.sprite = _modelSet.idle;
+                _spriteRenderer.color = _baseColor;
+                _spriteRenderer.sortingOrder = boss ? 5 : 4;
             }
         }
 
@@ -380,7 +239,25 @@ namespace InfiniteDungeon.Entities
                 }
             }
 
-            // Procedural Motion & Animation System (Squash & stretch, walk bounce, idle breath, telegraph shake, hurt flinch)
+            // Procedural Motion & Model State Switch (Attack / Chase stride / Idle breath)
+            if (_attackPoseTimer > 0f) _attackPoseTimer -= Time.deltaTime;
+
+            float speedSq = (_rb != null) ? _rb.velocity.sqrMagnitude : 0f;
+            if (_spriteRenderer != null)
+            {
+                EnemyAnimState nextState = (_telegraphTimer > 0f || _attackPoseTimer > 0f)
+                    ? EnemyAnimState.Attack
+                    : (speedSq > 0.08f && ((int)(Time.time * (isBoss ? 5f : 7f)) % 2 == 0) ? EnemyAnimState.Chase : EnemyAnimState.Idle);
+
+                if (nextState != _currentAnimState)
+                {
+                    _currentAnimState = nextState;
+                    Sprite s = nextState == EnemyAnimState.Attack ? _modelSet.attack
+                             : (nextState == EnemyAnimState.Chase ? _modelSet.chase : _modelSet.idle);
+                    if (s != null) _spriteRenderer.sprite = s;
+                }
+            }
+
             if (_telegraphTimer > 0f)
             {
                 _telegraphTimer -= Time.deltaTime;
@@ -398,7 +275,6 @@ namespace InfiniteDungeon.Entities
             else
             {
                 transform.localRotation = Quaternion.identity;
-                float speedSq = (_rb != null) ? _rb.velocity.sqrMagnitude : 0f;
                 if (speedSq > 0.05f)
                 {
                     // Locomotion walk/run bounce
@@ -474,10 +350,31 @@ namespace InfiniteDungeon.Entities
             }
         }
 
+        public void TriggerAttackPose(float duration = 0.25f)
+        {
+            _attackPoseTimer = Mathf.Max(_attackPoseTimer, duration);
+        }
+
         private void Die()
         {
             if (_isDead) return;
             _isDead = true;
+
+            if (_rb != null)
+            {
+                _rb.velocity = Vector2.zero;
+                _rb.simulated = false;
+            }
+            foreach (var col in GetComponents<Collider2D>()) col.enabled = false;
+            if (_bossAura != null) _bossAura.gameObject.SetActive(false);
+            var ai = GetComponent<EnemyAI2D>();
+            if (ai != null) ai.enabled = false;
+
+            if (_spriteRenderer != null && _modelSet.death != null)
+            {
+                _spriteRenderer.sprite = _modelSet.death;
+                _spriteRenderer.color = Color.white;
+            }
 
             // Screen shake when boss dies
             if (isBoss)
@@ -485,7 +382,7 @@ namespace InfiniteDungeon.Entities
                 CameraFollow2D.Instance?.Shake(0.35f, 0.45f);
             }
 
-            PixelBurstFx.SpawnChips(transform.position, _baseColor, isBoss ? 22 : 9, isBoss ? 1.7f : 1f);
+            PixelBurstFx.SpawnChips(transform.position, _baseColor, isBoss ? 24 : 9, isBoss ? 1.8f : 1f);
             PixelBurstFx.SpawnRing(transform.position, new Color(1f, 0.9f, 0.7f, 0.9f), 0.3f, isBoss ? 4.5f : 1.6f, isBoss ? 0.55f : 0.3f);
 
             // Notify Dungeon / Room Manager
@@ -497,6 +394,33 @@ namespace InfiniteDungeon.Entities
             // Spawn Loot / Pickups
             LootDropManager.Instance?.DropEnemyLoot(transform.position, xpValue, isBoss);
 
+            StartCoroutine(DeathSequenceRoutine());
+        }
+
+        private System.Collections.IEnumerator DeathSequenceRoutine()
+        {
+            float dur = isBoss ? 1.05f : 0.50f;
+            float elapsed = 0f;
+            bool midBurst = false;
+            while (elapsed < dur)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / dur);
+                if (isBoss && !midBurst && t >= 0.45f)
+                {
+                    midBurst = true;
+                    PixelBurstFx.SpawnChips(transform.position, new Color(1f, 0.8f, 0.3f), 14, 1.4f);
+                    PixelBurstFx.SpawnRing(transform.position, new Color(1f, 0.4f, 0.2f, 0.85f), 0.2f, 3.6f, 0.45f);
+                }
+                float shrink = t < 0.25f ? Mathf.Lerp(1f, 1.06f, t / 0.25f) : Mathf.Lerp(1.06f, 0.78f, (t - 0.25f) / 0.75f);
+                transform.localScale = new Vector3(_baseScale.x * shrink, _baseScale.y * shrink, 1f);
+                if (_spriteRenderer != null)
+                {
+                    float alpha = t < 0.45f ? 1f : Mathf.Lerp(1f, 0f, (t - 0.45f) / 0.55f);
+                    _spriteRenderer.color = new Color(1f, 1f, 1f, alpha);
+                }
+                yield return null;
+            }
             Destroy(gameObject);
         }
 

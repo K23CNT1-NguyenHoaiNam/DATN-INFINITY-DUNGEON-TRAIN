@@ -73,9 +73,9 @@ namespace InfiniteDungeon.Combat
             if (sr != null && sr.sprite != null)
             {
                 string sn = sr.sprite.name;
-                if (sn.Contains("orb_") || sn.Contains("projectile_magic"))
+                if (sn.Contains("orb_") || sn.Contains("projectile_magic") || sn == "boulder_rock" || sn == "reaper_scythe" || sn == "shadow_shuriken" || sn == "gold_bomb")
                 {
-                    transform.Rotate(0, 0, 260f * Time.deltaTime);
+                    transform.Rotate(0, 0, 320f * Time.deltaTime);
                 }
             }
         }

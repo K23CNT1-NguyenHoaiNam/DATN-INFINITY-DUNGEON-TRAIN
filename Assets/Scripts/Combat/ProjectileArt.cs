@@ -195,6 +195,15 @@ namespace InfiniteDungeon.Combat
                 case "holy_bolt":      return BuildOrb(Hex(0xD97706), Hex(0xFACC15), Color.white);
                 case "dark_skull":     return BuildSkull();
                 case "shock_wave":     return BuildShockWave();
+                case "boulder_rock":   return BuildBoulder();
+                case "slime_glob":     return BuildSlimeGlob();
+                case "reaper_scythe":  return BuildReaperScythe();
+                case "blood_bat":      return BuildBloodBat();
+                case "venom_web":      return BuildVenomWeb();
+                case "phantom_wave":   return BuildPhantomWave();
+                case "anubis_ankh":    return BuildAnubisAnkh();
+                case "shadow_shuriken":return BuildShadowShuriken();
+                case "gold_bomb":      return BuildGoldBomb();
                 default:               return BuildOrb(Hex(0x2563EB), Hex(0x60A5FA), Color.white);
             }
         }
@@ -343,6 +352,119 @@ namespace InfiniteDungeon.Combat
             }
             t.Apply();
             return Sprite.Create(t, new Rect(0, 0, 14, 16), new Vector2(0.5f, 0.5f), 16f);
+        }
+
+        private static Sprite BuildBoulder()
+        {
+            var t = MakeTex(16, 16);
+            Color dk = Hex(0x334155), md = Hex(0x64748B), hi = Hex(0x94A3B8), core = Hex(0xF59E0B);
+            FillRect(t, 4, 3, 11, 12, dk);
+            FillRect(t, 3, 5, 12, 10, md);
+            FillRect(t, 5, 7, 9, 10, hi);
+            t.SetPixel(7, 7, core); t.SetPixel(8, 8, core);
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0.5f), 16f);
+        }
+
+        private static Sprite BuildSlimeGlob()
+        {
+            var t = MakeTex(14, 12);
+            Color dk = Hex(0x0369A1), md = Hex(0x0EA5E9), hi = Hex(0xBAE6FD);
+            FillRect(t, 4, 3, 10, 8, dk);
+            FillRect(t, 5, 4, 11, 7, md);
+            t.SetPixel(8, 6, hi); t.SetPixel(9, 6, Color.white);
+            t.SetPixel(2, 5, dk); t.SetPixel(3, 5, md);
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 14, 12), new Vector2(0.5f, 0.5f), 16f);
+        }
+
+        private static Sprite BuildReaperScythe()
+        {
+            var t = MakeTex(16, 16);
+            Color shaft = Hex(0xCBD5E1), blade = Hex(0x5EEAD4), glow = Hex(0xA855F7);
+            for (int i = 2; i < 14; i++) { t.SetPixel(i, i, shaft); t.SetPixel(i, 15 - i, shaft); }
+            HLine(t, 4, 12, 13, blade); VLine(t, 13, 5, 12, blade);
+            HLine(t, 3, 10, 2, glow); VLine(t, 2, 3, 10, glow);
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0.5f), 16f);
+        }
+
+        private static Sprite BuildBloodBat()
+        {
+            var t = MakeTex(16, 12);
+            Color dk = Hex(0x450A0A), red = Hex(0xEF4444);
+            FillRect(t, 6, 4, 10, 7, red);
+            FillRect(t, 2, 6, 6, 9, dk);
+            FillRect(t, 2, 2, 6, 5, dk);
+            t.SetPixel(11, 6, Color.white); t.SetPixel(11, 5, red);
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 16, 12), new Vector2(0.5f, 0.5f), 16f);
+        }
+
+        private static Sprite BuildVenomWeb()
+        {
+            var t = MakeTex(14, 14);
+            Color purp = Hex(0x7E22CE), neon = Hex(0xA3E635);
+            for (int i = 2; i < 12; i++)
+            {
+                t.SetPixel(i, 6, purp); t.SetPixel(6, i, purp);
+                t.SetPixel(i, i, neon); t.SetPixel(i, 13 - i, neon);
+            }
+            FillRect(t, 5, 5, 8, 8, Color.white);
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 14, 14), new Vector2(0.5f, 0.5f), 16f);
+        }
+
+        private static Sprite BuildPhantomWave()
+        {
+            var t = MakeTex(16, 20);
+            Color outer = Hex(0x0284C7), mid = Hex(0x38BDF8), hi = Color.white;
+            for (int y = 1; y < 19; y++)
+            {
+                float dy = (y - 9.5f) / 9f;
+                int x = Mathf.RoundToInt(13 - dy * dy * 7f);
+                t.SetPixel(x - 2, y, outer);
+                t.SetPixel(x - 1, y, mid);
+                t.SetPixel(x, y, hi);
+                t.SetPixel(x + 1, y, mid);
+            }
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 16, 20), new Vector2(0.5f, 0.5f), 16f);
+        }
+
+        private static Sprite BuildAnubisAnkh()
+        {
+            var t = MakeTex(16, 12);
+            Color gold = Hex(0xFACC15), red = Hex(0xEF4444);
+            HLine(t, 2, 13, 5, gold); HLine(t, 2, 13, 6, Color.white);
+            VLine(t, 8, 2, 9, gold);
+            FillRect(t, 11, 4, 14, 7, red);
+            t.SetPixel(13, 6, Color.white);
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 16, 12), new Vector2(0.5f, 0.5f), 16f);
+        }
+
+        private static Sprite BuildShadowShuriken()
+        {
+            var t = MakeTex(14, 14);
+            Color dk = Hex(0x312E81), rim = Hex(0xF43F5E);
+            HLine(t, 1, 12, 6, rim); HLine(t, 1, 12, 7, Color.white);
+            VLine(t, 6, 1, 12, rim); VLine(t, 7, 1, 12, Color.white);
+            FillRect(t, 5, 5, 8, 8, dk);
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 14, 14), new Vector2(0.5f, 0.5f), 16f);
+        }
+
+        private static Sprite BuildGoldBomb()
+        {
+            var t = MakeTex(14, 14);
+            Color dk = Hex(0x78350F), gold = Hex(0xFACC15), fuse = Hex(0xEF4444);
+            FillRect(t, 4, 3, 9, 9, dk);
+            FillRect(t, 5, 4, 8, 8, gold);
+            t.SetPixel(6, 7, Color.white);
+            t.SetPixel(7, 10, fuse); t.SetPixel(8, 11, Hex(0xFEF08A));
+            t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 14, 14), new Vector2(0.5f, 0.5f), 16f);
         }
 
         private static Texture2D MakeTex(int w, int h)

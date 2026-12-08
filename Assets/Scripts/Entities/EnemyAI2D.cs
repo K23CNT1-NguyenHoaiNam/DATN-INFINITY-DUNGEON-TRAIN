@@ -173,6 +173,7 @@ namespace InfiniteDungeon.Entities
 
         private void ExecuteMeleeAttackStrike(Vector2 dir)
         {
+            _controller.TriggerAttackPose(0.28f);
             if (_controller.Rb != null)
             {
                 _controller.Rb.AddForce(dir * 3.5f, ForceMode2D.Impulse);
@@ -383,6 +384,7 @@ namespace InfiniteDungeon.Entities
 
         private void ShootProjectile(Vector2 dir)
         {
+            _controller.TriggerAttackPose(0.26f);
             if (projectilePrefab == null)
             {
                 projectilePrefab = Resources.Load<GameObject>("Prefabs/EnemyProjectile") ?? Resources.Load<GameObject>("Prefabs/PlayerProjectile");
@@ -568,35 +570,35 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
-            // 3. Boss Active Movement (Pursue player or reposition)
-            bool isMeleeOrTankBoss = _controller.enemyRole == EnemyRole.MELEE_DPS || _controller.enemyRole == EnemyRole.TANK_SHIELD;
-            if (isMeleeOrTankBoss)
+            // 3. Boss Active Movement (Cách đuổi & giữ vị trí riêng biệt giữa các Boss)
+            Vector2 perp = new Vector2(-dir.y, dir.x);
+            switch (_controller.enemyType)
             {
-                // Tướng cận chiến / đỡ đòn Boss áp sát người chơi quyết liệt
-                if (dist > 1.35f)
-                {
-                    _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.055f);
-                }
-                else
-                {
-                    _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.025f);
-                }
-            }
-            else
-            {
-                // Boss đánh xa / triệu hồi giữ khoảng cách
-                if (dist > 5.0f)
-                {
-                    _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.048f);
-                }
-                else if (dist < 2.2f)
-                {
-                    _controller.Rb.velocity = -dir * (_controller.moveSpeed * 0.035f);
-                }
-                else
-                {
-                    _controller.Rb.velocity = Vector2.zero;
-                }
+                case EnemyType.GOLEM:
+                case EnemyType.PHANTOM_KNIGHT:
+                case EnemyType.GOBLIN_KING:
+                    _controller.Rb.velocity = dir * (_controller.moveSpeed * (dist > 1.5f ? 0.058f : 0.028f));
+                    break;
+                case EnemyType.SHADOW_ASSASSIN:
+                case EnemyType.VAMPIRE_LORD:
+                    // Áp sát tốc độ cao kết hợp lạng lách
+                    _controller.Rb.velocity = (dir + perp * Mathf.Sin(Time.time * 3.5f) * 0.45f).normalized * (_controller.moveSpeed * 0.072f);
+                    break;
+                case EnemyType.SLIME_KING:
+                    // Nhún tiến theo nhịp
+                    float hop = Mathf.Abs(Mathf.Sin(Time.time * 4.2f)) + 0.35f;
+                    _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.052f * hop);
+                    break;
+                case EnemyType.SPIDER_QUEEN:
+                    // Bò ngang rình mồi ở cự ly trung bình
+                    Vector2 spMove = dist > 5.5f ? dir : (dist < 2.6f ? -dir * 0.5f + perp : perp * Mathf.Sin(Time.time * 2.2f));
+                    _controller.Rb.velocity = spMove.normalized * (_controller.moveSpeed * 0.056f);
+                    break;
+                default: // NECROMANCER, VOID_CULTIST
+                    if (dist > 5.6f) _controller.Rb.velocity = dir * (_controller.moveSpeed * 0.050f);
+                    else if (dist < 2.6f) _controller.Rb.velocity = -dir * (_controller.moveSpeed * 0.038f);
+                    else _controller.Rb.velocity = perp * (Mathf.Sin(Time.time * 1.8f) * _controller.moveSpeed * 0.032f);
+                    break;
             }
 
             // 4. Trigger Next Boss Skill (Tốc độ ra chiêu nhanh hơn 10%: Cooldown giảm 10% từ 2.0s xuống 1.8s)
@@ -613,43 +615,158 @@ namespace InfiniteDungeon.Entities
 
         private void ExecuteBossSkill(int skillIndex, Vector2 dir)
         {
-            switch (skillIndex)
+            _controller.TriggerAttackPose(0.45f);
+            switch (_controller.enemyType)
             {
-                case 0:
-                    // Skill 1: Cú Húc Càn Quét (Titan Charge)
-                    _isBossCharging = true;
-                    _bossChargeDir = dir;
-                    _bossChargeTimer = 0.7f;
-                    _controller.TelegraphAttack();
+                case EnemyType.GOLEM:
+                    if (skillIndex == 0) { StartBossCharge(dir, 0.72f); }
+                    else if (skillIndex == 1) { CastBossFan("boulder_rock", dir, 5, 56f, 9.5f, 1.0f, new Color(0.95f, 0.65f, 0.2f), 1.35f); _bossSkillCooldown = 2.0f; }
+                    else if (skillIndex == 2) { CastBossRing("shock_wave", 10, 0f, 8.8f, 0.95f, new Color(1f, 0.55f, 0.15f), 1.4f); _bossSkillCooldown = 2.1f; }
+                    else if (skillIndex == 3) { SummonMinions(); CastBossRing("boulder_rock", 8, 22f, 8.2f, 0.9f, new Color(0.85f, 0.55f, 0.25f), 1.25f); _bossSkillCooldown = 2.5f; }
+                    else { CastBossRing("boulder_rock", 12, 0f, 9.0f, 1.0f, new Color(1f, 0.5f, 0.1f), 1.45f); StartCoroutine(DelayedBossRing("shock_wave", 12, 15f, 9.5f)); _bossSkillCooldown = 2.4f; }
                     break;
 
-                case 1:
-                    // Skill 2: Bão Đạn Hư Vô 360 Độ (Spiral Void Barrage - nhanh hơn 10%)
-                    CastSpiralVoidBarrage();
-                    _bossSkillCooldown = 2.15f;
+                case EnemyType.SLIME_KING:
+                    if (skillIndex == 0) { StartBossCharge(dir, 0.55f); }
+                    else if (skillIndex == 1) { CastBossFan("slime_glob", dir, 7, 78f, 8.6f, 0.85f, new Color(0.25f, 0.85f, 1f), 1.25f); _bossSkillCooldown = 1.9f; }
+                    else if (skillIndex == 2) { SummonMinions(); CastBossRing("slime_glob", 8, 0f, 7.5f, 0.85f, new Color(0.25f, 0.85f, 1f), 1.2f); _bossSkillCooldown = 2.3f; }
+                    else if (skillIndex == 3) { CastBossRing("slime_glob", 12, 15f, 8.0f, 0.85f, new Color(0.35f, 0.92f, 1f), 1.3f); _bossSkillCooldown = 2.1f; }
+                    else { CastBossRing("slime_glob", 16, 0f, 8.8f, 0.95f, new Color(0.35f, 0.95f, 1f), 1.35f); StartCoroutine(DelayedBossRing("slime_glob", 16, 11f, 7.2f)); _bossSkillCooldown = 2.4f; }
                     break;
 
-                case 2:
-                    // Skill 3: Tia Pháo Năng Lượng Thần Tốc (Piercing Beam Blast - nhanh hơn 10%)
-                    CastPiercingBeamBlast(dir);
-                    _bossSkillCooldown = 1.95f;
+                case EnemyType.NECROMANCER:
+                    if (skillIndex == 0) { CastBossFan("reaper_scythe", dir, 3, 34f, 10.5f, 1.0f, new Color(0.45f, 0.95f, 0.85f), 1.35f); _bossSkillCooldown = 1.9f; }
+                    else if (skillIndex == 1) { CastBossRing("dark_skull", 10, 0f, 8.2f, 0.85f, new Color(0.75f, 0.35f, 1f), 1.2f); _bossSkillCooldown = 2.1f; }
+                    else if (skillIndex == 2) { SummonMinions(); CastBossFan("dark_skull", dir, 5, 50f, 8.8f, 0.85f, new Color(0.75f, 0.35f, 1f), 1.2f); _bossSkillCooldown = 2.4f; }
+                    else if (skillIndex == 3) { CastBossRing("reaper_scythe", 6, 0f, 9.6f, 0.95f, new Color(0.5f, 1f, 0.85f), 1.35f); _bossSkillCooldown = 2.2f; }
+                    else { CastBossRing("reaper_scythe", 8, 0f, 10.0f, 1.0f, new Color(0.55f, 1f, 0.9f), 1.4f); StartCoroutine(DelayedBossRing("dark_skull", 12, 15f, 8.5f)); _bossSkillCooldown = 2.4f; }
                     break;
 
-                case 3:
-                    // Skill 4: Triệu Hồi Đàn Hộ Vệ & Nổ Gai Axit (Summon Minions & Toxic Acid Nova - nhanh hơn 10%)
-                    SummonMinions();
-                    CastAcidThornNova(dir);
-                    _bossSkillCooldown = 2.50f;
+                case EnemyType.VAMPIRE_LORD:
+                    if (skillIndex == 0) { StartBossCharge(dir, 0.48f); }
+                    else if (skillIndex == 1) { CastBossFan("blood_bat", dir, 5, 62f, 10.2f, 0.9f, new Color(0.95f, 0.2f, 0.3f), 1.25f); _bossSkillCooldown = 1.85f; }
+                    else if (skillIndex == 2) { SummonMinions(); _controller.currentHp = Mathf.Min(_controller.maxHp, _controller.currentHp + Mathf.RoundToInt(_controller.maxHp * 0.03f)); CastBossRing("blood_bat", 8, 0f, 9.0f, 0.85f, new Color(0.95f, 0.2f, 0.3f), 1.2f); _bossSkillCooldown = 2.4f; }
+                    else if (skillIndex == 3) { CastBossFan("blood_bat", dir, 7, 84f, 11.0f, 0.95f, new Color(1f, 0.25f, 0.35f), 1.3f); _bossSkillCooldown = 2.0f; }
+                    else { CastBossRing("blood_bat", 12, 0f, 10.5f, 0.95f, new Color(1f, 0.2f, 0.35f), 1.35f); StartCoroutine(DelayedBossRing("blood_bat", 12, 15f, 8.8f)); _bossSkillCooldown = 2.3f; }
                     break;
 
-                case 4:
-                    // Skill 5 (nổi giận): Song Vòng Bão Đạn + Dậm Chấn Động
-                    CastSpiralVoidBarrage(14, 0f);
-                    StartCoroutine(DelayedSpiral());
-                    TriggerShockwaveStomp();
-                    _bossSkillCooldown = 2.4f;
+                case EnemyType.SPIDER_QUEEN:
+                    if (skillIndex == 0) { CastBossFan("venom_web", dir, 5, 60f, 9.2f, 0.85f, new Color(0.65f, 0.95f, 0.3f), 1.25f); _bossSkillCooldown = 1.9f; }
+                    else if (skillIndex == 1) { CastBossRing("acid_thorn", 10, 0f, 9.5f, 0.85f, new Color(0.55f, 1f, 0.25f), 1.2f); _bossSkillCooldown = 2.0f; }
+                    else if (skillIndex == 2) { SummonMinions(); CastBossFan("acid_thorn", dir, 6, 75f, 10.0f, 0.85f, new Color(0.55f, 1f, 0.25f), 1.2f); _bossSkillCooldown = 2.4f; }
+                    else if (skillIndex == 3) { CastBossRing("venom_web", 8, 22f, 8.8f, 0.9f, new Color(0.75f, 0.35f, 1f), 1.3f); _bossSkillCooldown = 2.1f; }
+                    else { CastBossRing("venom_web", 12, 0f, 9.0f, 0.95f, new Color(0.7f, 0.3f, 1f), 1.35f); StartCoroutine(DelayedBossRing("acid_thorn", 12, 15f, 10.2f)); _bossSkillCooldown = 2.4f; }
+                    break;
+
+                case EnemyType.PHANTOM_KNIGHT:
+                    if (skillIndex == 0) { StartBossCharge(dir, 0.65f); }
+                    else if (skillIndex == 1) { CastBossFan("phantom_wave", dir, 3, 38f, 13.0f, 1.15f, new Color(0.35f, 0.85f, 1f), 1.45f, 1); _bossSkillCooldown = 1.85f; }
+                    else if (skillIndex == 2) { CastBossRing("phantom_wave", 8, 0f, 10.5f, 0.95f, new Color(0.35f, 0.85f, 1f), 1.35f); _bossSkillCooldown = 2.1f; }
+                    else if (skillIndex == 3) { StartBossCharge(dir, 0.55f); CastBossFan("phantom_wave", dir, 5, 55f, 11.5f, 1.0f, new Color(0.55f, 0.92f, 1f), 1.3f); _bossSkillCooldown = 2.25f; }
+                    else { CastBossRing("phantom_wave", 10, 0f, 11.5f, 1.05f, new Color(0.45f, 0.9f, 1f), 1.45f); StartCoroutine(DelayedBossRing("shock_wave", 10, 18f, 9.2f)); _bossSkillCooldown = 2.35f; }
+                    break;
+
+                case EnemyType.VOID_CULTIST:
+                    if (skillIndex == 0) { BossBlinkAroundPlayer(4.6f); CastBossRing("anubis_ankh", 8, 0f, 9.5f, 0.9f, new Color(1f, 0.8f, 0.25f), 1.25f); _bossSkillCooldown = 1.95f; }
+                    else if (skillIndex == 1) { CastBossFan("laser_beam", dir, 3, 24f, 15.0f, 1.15f, new Color(0.35f, 0.95f, 1f), 1.35f, 1); _bossSkillCooldown = 1.9f; }
+                    else if (skillIndex == 2) { SummonMinions(); CastBossFan("anubis_ankh", dir, 5, 52f, 10.5f, 0.9f, new Color(1f, 0.78f, 0.2f), 1.25f); _bossSkillCooldown = 2.35f; }
+                    else if (skillIndex == 3) { CastBossRing("void_orb", 12, 0f, 8.2f, 0.88f, new Color(0.75f, 0.3f, 1f), 1.25f); _bossSkillCooldown = 2.15f; }
+                    else { CastBossRing("void_orb", 14, 0f, 8.5f, 0.95f, new Color(0.75f, 0.3f, 1f), 1.3f); StartCoroutine(DelayedBossRing("anubis_ankh", 10, 18f, 11.2f)); _bossSkillCooldown = 2.4f; }
+                    break;
+
+                case EnemyType.SHADOW_ASSASSIN:
+                    if (skillIndex == 0) { BossBlinkBehindPlayer(2.5f); CastBossFan("shadow_shuriken", dir, 5, 65f, 12.2f, 0.95f, new Color(0.95f, 0.25f, 0.45f), 1.2f); _bossSkillCooldown = 1.75f; }
+                    else if (skillIndex == 1) { CastBossFan("shadow_shuriken", dir, 5, 55f, 13.0f, 0.95f, new Color(0.95f, 0.25f, 0.45f), 1.25f); _bossSkillCooldown = 1.8f; }
+                    else if (skillIndex == 2) { StartBossCharge(dir, 0.42f); _bossSkillCooldown = 1.85f; }
+                    else if (skillIndex == 3) { CastBossRing("shadow_shuriken", 10, 0f, 11.5f, 0.9f, new Color(0.95f, 0.3f, 0.55f), 1.25f); _bossSkillCooldown = 2.0f; }
+                    else { BossBlinkBehindPlayer(2.6f); CastBossRing("shadow_shuriken", 12, 0f, 12.0f, 0.95f, new Color(1f, 0.3f, 0.5f), 1.3f); StartCoroutine(DelayedBossRing("shadow_shuriken", 12, 15f, 10.5f)); _bossSkillCooldown = 2.25f; }
+                    break;
+
+                case EnemyType.GOBLIN_KING:
+                default:
+                    if (skillIndex == 0) { CastBossFan("gold_bomb", dir, 5, 64f, 8.8f, 0.95f, new Color(1f, 0.85f, 0.2f), 1.25f); _bossSkillCooldown = 1.9f; }
+                    else if (skillIndex == 1) { StartBossCharge(dir, 0.62f); }
+                    else if (skillIndex == 2) { SummonMinions(); CastBossRing("gold_bomb", 8, 0f, 8.2f, 0.9f, new Color(1f, 0.85f, 0.2f), 1.25f); _bossSkillCooldown = 2.4f; }
+                    else if (skillIndex == 3) { CastBossRing("shock_wave", 8, 0f, 9.0f, 0.95f, new Color(1f, 0.7f, 0.2f), 1.3f); _bossSkillCooldown = 2.1f; }
+                    else { CastBossRing("gold_bomb", 12, 0f, 9.0f, 1.0f, new Color(1f, 0.85f, 0.2f), 1.35f); StartCoroutine(DelayedBossRing("shock_wave", 10, 18f, 9.5f)); _bossSkillCooldown = 2.4f; }
                     break;
             }
+        }
+
+        private void StartBossCharge(Vector2 dir, float duration)
+        {
+            _isBossCharging = true;
+            _bossChargeDir = dir;
+            _bossChargeTimer = duration;
+            _controller.TelegraphAttack();
+        }
+
+        private void BossBlinkAroundPlayer(float radius)
+        {
+            if (_playerTransform == null) return;
+            float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            Vector2 target = (Vector2)_playerTransform.position + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * radius;
+            target.x = Mathf.Clamp(target.x, -4.6f, 4.6f);
+            target.y = Mathf.Clamp(target.y, -9.0f, 9.0f);
+            PixelBurstFx.SpawnRing(transform.position, new Color(0.65f, 0.35f, 1f, 0.85f), 0.3f, 2.5f, 0.35f);
+            transform.position = target;
+            PixelBurstFx.SpawnRing(transform.position, new Color(1f, 0.85f, 0.3f, 0.9f), 0.3f, 2.5f, 0.35f);
+        }
+
+        private void BossBlinkBehindPlayer(float dist)
+        {
+            if (_playerTransform == null) return;
+            Vector2 away = ((Vector2)_playerTransform.position - (Vector2)transform.position).normalized;
+            Vector2 target = (Vector2)_playerTransform.position + away * dist;
+            target.x = Mathf.Clamp(target.x, -4.6f, 4.6f);
+            target.y = Mathf.Clamp(target.y, -9.0f, 9.0f);
+            PixelBurstFx.SpawnRing(transform.position, new Color(0.95f, 0.25f, 0.5f, 0.85f), 0.25f, 2.2f, 0.3f);
+            transform.position = target;
+            PixelBurstFx.SpawnRing(transform.position, new Color(0.95f, 0.25f, 0.5f, 0.85f), 0.25f, 2.2f, 0.3f);
+        }
+
+        private void SpawnBossProjectile(string spriteId, Vector2 dir, float speed, float dmgMul, Color trailColor, float scale, int pierce = 0)
+        {
+            if (projectilePrefab == null)
+                projectilePrefab = Resources.Load<GameObject>("Prefabs/EnemyProjectile") ?? Resources.Load<GameObject>("Prefabs/PlayerProjectile");
+            if (projectilePrefab == null) return;
+
+            var pObj = Instantiate(projectilePrefab, transform.position, Quaternion.identity);
+            var proj = pObj.GetComponent<Projectile2D>();
+            if (proj != null)
+            {
+                proj.Initialize(dir, speed, Mathf.Max(1, Mathf.RoundToInt(_controller.contactDamage * dmgMul)), false, pierce, 12f, false);
+                proj.lifetime = 1.75f;
+                proj.SetVisual(ProjectileArt.Get(spriteId), Color.white, new Vector3(scale, scale, 1f));
+                proj.SetTrail(new Color(trailColor.r, trailColor.g, trailColor.b, 0.52f), 0.14f);
+            }
+        }
+
+        private void CastBossFan(string spriteId, Vector2 dir, int count, float spreadDeg, float speed, float dmgMul, Color trailColor, float scale, int pierce = 0)
+        {
+            float baseAng = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            for (int i = 0; i < count; i++)
+            {
+                float off = count <= 1 ? 0f : (-spreadDeg * 0.5f + i * (spreadDeg / (count - 1)));
+                float ang = (baseAng + off) * Mathf.Deg2Rad;
+                SpawnBossProjectile(spriteId, new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)), speed, dmgMul, trailColor, scale, pierce);
+            }
+        }
+
+        private void CastBossRing(string spriteId, int count, float offsetDeg, float speed, float dmgMul, Color trailColor, float scale)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float ang = (i * (360f / count) + offsetDeg) * Mathf.Deg2Rad;
+                SpawnBossProjectile(spriteId, new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)), speed, dmgMul, trailColor, scale);
+            }
+        }
+
+        private System.Collections.IEnumerator DelayedBossRing(string spriteId, int count, float offsetDeg, float speed)
+        {
+            yield return new WaitForSeconds(0.32f);
+            if (_controller != null && _controller.IsAlive)
+                CastBossRing(spriteId, count, offsetDeg, speed, 0.9f, new Color(1f, 0.75f, 0.3f), 1.3f);
         }
 
         private void TriggerShockwaveStomp()
