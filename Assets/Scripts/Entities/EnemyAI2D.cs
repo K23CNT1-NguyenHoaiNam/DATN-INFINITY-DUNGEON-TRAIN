@@ -469,6 +469,20 @@ namespace InfiniteDungeon.Entities
                 summonPrefab = Resources.Load<GameObject>("Prefabs/Enemy_Crawler");
             }
             if (summonPrefab == null) return;
+            EnemyType summonType = EnemyType.CRAWLER;
+            if (_controller != null)
+            {
+                switch (_controller.enemyType)
+                {
+                    case EnemyType.GOLEM: summonType = EnemyType.MINI_GOLEM; break;
+                    case EnemyType.SLIME_KING: summonType = EnemyType.SLIME_SPLITTER; break;
+                    case EnemyType.VAMPIRE_LORD: summonType = EnemyType.BAT_SWARM; break;
+                    case EnemyType.NECROMANCER: summonType = EnemyType.ARCHER; break;
+                    case EnemyType.GOBLIN_KING: summonType = EnemyType.SHAMAN; break;
+                    case EnemyType.VOID_CULTIST: summonType = EnemyType.WISP; break;
+                    default: summonType = EnemyType.CRAWLER; break;
+                }
+            }
             for (int i = 0; i < 2; i++)
             {
                 Vector3 spawnOffset = new Vector3(Random.Range(-1.2f, 1.2f), Random.Range(-1.2f, 1.2f), 0);
@@ -478,7 +492,8 @@ namespace InfiniteDungeon.Entities
                 {
                     int carriage = Dungeon.CarriageManager.Instance != null ? Dungeon.CarriageManager.Instance.currentCarriage : 1;
                     int wave = Dungeon.CarriageManager.Instance != null ? Dungeon.CarriageManager.Instance.currentWave : 1;
-                    var scaledStats = Data.Database.EnemyDatabase.GetScaledStats(EnemyType.CRAWLER, carriage, wave);
+                    var scaledStats = Data.Database.EnemyDatabase.GetScaledStats(summonType, carriage, wave);
+                    scaledStats.isBoss = false;
                     scaledStats.hp = Mathf.Max(15, scaledStats.hp / 2);
                     scaledStats.contactDamage = Mathf.Max(5, scaledStats.contactDamage / 2);
                     mob.Initialize(scaledStats);

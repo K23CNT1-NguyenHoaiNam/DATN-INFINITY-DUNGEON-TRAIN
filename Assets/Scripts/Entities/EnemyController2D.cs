@@ -105,55 +105,56 @@ namespace InfiniteDungeon.Entities
                 ? Dungeon.CarriageGenerator2D.GetBiomeForCarriage(Dungeon.CarriageManager.Instance.currentCarriage)
                 : BiomeTheme.HELL;
 
-            _modelSet = EnemyModelAtlas.GetModelSet(type, currentBiome);
+            _modelSet = EnemyModelAtlas.GetModelSet(type, boss, currentBiome);
             _currentAnimState = EnemyAnimState.Idle;
 
-            float scale = 1.05f;
-            if (boss || EnemyModelAtlas.IsBossType(type))
+            float scale = 1.0f;
+            if (boss)
             {
-                // Boss dùng canvas 48x48 + scale 1.45..1.65 -> to lớn vượt trội hẳn quái thường (32x32)
+                // Boss dùng canvas 64x64 (ppu=18 -> 3.55u) * scale 1.16..1.28 -> cao 4.1..4.55u, đồ sộ gấp >2x quái thường!
                 switch (type)
                 {
                     case EnemyType.GOLEM:
                     case EnemyType.SLIME_KING:
                     case EnemyType.SPIDER_QUEEN:
-                        scale = 1.62f;
+                        scale = 1.28f;
                         break;
                     case EnemyType.PHANTOM_KNIGHT:
                     case EnemyType.NECROMANCER:
                     case EnemyType.GOBLIN_KING:
-                        scale = 1.55f;
+                        scale = 1.22f;
                         break;
                     default:
-                        scale = 1.48f;
+                        scale = 1.18f;
                         break;
                 }
             }
             else
             {
+                // Quái thường/Tinh anh dùng canvas 48x48 (ppu=24 -> 2.0u) * scale 0.85..1.18 -> cao 1.7..2.36u
                 switch (type)
                 {
                     case EnemyType.BARRICADE_GOLEM:
                     case EnemyType.JUNGLE_GOLEM:
-                        scale = 1.32f;
+                        scale = 1.16f;
                         break;
                     case EnemyType.CHARGER:
                     case EnemyType.SNOW_APE:
                     case EnemyType.ARMORED_CRAB:
                     case EnemyType.MAGMA_SLIME:
-                        scale = 1.24f;
+                        scale = 1.08f;
                         break;
                     case EnemyType.GUARD:
                     case EnemyType.SKELETON_WARRIOR:
                     case EnemyType.HEADMAN:
-                        scale = 1.18f;
+                        scale = 1.02f;
                         break;
                     case EnemyType.BAT_SWARM:
                     case EnemyType.MINI_GOLEM:
-                        scale = 0.92f;
+                        scale = 0.84f;
                         break;
                     default:
-                        scale = 1.08f;
+                        scale = 0.94f;
                         break;
                 }
             }
