@@ -162,10 +162,21 @@ namespace InfiniteDungeon.Entities
                 return;
             }
 
-            // Inventory toggle (B, I, Tab) can be used to open or close inventory
+            // Inventory toggle (B, I, Tab) - không cho mở chồng khi đang mở Lò Rèn / Thương Nhân / các modal khác
             if (Input.GetKeyDown(KeyCode.B) || Input.GetKeyDown(KeyCode.I) || Input.GetKeyDown(KeyCode.Tab))
             {
-                InventoryUI.Instance?.ToggleInventory();
+                bool otherModalOpen =
+                    DwarfForgeUI.IsAnyOpen ||
+                    MerchantShopUI.IsAnyOpen ||
+                    (PauseUI.Instance != null && PauseUI.Instance.IsOpen) ||
+                    (SettingsUI.Instance != null && SettingsUI.Instance.IsOpen) ||
+                    (LevelUpUI.Instance != null && LevelUpUI.Instance.IsOpen) ||
+                    (WeaponSelectUI.Instance != null && WeaponSelectUI.Instance.IsOpen) ||
+                    (MainMenuUI.Instance != null && MainMenuUI.Instance.IsOpen);
+                if (!otherModalOpen)
+                {
+                    InventoryUI.Instance?.ToggleInventory();
+                }
             }
 
             // Do not process input, movement, skills or attacks when game is paused (menus, modals, inventory)
@@ -184,13 +195,14 @@ namespace InfiniteDungeon.Entities
                 _moveInput.Normalize();
             }
 
-            // Hotkeys 1-4: Gear Active Skills
+            // Hotkeys 1-4: Gear Active Skills (nhường phím [1][2][3] khi đứng trước bục mua nhanh của Thương Nhân)
             UpdateSkillCooldowns();
             UpdateThemedUpgrades();
             UpdateArmorRegen();
-            if (Input.GetKeyDown(KeyCode.Alpha1)) TriggerGearSkill(EquipmentSlot.HEAD, 1, ref _cdSkill1);
-            if (Input.GetKeyDown(KeyCode.Alpha2)) TriggerGearSkill(EquipmentSlot.CHEST, 2, ref _cdSkill2);
-            if (Input.GetKeyDown(KeyCode.Alpha3)) TriggerGearSkill(EquipmentSlot.BOOTS, 3, ref _cdSkill3);
+            bool nearMerchantShop = InfiniteDungeon.Dungeon.MerchantShopStation2D.IsAnyPlayerInRange;
+            if (!nearMerchantShop && Input.GetKeyDown(KeyCode.Alpha1)) TriggerGearSkill(EquipmentSlot.HEAD, 1, ref _cdSkill1);
+            if (!nearMerchantShop && Input.GetKeyDown(KeyCode.Alpha2)) TriggerGearSkill(EquipmentSlot.CHEST, 2, ref _cdSkill2);
+            if (!nearMerchantShop && Input.GetKeyDown(KeyCode.Alpha3)) TriggerGearSkill(EquipmentSlot.BOOTS, 3, ref _cdSkill3);
             if (Input.GetKeyDown(KeyCode.Alpha4)) TriggerGearSkill(EquipmentSlot.ACCESSORY, 4, ref _cdSkill4);
 
             // Hotkey SHIFT: Kỹ năng Lướt (Dash) về phía con trỏ chuột

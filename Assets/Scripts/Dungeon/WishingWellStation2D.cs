@@ -5,6 +5,7 @@ using InfiniteDungeon.Data.Database;
 using InfiniteDungeon.Data.Instances;
 using InfiniteDungeon.Entities;
 using InfiniteDungeon.UI;
+using InfiniteDungeon.Audio;
 
 namespace InfiniteDungeon.Dungeon
 {
@@ -55,7 +56,8 @@ namespace InfiniteDungeon.Dungeon
         }
         private void Update()
         {
-            if (_promptPlate != null) _promptPlate.SetVisible(_isPlayerInRange);
+            if (_promptPlate != null) _promptPlate.SetVisible(_isPlayerInRange && Time.timeScale > 0f);
+            if (Time.timeScale <= 0f) return;
 
             if (_isPlayerInRange && _nearbyPlayer != null && _nearbyPlayer.IsAlive)
             {
@@ -73,6 +75,7 @@ namespace InfiniteDungeon.Dungeon
             var run = _nearbyPlayer.Run;
             if (run.gold < _currentWishCost)
             {
+                AudioManager.Instance?.PlayPlayerHurt(false, true);
                 FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, $"KHÔNG ĐỦ ĐỒNG VÀNG! (CẦN {_currentWishCost} VÀNG)", Color.red);
                 return;
             }
@@ -81,6 +84,7 @@ namespace InfiniteDungeon.Dungeon
 
             // Trừ vàng theo mức chi phí hiện tại (5, 10, 15, 20...)
             run.SpendGold(costPaid);
+            AudioManager.Instance?.PlayCoinPickup();
 
             // Tăng giá cho lần ước nguyện tiếp theo (+5 Vàng mỗi lần)
             _currentWishCost += 5;
@@ -108,8 +112,9 @@ namespace InfiniteDungeon.Dungeon
                 wishItem = InventoryItemInstance.CreateGear(gear);
             }
 
-            // Sinh vật phẩm bay lên từ đáy hồ
-            Vector2 spawnPos = (Vector2)transform.position + new Vector2(Random.Range(-0.8f, 0.8f), -0.6f);
+            // Sinh vật phẩm bay lên từ đáy hồ (giới hạn an toàn trong sàn toa nghỉ)
+            Vector2 rawPos = (Vector2)transform.position + new Vector2(Random.Range(-0.8f, 0.8f), -0.6f);
+            Vector2 spawnPos = new Vector2(Mathf.Clamp(rawPos.x, -3.8f, 3.8f), Mathf.Clamp(rawPos.y, -4.5f, 4.5f));
             LootDropManager.Instance?.SpawnFloorItem(spawnPos, wishItem);
 
             string rarityColor = wishRarity == Rarity.LEGENDARY ? "#F59E0B" : (wishRarity == Rarity.EPIC ? "#A855F7" : (wishRarity == Rarity.RARE ? "#3B82F6" : "#10B981"));
@@ -125,6 +130,12 @@ namespace InfiniteDungeon.Dungeon
                 _isPlayerInRange = true;
                 _nearbyPlayer = p;
             }
+        }
+
+        private void OnDisable()
+        {
+            _isPlayerInRange = false;
+            _nearbyPlayer = null;
         }
 
         private void OnTriggerExit2D(Collider2D collision)

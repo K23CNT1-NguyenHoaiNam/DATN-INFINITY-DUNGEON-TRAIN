@@ -38,12 +38,13 @@ namespace InfiniteDungeon.UI
 
         private GameObject _modalRoot;
         private TextMeshProUGUI _goldText;
+        private TextMeshProUGUI _feedbackText;
         private MerchantShopStation2D _shopStation;
         private bool _isOpen = false;
 
         private GameObject[] _cardGos = new GameObject[3];
         private Image[] _iconImgs = new Image[3];
-        private Image[] _borderImgs = new Image[3];
+        private Outline[] _borderOutlines = new Outline[3];
         private TextMeshProUGUI[] _titleTexts = new TextMeshProUGUI[3];
         private TextMeshProUGUI[] _typeTexts = new TextMeshProUGUI[3];
         private TextMeshProUGUI[] _statsTexts = new TextMeshProUGUI[3];
@@ -54,6 +55,9 @@ namespace InfiniteDungeon.UI
 
         public bool IsOpen => _isOpen;
         private int _openFrame = -1;
+        public int LastClosedFrame { get; private set; } = -1;
+        public static bool IsAnyOpen => _instance != null && _instance._isOpen;
+        public static bool WasClosedThisFrame => _instance != null && _instance.LastClosedFrame == Time.frameCount;
 
         private void Awake()
         {
@@ -88,12 +92,21 @@ namespace InfiniteDungeon.UI
             _modalRoot.transform.SetAsLastSibling();
 
             Time.timeScale = 0f;
+            if (_feedbackText != null) _feedbackText.text = "";
             RefreshShop();
+        }
+
+        public void ShowFeedback(string message, Color color)
+        {
+            if (_feedbackText == null) return;
+            _feedbackText.text = message ?? "";
+            _feedbackText.color = color;
         }
 
         public void CloseShop()
         {
             _isOpen = false;
+            LastClosedFrame = Time.frameCount;
             if (_modalRoot != null) _modalRoot.SetActive(false);
             Time.timeScale = 1f;
         }
@@ -131,9 +144,9 @@ namespace InfiniteDungeon.UI
                     _iconImgs[i].sprite = item.GetIcon();
                     _iconImgs[i].color = ware.isSold ? new Color(0.35f, 0.35f, 0.35f, 0.5f) : Color.white;
                 }
-                if (_borderImgs[i] != null)
+                if (_borderOutlines[i] != null)
                 {
-                    _borderImgs[i].color = ware.isSold ? new Color(0.25f, 0.25f, 0.25f, 0.5f) : rColor;
+                    _borderOutlines[i].effectColor = ware.isSold ? new Color(0.28f, 0.30f, 0.36f, 0.65f) : rColor;
                 }
 
                 // Title & Type
@@ -260,8 +273,8 @@ namespace InfiniteDungeon.UI
             bg.color = new Color(0.02f, 0.04f, 0.07f, 0.85f);
             bg.raycastTarget = true;
 
-            // Main Window (880 x 530)
-            var winGo = new GameObject("ShopWindow", typeof(RectTransform), typeof(Image));
+            // Main Window (880 x 530) dùng Outline thay vì child Border Image phủ đè nền
+            var winGo = new GameObject("ShopWindow", typeof(RectTransform), typeof(Image), typeof(Outline));
             winGo.transform.SetParent(_modalRoot.transform, false);
             var winRt = winGo.GetComponent<RectTransform>();
             winRt.anchorMin = new Vector2(0.5f, 0.5f);
@@ -272,16 +285,9 @@ namespace InfiniteDungeon.UI
             var winImg = winGo.GetComponent<Image>();
             winImg.color = new Color(0.07f, 0.09f, 0.14f, 0.98f);
 
-            // Viền tím thương nhân bí ẩn
-            var borderGo = new GameObject("Border", typeof(RectTransform), typeof(Image));
-            borderGo.transform.SetParent(winGo.transform, false);
-            var bRt = borderGo.GetComponent<RectTransform>();
-            bRt.anchorMin = Vector2.zero;
-            bRt.anchorMax = Vector2.one;
-            bRt.sizeDelta = new Vector2(4f, 4f);
-            var bImg = borderGo.GetComponent<Image>();
-            bImg.color = new Color(0.75f, 0.45f, 0.95f, 0.75f);
-            borderGo.transform.SetAsFirstSibling();
+            var winOutline = winGo.GetComponent<Outline>();
+            winOutline.effectColor = new Color(0.75f, 0.45f, 0.95f, 0.90f);
+            winOutline.effectDistance = new Vector2(3f, -3f);
 
             // Header Banner
             var headerGo = new GameObject("Header", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -298,6 +304,7 @@ namespace InfiniteDungeon.UI
             hTmp.fontSize = 20f;
             hTmp.alignment = TextAlignmentOptions.Center;
             hTmp.color = new Color(0.85f, 0.65f, 1f);
+            hTmp.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) hTmp.font = GameFontManager.VietnameseFont;
 
             // Subheader: Tiền vàng
@@ -308,12 +315,29 @@ namespace InfiniteDungeon.UI
             gRt.anchorMax = new Vector2(0.5f, 1f);
             gRt.pivot = new Vector2(0.5f, 1f);
             gRt.anchoredPosition = new Vector2(0f, -48f);
-            gRt.sizeDelta = new Vector2(600f, 26f);
+            gRt.sizeDelta = new Vector2(720f, 26f);
             _goldText = goldGo.GetComponent<TextMeshProUGUI>();
             _goldText.fontSize = 13.5f;
             _goldText.alignment = TextAlignmentOptions.Center;
             _goldText.color = new Color(0.9f, 0.95f, 1f);
+            _goldText.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) _goldText.font = GameFontManager.VietnameseFont;
+
+            // Dòng thông báo trạng thái dưới cùng cửa hàng (hiện rõ khi mua thành công / túi đầy / thiếu vàng)
+            var fbGo = new GameObject("FeedbackText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            fbGo.transform.SetParent(winGo.transform, false);
+            var fbRt = fbGo.GetComponent<RectTransform>();
+            fbRt.anchorMin = new Vector2(0.5f, 0f);
+            fbRt.anchorMax = new Vector2(0.5f, 0f);
+            fbRt.pivot = new Vector2(0.5f, 0f);
+            fbRt.anchoredPosition = new Vector2(0f, 10f);
+            fbRt.sizeDelta = new Vector2(820f, 22f);
+            _feedbackText = fbGo.GetComponent<TextMeshProUGUI>();
+            _feedbackText.fontSize = 12.5f;
+            _feedbackText.fontStyle = FontStyles.Bold;
+            _feedbackText.alignment = TextAlignmentOptions.Center;
+            _feedbackText.raycastTarget = false;
+            if (GameFontManager.VietnameseFont != null) _feedbackText.font = GameFontManager.VietnameseFont;
 
             // Nút Đóng [X]
             var closeGo = new GameObject("BtnClose", typeof(RectTransform), typeof(Image), typeof(Button));
@@ -325,17 +349,23 @@ namespace InfiniteDungeon.UI
             cRt.anchoredPosition = new Vector2(-12f, -10f);
             cRt.sizeDelta = new Vector2(36f, 36f);
             var cImg = closeGo.GetComponent<Image>();
-            cImg.color = new Color(0.8f, 0.2f, 0.2f, 0.9f);
+            cImg.color = new Color(0.8f, 0.2f, 0.2f, 0.95f);
             var closeBtn = closeGo.GetComponent<Button>();
             closeBtn.onClick.AddListener(CloseShop);
 
             var closeLbl = new GameObject("X", typeof(RectTransform), typeof(TextMeshProUGUI));
             closeLbl.transform.SetParent(closeGo.transform, false);
+            var clRt = closeLbl.GetComponent<RectTransform>();
+            clRt.anchorMin = Vector2.zero;
+            clRt.anchorMax = Vector2.one;
+            clRt.sizeDelta = Vector2.zero;
             var clTmp = closeLbl.GetComponent<TextMeshProUGUI>();
             clTmp.text = "X";
             clTmp.fontSize = 18f;
+            clTmp.fontStyle = FontStyles.Bold;
             clTmp.alignment = TextAlignmentOptions.Center;
             clTmp.color = Color.white;
+            clTmp.raycastTarget = false;
 
             // ==========================================
             // 3 THẺ VẬT PHẨM (CARDS CONTAINER)
@@ -345,32 +375,26 @@ namespace InfiniteDungeon.UI
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
-                var cardGo = new GameObject($"WareCard_{i}", typeof(RectTransform), typeof(Image));
+                var cardGo = new GameObject($"WareCard_{i}", typeof(RectTransform), typeof(Image), typeof(Outline));
                 cardGo.transform.SetParent(winGo.transform, false);
                 var cdRt = cardGo.GetComponent<RectTransform>();
                 cdRt.anchorMin = new Vector2(0.5f, 0.5f);
                 cdRt.anchorMax = new Vector2(0.5f, 0.5f);
                 cdRt.pivot = new Vector2(0.5f, 0.5f);
-                cdRt.anchoredPosition = new Vector2(cardX[i], -25f);
-                cdRt.sizeDelta = new Vector2(265f, 400f);
+                cdRt.anchoredPosition = new Vector2(cardX[i], -18f);
+                cdRt.sizeDelta = new Vector2(265f, 396f);
 
                 var cdImg = cardGo.GetComponent<Image>();
-                cdImg.color = new Color(0.04f, 0.06f, 0.10f, 0.95f);
+                cdImg.color = new Color(0.04f, 0.06f, 0.10f, 0.96f);
                 _cardGos[i] = cardGo;
 
-                // Viền Card
-                var cdBorder = new GameObject("Border", typeof(RectTransform), typeof(Image));
-                cdBorder.transform.SetParent(cardGo.transform, false);
-                var cbRt = cdBorder.GetComponent<RectTransform>();
-                cbRt.anchorMin = Vector2.zero;
-                cbRt.anchorMax = Vector2.one;
-                cbRt.sizeDelta = new Vector2(2f, 2f);
-                _borderImgs[i] = cdBorder.GetComponent<Image>();
-                _borderImgs[i].color = new Color(0.2f, 0.35f, 0.5f, 0.7f);
-                cdBorder.transform.SetAsFirstSibling();
+                // Viền Card bằng Outline (không che nền tối của thẻ)
+                _borderOutlines[i] = cardGo.GetComponent<Outline>();
+                _borderOutlines[i].effectColor = new Color(0.25f, 0.45f, 0.70f, 0.85f);
+                _borderOutlines[i].effectDistance = new Vector2(2f, -2f);
 
                 // Icon Box (Kích thước 64x64, viền vuông)
-                var iconFrame = new GameObject("IconFrame", typeof(RectTransform), typeof(Image));
+                var iconFrame = new GameObject("IconFrame", typeof(RectTransform), typeof(Image), typeof(Outline));
                 iconFrame.transform.SetParent(cardGo.transform, false);
                 var ifRt = iconFrame.GetComponent<RectTransform>();
                 ifRt.anchorMin = new Vector2(0.5f, 1f);
@@ -379,7 +403,11 @@ namespace InfiniteDungeon.UI
                 ifRt.anchoredPosition = new Vector2(0f, -14f);
                 ifRt.sizeDelta = new Vector2(64f, 64f);
                 var ifImg = iconFrame.GetComponent<Image>();
-                ifImg.color = new Color(0.08f, 0.12f, 0.18f, 0.9f);
+                ifImg.color = new Color(0.08f, 0.12f, 0.18f, 0.95f);
+                ifImg.raycastTarget = false;
+                var ifOut = iconFrame.GetComponent<Outline>();
+                ifOut.effectColor = new Color(0.35f, 0.48f, 0.65f, 0.65f);
+                ifOut.effectDistance = new Vector2(1.5f, -1.5f);
 
                 var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
                 iconGo.transform.SetParent(iconFrame.transform, false);
@@ -389,8 +417,9 @@ namespace InfiniteDungeon.UI
                 iRt.sizeDelta = new Vector2(-10f, -10f);
                 _iconImgs[i] = iconGo.GetComponent<Image>();
                 _iconImgs[i].preserveAspect = true;
+                _iconImgs[i].raycastTarget = false;
 
-                // Tên món đồ
+                // Tên món đồ (auto-size để không bao giờ tràn viền)
                 var titleGo = new GameObject("Title", typeof(RectTransform), typeof(TextMeshProUGUI));
                 titleGo.transform.SetParent(cardGo.transform, false);
                 var tRt = titleGo.GetComponent<RectTransform>();
@@ -404,6 +433,11 @@ namespace InfiniteDungeon.UI
                 _titleTexts[i].fontStyle = FontStyles.Bold;
                 _titleTexts[i].alignment = TextAlignmentOptions.Center;
                 _titleTexts[i].enableWordWrapping = false;
+                _titleTexts[i].enableAutoSizing = true;
+                _titleTexts[i].fontSizeMin = 10f;
+                _titleTexts[i].fontSizeMax = 13.5f;
+                _titleTexts[i].overflowMode = TextOverflowModes.Ellipsis;
+                _titleTexts[i].raycastTarget = false;
                 if (GameFontManager.VietnameseFont != null) _titleTexts[i].font = GameFontManager.VietnameseFont;
 
                 // Phân loại & Phẩm cấp
@@ -419,9 +453,10 @@ namespace InfiniteDungeon.UI
                 _typeTexts[i].fontSize = 11f;
                 _typeTexts[i].alignment = TextAlignmentOptions.Center;
                 _typeTexts[i].color = new Color(0.6f, 0.75f, 0.9f);
+                _typeTexts[i].raycastTarget = false;
                 if (GameFontManager.VietnameseFont != null) _typeTexts[i].font = GameFontManager.VietnameseFont;
 
-                // Khung chỉ số & mô tả
+                // Khung chỉ số & mô tả (giới hạn chiều cao để không đè lên giá tiền)
                 var statsGo = new GameObject("StatsBox", typeof(RectTransform), typeof(TextMeshProUGUI));
                 statsGo.transform.SetParent(cardGo.transform, false);
                 var stRt = statsGo.GetComponent<RectTransform>();
@@ -429,12 +464,15 @@ namespace InfiniteDungeon.UI
                 stRt.anchorMax = new Vector2(0.5f, 1f);
                 stRt.pivot = new Vector2(0.5f, 1f);
                 stRt.anchoredPosition = new Vector2(0f, -135f);
-                stRt.sizeDelta = new Vector2(240f, 150f);
+                stRt.sizeDelta = new Vector2(240f, 172f);
                 _statsTexts[i] = statsGo.GetComponent<TextMeshProUGUI>();
                 _statsTexts[i].fontSize = 11.5f;
                 _statsTexts[i].lineSpacing = 3f;
                 _statsTexts[i].alignment = TextAlignmentOptions.TopLeft;
+                _statsTexts[i].enableWordWrapping = true;
+                _statsTexts[i].overflowMode = TextOverflowModes.Truncate;
                 _statsTexts[i].color = new Color(0.9f, 0.95f, 1f);
+                _statsTexts[i].raycastTarget = false;
                 if (GameFontManager.VietnameseFont != null) _statsTexts[i].font = GameFontManager.VietnameseFont;
 
                 // Giá bán
@@ -450,6 +488,7 @@ namespace InfiniteDungeon.UI
                 _priceTexts[i].fontSize = 14f;
                 _priceTexts[i].fontStyle = FontStyles.Bold;
                 _priceTexts[i].alignment = TextAlignmentOptions.Center;
+                _priceTexts[i].raycastTarget = false;
                 if (GameFontManager.VietnameseFont != null) _priceTexts[i].font = GameFontManager.VietnameseFont;
 
                 // Nút Mua
@@ -467,11 +506,16 @@ namespace InfiniteDungeon.UI
 
                 var buyLbl = new GameObject("Lbl", typeof(RectTransform), typeof(TextMeshProUGUI));
                 buyLbl.transform.SetParent(buyGo.transform, false);
+                var blRt = buyLbl.GetComponent<RectTransform>();
+                blRt.anchorMin = Vector2.zero;
+                blRt.anchorMax = Vector2.one;
+                blRt.sizeDelta = Vector2.zero;
                 _buyBtnTexts[i] = buyLbl.GetComponent<TextMeshProUGUI>();
                 _buyBtnTexts[i].text = "MUA";
                 _buyBtnTexts[i].fontSize = 14f;
                 _buyBtnTexts[i].fontStyle = FontStyles.Bold;
                 _buyBtnTexts[i].alignment = TextAlignmentOptions.Center;
+                _buyBtnTexts[i].raycastTarget = false;
                 if (GameFontManager.VietnameseFont != null) _buyBtnTexts[i].font = GameFontManager.VietnameseFont;
             }
 

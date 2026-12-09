@@ -73,11 +73,14 @@ namespace InfiniteDungeon.UI
 
         private Image _resultIcon;
         private Image _resultBorder;
+        private Outline _resultOutline;
         private TextMeshProUGUI _resultLabel;
 
         private TextMeshProUGUI _oddsSummaryText;
         private Button _actionBtn;
+        private Image _actionBtnImg;
         private TextMeshProUGUI _actionBtnText;
+        private RectTransform _winRt;
 
         // UI references - Right Side (Inventory Grid)
         private Transform _bagGridRoot;
@@ -91,6 +94,9 @@ namespace InfiniteDungeon.UI
         private bool _isOpen = false;
         public bool IsOpen => _isOpen;
         private int _openFrame = -1;
+        public int LastClosedFrame { get; private set; } = -1;
+        public static bool IsAnyOpen => _instance != null && _instance._isOpen;
+        public static bool WasClosedThisFrame => _instance != null && _instance.LastClosedFrame == Time.frameCount;
 
         private void Awake()
         {
@@ -122,9 +128,9 @@ namespace InfiniteDungeon.UI
 
             Time.timeScale = 0f;
 
-            // Reset slots
+            // Reset slots (an toàn, không làm mất vật phẩm chưa nhận)
             ReturnIngredientsToBag();
-            _resultItem = null;
+            CollectResult();
             _currentTab = ForgeTab.CRAFT_FORGE;
 
             RefreshAll();
@@ -136,29 +142,50 @@ namespace InfiniteDungeon.UI
             CollectResult();
 
             _isOpen = false;
+            LastClosedFrame = Time.frameCount;
             if (_modalRoot != null) _modalRoot.SetActive(false);
             if (_tooltipGo != null) _tooltipGo.SetActive(false);
 
             Time.timeScale = 1f;
+            PlayerController2D.Instance?.UpdateCombatPaperDoll();
+        }
+
+        private void ReturnSingleItemToBagOrFloor(InventoryItemInstance item, int preferredIdx)
+        {
+            if (item == null || _player == null || _player.Run == null) return;
+            var run = _player.Run;
+
+            bool isStackable = item.kind == ItemKind.CRAFT_MATERIAL || item.kind == ItemKind.RUNE || item.kind == ItemKind.PET_FOOD;
+            if (isStackable)
+            {
+                if (run.AddToInventory(item)) return;
+            }
+
+            if (preferredIdx >= 0 && preferredIdx < run.inventory.Count && run.inventory[preferredIdx] == null)
+            {
+                run.inventory[preferredIdx] = item;
+                return;
+            }
+
+            if (run.AddToInventory(item)) return;
+
+            LootDropManager.Instance?.SpawnFloorItem(_player.transform.position, item);
         }
 
         private void ReturnIngredientsToBag()
         {
             if (_player == null || _player.Run == null) return;
-            var run = _player.Run;
 
-            if (_ingredient1 != null && _bagIndex1 >= 0 && _bagIndex1 < run.inventory.Count)
+            if (_ingredient1 != null)
             {
-                if (run.inventory[_bagIndex1] == null) run.inventory[_bagIndex1] = _ingredient1;
-                else run.AddToInventory(_ingredient1);
+                ReturnSingleItemToBagOrFloor(_ingredient1, _bagIndex1);
             }
             _ingredient1 = null;
             _bagIndex1 = -1;
 
-            if (_ingredient2 != null && _bagIndex2 >= 0 && _bagIndex2 < run.inventory.Count)
+            if (_ingredient2 != null)
             {
-                if (run.inventory[_bagIndex2] == null) run.inventory[_bagIndex2] = _ingredient2;
-                else run.AddToInventory(_ingredient2);
+                ReturnSingleItemToBagOrFloor(_ingredient2, _bagIndex2);
             }
             _ingredient2 = null;
             _bagIndex2 = -1;
@@ -201,28 +228,23 @@ namespace InfiniteDungeon.UI
             bg.color = new Color(0.02f, 0.04f, 0.07f, 0.85f);
             bg.raycastTarget = true;
 
-            // Main Window Frame (900 x 540)
-            var winGo = new GameObject("ForgeWindow", typeof(RectTransform), typeof(Image));
+            // Main Window Frame (920 x 540)
+            var winGo = new GameObject("ForgeWindow", typeof(RectTransform), typeof(Image), typeof(Outline));
             winGo.transform.SetParent(_modalRoot.transform, false);
             var winRt = winGo.GetComponent<RectTransform>();
+            _winRt = winRt;
             winRt.anchorMin = new Vector2(0.5f, 0.5f);
             winRt.anchorMax = new Vector2(0.5f, 0.5f);
             winRt.pivot = new Vector2(0.5f, 0.5f);
             winRt.sizeDelta = new Vector2(920f, 540f);
 
             var winImg = winGo.GetComponent<Image>();
-            winImg.color = new Color(0.08f, 0.11f, 0.16f, 0.98f);
+            winImg.color = new Color(0.07f, 0.10f, 0.16f, 0.98f);
 
-            // Viền vàng đồng lò rèn
-            var borderGo = new GameObject("Border", typeof(RectTransform), typeof(Image));
-            borderGo.transform.SetParent(winGo.transform, false);
-            var bRt = borderGo.GetComponent<RectTransform>();
-            bRt.anchorMin = Vector2.zero;
-            bRt.anchorMax = Vector2.one;
-            bRt.sizeDelta = new Vector2(4f, 4f);
-            var bImg = borderGo.GetComponent<Image>();
-            bImg.color = new Color(0.85f, 0.55f, 0.15f, 0.8f);
-            borderGo.transform.SetAsFirstSibling();
+            // Viền vàng đồng lò rèn dùng Outline (không phủ đè nền cửa sổ)
+            var winOutline = winGo.GetComponent<Outline>();
+            winOutline.effectColor = new Color(0.92f, 0.62f, 0.18f, 0.95f);
+            winOutline.effectDistance = new Vector2(3f, -3f);
 
             // Header Banner
             var headerGo = new GameObject("Header", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -232,13 +254,14 @@ namespace InfiniteDungeon.UI
             hRt.anchorMax = new Vector2(1f, 1f);
             hRt.pivot = new Vector2(0.5f, 1f);
             hRt.anchoredPosition = new Vector2(0f, -12f);
-            hRt.sizeDelta = new Vector2(0f, 36f);
+            hRt.sizeDelta = new Vector2(0f, 34f);
 
             var hTmp = headerGo.GetComponent<TextMeshProUGUI>();
             hTmp.text = "<b>LÒ RÈN BẬC THẦY NGƯỜI LÙN</b>";
             hTmp.fontSize = 20f;
             hTmp.alignment = TextAlignmentOptions.Center;
-            hTmp.color = new Color(0.98f, 0.75f, 0.25f);
+            hTmp.color = new Color(0.98f, 0.78f, 0.28f);
+            hTmp.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) hTmp.font = GameFontManager.VietnameseFont;
 
             // Nút Đóng [X]
@@ -251,17 +274,23 @@ namespace InfiniteDungeon.UI
             cRt.anchoredPosition = new Vector2(-12f, -10f);
             cRt.sizeDelta = new Vector2(36f, 36f);
             var cImg = closeGo.GetComponent<Image>();
-            cImg.color = new Color(0.8f, 0.2f, 0.2f, 0.9f);
+            cImg.color = new Color(0.80f, 0.20f, 0.22f, 0.95f);
             var closeBtn = closeGo.GetComponent<Button>();
             closeBtn.onClick.AddListener(CloseForge);
 
             var closeLbl = new GameObject("X", typeof(RectTransform), typeof(TextMeshProUGUI));
             closeLbl.transform.SetParent(closeGo.transform, false);
+            var clRt = closeLbl.GetComponent<RectTransform>();
+            clRt.anchorMin = Vector2.zero;
+            clRt.anchorMax = Vector2.one;
+            clRt.sizeDelta = Vector2.zero;
             var clTmp = closeLbl.GetComponent<TextMeshProUGUI>();
             clTmp.text = "X";
             clTmp.fontSize = 18f;
+            clTmp.fontStyle = FontStyles.Bold;
             clTmp.alignment = TextAlignmentOptions.Center;
             clTmp.color = Color.white;
+            clTmp.raycastTarget = false;
 
             // ==========================================
             // 2 TAB CHỨC NĂNG
@@ -272,8 +301,8 @@ namespace InfiniteDungeon.UI
             tabsRt.anchorMin = new Vector2(0f, 1f);
             tabsRt.anchorMax = new Vector2(0f, 1f);
             tabsRt.pivot = new Vector2(0f, 1f);
-            tabsRt.anchoredPosition = new Vector2(25f, -50f);
-            tabsRt.sizeDelta = new Vector2(460f, 36f);
+            tabsRt.anchoredPosition = new Vector2(24f, -52f);
+            tabsRt.sizeDelta = new Vector2(468f, 36f);
 
             // Tab 1: Rèn Vũ Khí / Trang Bị
             var t1Go = new GameObject("Tab_Craft", typeof(RectTransform), typeof(Image), typeof(Button));
@@ -283,17 +312,25 @@ namespace InfiniteDungeon.UI
             t1Rt.anchorMax = new Vector2(0f, 1f);
             t1Rt.pivot = new Vector2(0f, 0.5f);
             t1Rt.anchoredPosition = new Vector2(0f, 0f);
-            t1Rt.sizeDelta = new Vector2(225f, 0f);
+            t1Rt.sizeDelta = new Vector2(230f, 0f);
             _tabCraftBtnBg = t1Go.GetComponent<Image>();
             var t1Btn = t1Go.GetComponent<Button>();
             t1Btn.onClick.AddListener(() => SwitchTab(ForgeTab.CRAFT_FORGE));
 
             var t1Lbl = new GameObject("Lbl", typeof(RectTransform), typeof(TextMeshProUGUI));
             t1Lbl.transform.SetParent(t1Go.transform, false);
+            var t1lRt = t1Lbl.GetComponent<RectTransform>();
+            t1lRt.anchorMin = Vector2.zero;
+            t1lRt.anchorMax = Vector2.one;
+            t1lRt.offsetMin = new Vector2(6f, 0f);
+            t1lRt.offsetMax = new Vector2(-6f, 0f);
             _tabCraftBtnText = t1Lbl.GetComponent<TextMeshProUGUI>();
             _tabCraftBtnText.text = "RÈN TRANG BỊ";
             _tabCraftBtnText.fontSize = 14f;
+            _tabCraftBtnText.fontStyle = FontStyles.Bold;
             _tabCraftBtnText.alignment = TextAlignmentOptions.Center;
+            _tabCraftBtnText.enableWordWrapping = false;
+            _tabCraftBtnText.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) _tabCraftBtnText.font = GameFontManager.VietnameseFont;
 
             // Tab 2: Dung Hợp Trang Bị
@@ -303,54 +340,94 @@ namespace InfiniteDungeon.UI
             t2Rt.anchorMin = new Vector2(0f, 0f);
             t2Rt.anchorMax = new Vector2(0f, 1f);
             t2Rt.pivot = new Vector2(0f, 0.5f);
-            t2Rt.anchoredPosition = new Vector2(235f, 0f);
-            t2Rt.sizeDelta = new Vector2(225f, 0f);
+            t2Rt.anchoredPosition = new Vector2(238f, 0f);
+            t2Rt.sizeDelta = new Vector2(230f, 0f);
             _tabFusionBtnBg = t2Go.GetComponent<Image>();
             var t2Btn = t2Go.GetComponent<Button>();
             t2Btn.onClick.AddListener(() => SwitchTab(ForgeTab.FUSION_UPGRADE));
 
             var t2Lbl = new GameObject("Lbl", typeof(RectTransform), typeof(TextMeshProUGUI));
             t2Lbl.transform.SetParent(t2Go.transform, false);
+            var t2lRt = t2Lbl.GetComponent<RectTransform>();
+            t2lRt.anchorMin = Vector2.zero;
+            t2lRt.anchorMax = Vector2.one;
+            t2lRt.offsetMin = new Vector2(6f, 0f);
+            t2lRt.offsetMax = new Vector2(-6f, 0f);
             _tabFusionBtnText = t2Lbl.GetComponent<TextMeshProUGUI>();
             _tabFusionBtnText.text = "DUNG HỢP TRANG BỊ";
             _tabFusionBtnText.fontSize = 14f;
+            _tabFusionBtnText.fontStyle = FontStyles.Bold;
             _tabFusionBtnText.alignment = TextAlignmentOptions.Center;
+            _tabFusionBtnText.enableWordWrapping = false;
+            _tabFusionBtnText.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) _tabFusionBtnText.font = GameFontManager.VietnameseFont;
 
             // ==========================================
             // CỘT TRÁI (LEFT PANEL): BÀN RÈN / DUNG HỢP
             // ==========================================
-            var leftGo = new GameObject("LeftPanel", typeof(RectTransform), typeof(Image));
+            var leftGo = new GameObject("LeftPanel", typeof(RectTransform), typeof(Image), typeof(Outline));
             leftGo.transform.SetParent(winGo.transform, false);
             var lpRt = leftGo.GetComponent<RectTransform>();
             lpRt.anchorMin = new Vector2(0f, 0f);
             lpRt.anchorMax = new Vector2(0f, 1f);
             lpRt.pivot = new Vector2(0f, 0.5f);
-            lpRt.anchoredPosition = new Vector2(25f, -22f);
-            lpRt.sizeDelta = new Vector2(460f, -115f);
+            lpRt.offsetMin = new Vector2(24f, 20f);
+            lpRt.offsetMax = new Vector2(492f, -94f);
             var lpImg = leftGo.GetComponent<Image>();
-            lpImg.color = new Color(0.05f, 0.08f, 0.12f, 0.95f);
+            lpImg.color = new Color(0.04f, 0.06f, 0.11f, 0.96f);
+            var lpOut = leftGo.GetComponent<Outline>();
+            lpOut.effectColor = new Color(0.24f, 0.34f, 0.48f, 0.7f);
+            lpOut.effectDistance = new Vector2(1.5f, -1.5f);
 
-            // Mô tả chế độ
+            // 1. Mô tả chế độ (đặt phía trên, tách biệt hẳn vùng ô vật phẩm)
             var descGo = new GameObject("ModeDesc", typeof(RectTransform), typeof(TextMeshProUGUI));
             descGo.transform.SetParent(leftGo.transform, false);
             var dRt = descGo.GetComponent<RectTransform>();
             dRt.anchorMin = new Vector2(0.5f, 1f);
             dRt.anchorMax = new Vector2(0.5f, 1f);
             dRt.pivot = new Vector2(0.5f, 1f);
-            dRt.anchoredPosition = new Vector2(0f, -12f);
-            dRt.sizeDelta = new Vector2(430f, 65f);
+            dRt.anchoredPosition = new Vector2(0f, -14f);
+            dRt.sizeDelta = new Vector2(436f, 76f);
             _modeDescText = descGo.GetComponent<TextMeshProUGUI>();
             _modeDescText.fontSize = 12.5f;
             _modeDescText.lineSpacing = 4f;
             _modeDescText.alignment = TextAlignmentOptions.Top;
+            _modeDescText.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) _modeDescText.font = GameFontManager.VietnameseFont;
 
-            // Khu vực chứa 3 ô: Slot 1 (+) Slot 2 (>) Result Slot
-            float slotY = -145f;
+            // Đường phân cách nhẹ giữa mô tả và khu vực ô vật phẩm
+            var divGo = new GameObject("Divider", typeof(RectTransform), typeof(Image));
+            divGo.transform.SetParent(leftGo.transform, false);
+            var divRt = divGo.GetComponent<RectTransform>();
+            divRt.anchorMin = new Vector2(0.5f, 1f);
+            divRt.anchorMax = new Vector2(0.5f, 1f);
+            divRt.pivot = new Vector2(0.5f, 1f);
+            divRt.anchoredPosition = new Vector2(0f, -96f);
+            divRt.sizeDelta = new Vector2(420f, 2f);
+            var divImg = divGo.GetComponent<Image>();
+            divImg.color = new Color(0.25f, 0.36f, 0.50f, 0.45f);
+            divImg.raycastTarget = false;
 
-            // 1. Ô Nguyên Liệu 1
-            CreateSlotUI(leftGo.transform, new Vector2(-150f, slotY), "Ô 1", out _slot1Icon, out _slot1Border, out _slot1Label, () => OnClickIngredientSlot(1));
+            // 2. Khung nền chứa 3 ô đặt NGAY CHÍNH GIỮA khung lò rèn (giữa Divider +115 và OddsSummary -85)
+            var trayGo = new GameObject("ForgeSlotTray", typeof(RectTransform), typeof(Image), typeof(Outline));
+            trayGo.transform.SetParent(leftGo.transform, false);
+            var trayRt = trayGo.GetComponent<RectTransform>();
+            trayRt.anchorMin = new Vector2(0.5f, 0.5f);
+            trayRt.anchorMax = new Vector2(0.5f, 0.5f);
+            trayRt.pivot = new Vector2(0.5f, 0.5f);
+            trayRt.anchoredPosition = new Vector2(0f, 14f);
+            trayRt.sizeDelta = new Vector2(436f, 152f);
+            var trayImg = trayGo.GetComponent<Image>();
+            trayImg.color = new Color(0.06f, 0.09f, 0.16f, 0.92f);
+            trayImg.raycastTarget = false;
+            var trayOut = trayGo.GetComponent<Outline>();
+            trayOut.effectColor = new Color(0.32f, 0.45f, 0.62f, 0.55f);
+            trayOut.effectDistance = new Vector2(1.5f, -1.5f);
+
+            float slotY = 22f;
+
+            // 2.1. Ô Nguyên Liệu 1
+            CreateSlotUI(leftGo.transform, new Vector2(-150f, slotY), "Ô 1", out _slot1Icon, out _slot1Border, out _, out _slot1Label, () => OnClickIngredientSlot(1), () => _ingredient1, 74f);
 
             // Dấu Cộng (+)
             var plusGo = new GameObject("PlusSign", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -361,78 +438,99 @@ namespace InfiniteDungeon.UI
             var pTmp = plusGo.GetComponent<TextMeshProUGUI>();
             pTmp.text = "+";
             pTmp.fontSize = 28f;
+            pTmp.fontStyle = FontStyles.Bold;
             pTmp.alignment = TextAlignmentOptions.Center;
-            pTmp.color = new Color(0.85f, 0.65f, 0.25f);
+            pTmp.color = new Color(0.95f, 0.72f, 0.25f);
+            pTmp.raycastTarget = false;
+            if (GameFontManager.VietnameseFont != null) pTmp.font = GameFontManager.VietnameseFont;
 
-            // 2. Ô Nguyên Liệu 2
-            CreateSlotUI(leftGo.transform, new Vector2(-10f, slotY), "Ô 2", out _slot2Icon, out _slot2Border, out _slot2Label, () => OnClickIngredientSlot(2));
+            // 2.2. Ô Nguyên Liệu 2
+            CreateSlotUI(leftGo.transform, new Vector2(-10f, slotY), "Ô 2", out _slot2Icon, out _slot2Border, out _, out _slot2Label, () => OnClickIngredientSlot(2), () => _ingredient2, 74f);
 
-            // Mũi Tên (>)
+            // Mũi Tên (>>) - dùng ký tự ASCII đảm bảo hiển thị chuẩn trên mọi font TMP
             var arrowGo = new GameObject("ArrowSign", typeof(RectTransform), typeof(TextMeshProUGUI));
             arrowGo.transform.SetParent(leftGo.transform, false);
             var aRt = arrowGo.GetComponent<RectTransform>();
-            aRt.anchoredPosition = new Vector2(65f, slotY);
-            aRt.sizeDelta = new Vector2(40f, 40f);
+            aRt.anchoredPosition = new Vector2(64f, slotY);
+            aRt.sizeDelta = new Vector2(44f, 40f);
             var aTmp = arrowGo.GetComponent<TextMeshProUGUI>();
-            aTmp.text = ">";
-            aTmp.fontSize = 32f;
+            aTmp.text = ">>";
+            aTmp.fontSize = 22f;
+            aTmp.fontStyle = FontStyles.Bold;
             aTmp.alignment = TextAlignmentOptions.Center;
-            aTmp.color = new Color(0.35f, 0.85f, 0.95f);
+            aTmp.color = new Color(0.35f, 0.85f, 0.98f);
+            aTmp.raycastTarget = false;
+            if (GameFontManager.VietnameseFont != null) aTmp.font = GameFontManager.VietnameseFont;
 
-            // 3. Ô Thành Phẩm (Result Slot)
-            CreateSlotUI(leftGo.transform, new Vector2(145f, slotY), "THÀNH PHẨM", out _resultIcon, out _resultBorder, out _resultLabel, OnClickResultSlot, 82f);
+            // 2.3. Ô Thành Phẩm (Result Slot)
+            CreateSlotUI(leftGo.transform, new Vector2(146f, slotY), "THÀNH PHẨM", out _resultIcon, out _resultBorder, out _resultOutline, out _resultLabel, OnClickResultSlot, () => _resultItem, 84f);
 
-            // Dòng thống kê tỷ lệ / Preview kết quả
+            // 3. Dòng thống kê tỷ lệ / Preview kết quả (nằm gọn dưới 3 ô và trên nút bấm)
             var oddsGo = new GameObject("OddsSummary", typeof(RectTransform), typeof(TextMeshProUGUI));
             oddsGo.transform.SetParent(leftGo.transform, false);
             var oRt = oddsGo.GetComponent<RectTransform>();
             oRt.anchorMin = new Vector2(0.5f, 0f);
             oRt.anchorMax = new Vector2(0.5f, 0f);
             oRt.pivot = new Vector2(0.5f, 0f);
-            oRt.anchoredPosition = new Vector2(0f, 75f);
-            oRt.sizeDelta = new Vector2(430f, 50f);
+            oRt.anchoredPosition = new Vector2(0f, 74f);
+            oRt.sizeDelta = new Vector2(436f, 54f);
             _oddsSummaryText = oddsGo.GetComponent<TextMeshProUGUI>();
             _oddsSummaryText.fontSize = 12.5f;
+            _oddsSummaryText.lineSpacing = 3f;
             _oddsSummaryText.alignment = TextAlignmentOptions.Center;
+            _oddsSummaryText.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) _oddsSummaryText.font = GameFontManager.VietnameseFont;
 
-            // Nút Thao Tác Lớn (RÈN / DUNG HỢP)
+            // 4. Nút Thao Tác Lớn (RÈN / DUNG HỢP / NHẬN THÀNH PHẨM)
             var actionGo = new GameObject("BtnAction", typeof(RectTransform), typeof(Image), typeof(Button));
             actionGo.transform.SetParent(leftGo.transform, false);
             var actRt = actionGo.GetComponent<RectTransform>();
             actRt.anchorMin = new Vector2(0.5f, 0f);
             actRt.anchorMax = new Vector2(0.5f, 0f);
             actRt.pivot = new Vector2(0.5f, 0f);
-            actRt.anchoredPosition = new Vector2(0f, 15f);
-            actRt.sizeDelta = new Vector2(360f, 46f);
-            var actImg = actionGo.GetComponent<Image>();
-            actImg.color = new Color(0.90f, 0.55f, 0.15f);
+            actRt.anchoredPosition = new Vector2(0f, 16f);
+            actRt.sizeDelta = new Vector2(380f, 48f);
+            _actionBtnImg = actionGo.GetComponent<Image>();
+            _actionBtnImg.color = new Color(0.90f, 0.55f, 0.15f);
             _actionBtn = actionGo.GetComponent<Button>();
             _actionBtn.onClick.AddListener(OnActionButtonClicked);
 
             var actLbl = new GameObject("Lbl", typeof(RectTransform), typeof(TextMeshProUGUI));
             actLbl.transform.SetParent(actionGo.transform, false);
+            var actLblRt = actLbl.GetComponent<RectTransform>();
+            actLblRt.anchorMin = Vector2.zero;
+            actLblRt.anchorMax = Vector2.one;
+            actLblRt.offsetMin = new Vector2(10f, 0f);
+            actLblRt.offsetMax = new Vector2(-10f, 0f);
             _actionBtnText = actLbl.GetComponent<TextMeshProUGUI>();
-            _actionBtnText.text = "BẮT ĐẦU RÈN VŨ KHÍ";
-            _actionBtnText.fontSize = 16f;
+            _actionBtnText.text = "BẮT ĐẦU RÈN TRANG BỊ";
+            _actionBtnText.fontSize = 15.5f;
             _actionBtnText.fontStyle = FontStyles.Bold;
             _actionBtnText.alignment = TextAlignmentOptions.Center;
+            _actionBtnText.enableWordWrapping = false;
+            _actionBtnText.enableAutoSizing = true;
+            _actionBtnText.fontSizeMin = 12f;
+            _actionBtnText.fontSizeMax = 15.5f;
             _actionBtnText.color = Color.white;
+            _actionBtnText.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) _actionBtnText.font = GameFontManager.VietnameseFont;
 
             // ==========================================
             // CỘT PHẢI (RIGHT PANEL): TÚI ĐỒ NGƯỜI CHƠI
             // ==========================================
-            var rightGo = new GameObject("RightPanel", typeof(RectTransform), typeof(Image));
+            var rightGo = new GameObject("RightPanel", typeof(RectTransform), typeof(Image), typeof(Outline));
             rightGo.transform.SetParent(winGo.transform, false);
             var rpRt = rightGo.GetComponent<RectTransform>();
             rpRt.anchorMin = new Vector2(1f, 0f);
             rpRt.anchorMax = new Vector2(1f, 1f);
             rpRt.pivot = new Vector2(1f, 0.5f);
-            rpRt.anchoredPosition = new Vector2(-25f, -22f);
-            rpRt.sizeDelta = new Vector2(390f, -115f);
+            rpRt.offsetMin = new Vector2(-414f, 20f);
+            rpRt.offsetMax = new Vector2(-24f, -94f);
             var rpImg = rightGo.GetComponent<Image>();
-            rpImg.color = new Color(0.05f, 0.08f, 0.12f, 0.95f);
+            rpImg.color = new Color(0.04f, 0.06f, 0.11f, 0.96f);
+            var rpOut = rightGo.GetComponent<Outline>();
+            rpOut.effectColor = new Color(0.24f, 0.34f, 0.48f, 0.7f);
+            rpOut.effectDistance = new Vector2(1.5f, -1.5f);
 
             // Tiêu đề Túi Đồ
             var invHeaderGo = new GameObject("InvHeader", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -448,17 +546,17 @@ namespace InfiniteDungeon.UI
             ihTmp.fontSize = 13.5f;
             ihTmp.alignment = TextAlignmentOptions.Center;
             ihTmp.color = new Color(0.4f, 0.9f, 1f);
+            ihTmp.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) ihTmp.font = GameFontManager.VietnameseFont;
 
             // Scroll Area & Grid cho Túi Đồ
             var scrollGo = new GameObject("ScrollArea", typeof(RectTransform), typeof(ScrollRect), typeof(Image), typeof(Mask));
             scrollGo.transform.SetParent(rightGo.transform, false);
             var sRt = scrollGo.GetComponent<RectTransform>();
-            sRt.anchorMin = new Vector2(0.5f, 0.5f);
-            sRt.anchorMax = new Vector2(0.5f, 0.5f);
-            sRt.pivot = new Vector2(0.5f, 0.5f);
-            sRt.anchoredPosition = new Vector2(0f, -15f);
-            sRt.sizeDelta = new Vector2(370f, 340f);
+            sRt.anchorMin = Vector2.zero;
+            sRt.anchorMax = Vector2.one;
+            sRt.offsetMin = new Vector2(12f, 12f);
+            sRt.offsetMax = new Vector2(-12f, -40f);
             var sImg = scrollGo.GetComponent<Image>();
             sImg.color = new Color(0.03f, 0.05f, 0.08f, 0.85f);
             var sMask = scrollGo.GetComponent<Mask>();
@@ -481,7 +579,7 @@ namespace InfiniteDungeon.UI
             var glg = gridGo.GetComponent<GridLayoutGroup>();
             glg.cellSize = new Vector2(58f, 58f);
             glg.spacing = new Vector2(8f, 8f);
-            glg.padding = new RectOffset(10, 10, 10, 10);
+            glg.padding = new RectOffset(14, 14, 12, 12);
             glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             glg.constraintCount = 5;
 
@@ -492,14 +590,18 @@ namespace InfiniteDungeon.UI
             _bagGridRoot = gridGo.transform;
 
             // ==========================================
-            // FLOATING TOOLTIP
+            // FLOATING TOOLTIP (raycastTarget = false để không chắn click chuột!)
             // ==========================================
-            _tooltipGo = new GameObject("ForgeTooltip", typeof(RectTransform), typeof(Image));
+            _tooltipGo = new GameObject("ForgeTooltip", typeof(RectTransform), typeof(Image), typeof(Outline));
             _tooltipGo.transform.SetParent(winGo.transform, false);
             var ttRt = _tooltipGo.GetComponent<RectTransform>();
-            ttRt.sizeDelta = new Vector2(250f, 95f);
+            ttRt.sizeDelta = new Vector2(260f, 96f);
             var ttImg = _tooltipGo.GetComponent<Image>();
             ttImg.color = new Color(0.04f, 0.07f, 0.12f, 0.98f);
+            ttImg.raycastTarget = false;
+            var ttOut = _tooltipGo.GetComponent<Outline>();
+            ttOut.effectColor = new Color(0.92f, 0.68f, 0.22f, 0.9f);
+            ttOut.effectDistance = new Vector2(1.5f, -1.5f);
 
             var ttTitleGo = new GameObject("Title", typeof(RectTransform), typeof(TextMeshProUGUI));
             ttTitleGo.transform.SetParent(_tooltipGo.transform, false);
@@ -512,6 +614,7 @@ namespace InfiniteDungeon.UI
             _tooltipTitle = ttTitleGo.GetComponent<TextMeshProUGUI>();
             _tooltipTitle.fontSize = 12f;
             _tooltipTitle.fontStyle = FontStyles.Bold;
+            _tooltipTitle.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) _tooltipTitle.font = GameFontManager.VietnameseFont;
 
             var ttDescGo = new GameObject("Desc", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -524,24 +627,46 @@ namespace InfiniteDungeon.UI
             _tooltipDesc = ttDescGo.GetComponent<TextMeshProUGUI>();
             _tooltipDesc.fontSize = 10.5f;
             _tooltipDesc.lineSpacing = 2f;
+            _tooltipDesc.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) _tooltipDesc.font = GameFontManager.VietnameseFont;
 
             _tooltipGo.SetActive(false);
             _modalRoot.SetActive(false);
         }
 
-        private void CreateSlotUI(Transform parent, Vector2 pos, string label, out Image icon, out Image border, out TextMeshProUGUI labelTmp, Action onClick, float size = 68f)
+        private void CreateSlotUI(Transform parent, Vector2 pos, string label, out Image icon, out Image border, out Outline slotOutline, out TextMeshProUGUI labelTmp, Action onClick, Func<InventoryItemInstance> getItem, float size = 72f)
         {
-            var slotGo = new GameObject("Slot_" + label, typeof(RectTransform), typeof(Image), typeof(Button));
+            var slotGo = new GameObject("Slot_" + label, typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
             slotGo.transform.SetParent(parent, false);
             var sRt = slotGo.GetComponent<RectTransform>();
+            sRt.anchorMin = new Vector2(0.5f, 0.5f);
+            sRt.anchorMax = new Vector2(0.5f, 0.5f);
+            sRt.pivot = new Vector2(0.5f, 0.5f);
             sRt.anchoredPosition = pos;
             sRt.sizeDelta = new Vector2(size, size);
             border = slotGo.GetComponent<Image>();
-            border.color = new Color(0.2f, 0.3f, 0.4f, 0.8f);
+            border.color = new Color(0.18f, 0.25f, 0.36f, 0.92f);
+
+            slotOutline = slotGo.GetComponent<Outline>();
+            slotOutline.effectColor = new Color(0.55f, 0.70f, 0.88f, 0.65f);
+            slotOutline.effectDistance = new Vector2(2f, -2f);
 
             var btn = slotGo.GetComponent<Button>();
             btn.onClick.AddListener(() => onClick?.Invoke());
+
+            // Hover tooltip cho cả 3 ô nguyên liệu & thành phẩm
+            var trigger = slotGo.AddComponent<EventTrigger>();
+            var entryEnter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            entryEnter.callback.AddListener((data) =>
+            {
+                var cur = getItem != null ? getItem() : null;
+                if (cur != null) ShowTooltip(cur);
+            });
+            trigger.triggers.Add(entryEnter);
+
+            var entryExit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            entryExit.callback.AddListener((data) => HideTooltip());
+            trigger.triggers.Add(entryExit);
 
             // Icon Image
             var iconGo = new GameObject("Icon", typeof(RectTransform), typeof(Image));
@@ -549,26 +674,28 @@ namespace InfiniteDungeon.UI
             var iRt = iconGo.GetComponent<RectTransform>();
             iRt.anchorMin = Vector2.zero;
             iRt.anchorMax = Vector2.one;
-            iRt.sizeDelta = new Vector2(-10f, -10f);
+            iRt.sizeDelta = new Vector2(-12f, -12f);
             icon = iconGo.GetComponent<Image>();
             icon.preserveAspect = true;
             icon.raycastTarget = false;
             icon.gameObject.SetActive(false);
 
-            // Sub-label underneath
+            // Sub-label underneath (raycastTarget = false để không che nút)
             var lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             lblGo.transform.SetParent(slotGo.transform, false);
             var lRt = lblGo.GetComponent<RectTransform>();
             lRt.anchorMin = new Vector2(0.5f, 0f);
             lRt.anchorMax = new Vector2(0.5f, 0f);
             lRt.pivot = new Vector2(0.5f, 1f);
-            lRt.anchoredPosition = new Vector2(0f, -4f);
-            lRt.sizeDelta = new Vector2(size + 20f, 20f);
+            lRt.anchoredPosition = new Vector2(0f, -6f);
+            lRt.sizeDelta = new Vector2(size + 34f, 22f);
             labelTmp = lblGo.GetComponent<TextMeshProUGUI>();
             labelTmp.text = label;
             labelTmp.fontSize = 11f;
             labelTmp.alignment = TextAlignmentOptions.Center;
-            labelTmp.color = new Color(0.7f, 0.8f, 0.9f);
+            labelTmp.enableWordWrapping = false;
+            labelTmp.color = new Color(0.75f, 0.85f, 0.95f);
+            labelTmp.raycastTarget = false;
             if (GameFontManager.VietnameseFont != null) labelTmp.font = GameFontManager.VietnameseFont;
         }
 
@@ -631,15 +758,37 @@ namespace InfiniteDungeon.UI
             // Result Slot
             UpdateSlotView(_resultIcon, _resultBorder, _resultItem);
 
-            // Status / Odds Text
+            // Status / Odds Text + Action Button state
+            if (_resultItem != null)
+            {
+                string doneHeader = _currentTab == ForgeTab.CRAFT_FORGE ? "ĐÃ RÈN THÀNH CÔNG!" : "DUNG HỢP HOÀN TẤT!";
+                string rHex = GetRarityHex(_resultItem.GetRarity());
+                _oddsSummaryText.text = $"<color=#10B981><b>{doneHeader}</b></color> <color={rHex}><b>{_resultItem.GetName()}</b></color>\n<color=#CBD5E1>Nhấp ô Thành Phẩm hoặc nút bên dưới để nhận vào túi đồ.</color>";
+                _actionBtn.interactable = true;
+                if (_actionBtnImg != null) _actionBtnImg.color = new Color(0.10f, 0.68f, 0.38f);
+                if (_actionBtnText != null) _actionBtnText.text = "NHẬN THÀNH PHẨM VÀO TÚI";
+                if (_resultOutline != null) _resultOutline.effectColor = new Color(0.20f, 0.95f, 0.52f, 1f);
+                if (_resultLabel != null)
+                {
+                    _resultLabel.text = "NHẤP ĐỂ NHẬN";
+                    _resultLabel.color = new Color(0.35f, 0.98f, 0.60f);
+                }
+                return;
+            }
+
+            if (_resultOutline != null) _resultOutline.effectColor = new Color(0.55f, 0.70f, 0.88f, 0.65f);
+            if (_resultLabel != null) _resultLabel.color = new Color(0.75f, 0.85f, 0.95f);
+
+            if (_actionBtnImg != null)
+            {
+                _actionBtnImg.color = _currentTab == ForgeTab.CRAFT_FORGE
+                    ? new Color(0.90f, 0.55f, 0.15f)
+                    : new Color(0.16f, 0.60f, 0.84f);
+            }
+
             if (_currentTab == ForgeTab.CRAFT_FORGE)
             {
-                if (_resultItem != null)
-                {
-                    _oddsSummaryText.text = $"<color=#10B981><b>ĐÃ RÈN THÀNH CÔNG!</b> Nhấp ô Thành Phẩm để nhận vật phẩm.</color>";
-                    _actionBtn.interactable = false;
-                }
-                else if (_ingredient1 == null || _ingredient2 == null)
+                if (_ingredient1 == null || _ingredient2 == null)
                 {
                     _oddsSummaryText.text = "<color=#94A3B8>Hãy nhấp vật phẩm từ túi đồ bên phải để đặt vào 2 ô nguyên liệu.</color>";
                     _actionBtn.interactable = false;
@@ -656,12 +805,7 @@ namespace InfiniteDungeon.UI
             }
             else // FUSION_UPGRADE
             {
-                if (_resultItem != null)
-                {
-                    _oddsSummaryText.text = $"<color=#10B981><b>DUNG HỢP HOÀN TẤT!</b> Nhấp ô Thành Phẩm để nhận vật phẩm.</color>";
-                    _actionBtn.interactable = false;
-                }
-                else if (_ingredient1 == null || _ingredient2 == null)
+                if (_ingredient1 == null || _ingredient2 == null)
                 {
                     _oddsSummaryText.text = "<color=#94A3B8>Hãy chọn 2 trang bị cùng loại & cùng phẩm cấp từ túi đồ để dung hợp.</color>";
                     _actionBtn.interactable = false;
@@ -744,6 +888,29 @@ namespace InfiniteDungeon.UI
                     iImg.preserveAspect = true;
                     iImg.raycastTarget = false;
 
+                    int stackCount = item.GetStackCount();
+                    if (stackCount > 1)
+                    {
+                        var cntGo = new GameObject("StackCount", typeof(RectTransform), typeof(TextMeshProUGUI));
+                        cntGo.transform.SetParent(slotGo.transform, false);
+                        var cntRt = cntGo.GetComponent<RectTransform>();
+                        cntRt.anchorMin = new Vector2(1f, 0f);
+                        cntRt.anchorMax = new Vector2(1f, 0f);
+                        cntRt.pivot = new Vector2(1f, 0f);
+                        cntRt.anchoredPosition = new Vector2(-3f, 2f);
+                        cntRt.sizeDelta = new Vector2(36f, 16f);
+                        var cntTmp = cntGo.GetComponent<TextMeshProUGUI>();
+                        cntTmp.text = $"x{stackCount}";
+                        cntTmp.fontSize = 11f;
+                        cntTmp.fontStyle = FontStyles.Bold;
+                        cntTmp.alignment = TextAlignmentOptions.BottomRight;
+                        cntTmp.color = Color.white;
+                        cntTmp.outlineColor = Color.black;
+                        cntTmp.outlineWidth = 0.28f;
+                        cntTmp.raycastTarget = false;
+                        if (GameFontManager.VietnameseFont != null) cntTmp.font = GameFontManager.VietnameseFont;
+                    }
+
                     // Hover Event
                     var trigger = slotGo.AddComponent<EventTrigger>();
                     var entryEnter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
@@ -759,47 +926,75 @@ namespace InfiniteDungeon.UI
             }
         }
 
+        private InventoryItemInstance TakeSingleItemFromBag(RunState run, int bagIndex)
+        {
+            var item = run.inventory[bagIndex];
+            if (item == null) return null;
+
+            if (item.kind == ItemKind.CRAFT_MATERIAL && item.craftMaterial != null && item.craftMaterial.count > 1)
+            {
+                var one = item.craftMaterial.Clone();
+                one.count = 1;
+                item.craftMaterial.count--;
+                return InventoryItemInstance.CreateCraftMaterial(one);
+            }
+            if (item.kind == ItemKind.RUNE && item.rune != null && item.rune.count > 1)
+            {
+                var one = item.rune.Clone();
+                one.count = 1;
+                item.rune.count--;
+                return InventoryItemInstance.CreateRune(one);
+            }
+            if (item.kind == ItemKind.PET_FOOD && item.petFood != null && item.petFood.count > 1)
+            {
+                var one = item.petFood.Clone();
+                one.count = 1;
+                item.petFood.count--;
+                return InventoryItemInstance.CreatePetFood(one);
+            }
+
+            run.inventory[bagIndex] = null;
+            return item;
+        }
+
         private void OnClickBagSlot(int bagIndex)
         {
             if (_player == null || _player.Run == null) return;
             var run = _player.Run;
             if (bagIndex < 0 || bagIndex >= run.inventory.Count) return;
 
-            var item = run.inventory[bagIndex];
-            if (item == null) return;
+            HideTooltip();
+
+            // Tự động nhận thành phẩm đang chờ trước khi chọn nguyên liệu mới (tránh ghi đè mất đồ)
+            if (_resultItem != null)
+            {
+                OnClickResultSlot();
+                if (_resultItem != null) return;
+            }
+
+            if (run.inventory[bagIndex] == null) return;
 
             // Đặt vào Slot 1 nếu trống
             if (_ingredient1 == null)
             {
-                _ingredient1 = item;
+                _ingredient1 = TakeSingleItemFromBag(run, bagIndex);
                 _bagIndex1 = bagIndex;
-                run.inventory[bagIndex] = null;
                 AudioManager.Instance?.PlayCardSelect();
             }
             // Đặt vào Slot 2 nếu trống
             else if (_ingredient2 == null)
             {
-                _ingredient2 = item;
+                _ingredient2 = TakeSingleItemFromBag(run, bagIndex);
                 _bagIndex2 = bagIndex;
-                run.inventory[bagIndex] = null;
                 AudioManager.Instance?.PlayCardSelect();
             }
-            // Nếu cả 2 đều có đồ -> thay thế Slot 1
+            // Nếu cả 2 đều có đồ -> trả Slot 1 về túi và đặt món mới vào Slot 1
             else
             {
-                // Trả Slot 1 về túi đồ
-                if (_bagIndex1 >= 0 && _bagIndex1 < run.inventory.Count && run.inventory[_bagIndex1] == null)
-                {
-                    run.inventory[_bagIndex1] = _ingredient1;
-                }
-                else
-                {
-                    run.AddToInventory(_ingredient1);
-                }
-
-                _ingredient1 = item;
+                var picked = TakeSingleItemFromBag(run, bagIndex);
+                ReturnSingleItemToBagOrFloor(_ingredient1, _bagIndex1);
+                _ingredient1 = picked;
                 _bagIndex1 = bagIndex;
-                run.inventory[bagIndex] = null;
                 AudioManager.Instance?.PlayCardSelect();
             }
 
@@ -809,18 +1004,11 @@ namespace InfiniteDungeon.UI
         private void OnClickIngredientSlot(int slotNumber)
         {
             if (_player == null || _player.Run == null) return;
-            var run = _player.Run;
+            HideTooltip();
 
             if (slotNumber == 1 && _ingredient1 != null)
             {
-                if (_bagIndex1 >= 0 && _bagIndex1 < run.inventory.Count && run.inventory[_bagIndex1] == null)
-                {
-                    run.inventory[_bagIndex1] = _ingredient1;
-                }
-                else
-                {
-                    run.AddToInventory(_ingredient1);
-                }
+                ReturnSingleItemToBagOrFloor(_ingredient1, _bagIndex1);
                 _ingredient1 = null;
                 _bagIndex1 = -1;
                 AudioManager.Instance?.PlayCardSelect();
@@ -828,14 +1016,7 @@ namespace InfiniteDungeon.UI
             }
             else if (slotNumber == 2 && _ingredient2 != null)
             {
-                if (_bagIndex2 >= 0 && _bagIndex2 < run.inventory.Count && run.inventory[_bagIndex2] == null)
-                {
-                    run.inventory[_bagIndex2] = _ingredient2;
-                }
-                else
-                {
-                    run.AddToInventory(_ingredient2);
-                }
+                ReturnSingleItemToBagOrFloor(_ingredient2, _bagIndex2);
                 _ingredient2 = null;
                 _bagIndex2 = -1;
                 AudioManager.Instance?.PlayCardSelect();
@@ -847,22 +1028,38 @@ namespace InfiniteDungeon.UI
         {
             if (_resultItem == null || _player == null || _player.Run == null) return;
             var run = _player.Run;
+            HideTooltip();
 
-            if (run.AddToInventory(_resultItem))
+            var claimed = _resultItem;
+            if (run.AddToInventory(claimed))
             {
                 AudioManager.Instance?.PlayCoinPickup();
-                FloatingTextManager2D.Instance?.SpawnFloatingText(_player.transform.position, $"ĐÃ NHẬN: {_resultItem.GetName()}!", Color.green);
+                FloatingTextManager2D.Instance?.SpawnFloatingText(_player.transform.position, $"ĐÃ NHẬN: {claimed.GetName()}!", Color.green);
+                HUDManager.Instance?.ShowWaveBanner($"ĐÃ NHẬN VÀO TÚI ĐỒ: <color={GetRarityHex(claimed.GetRarity())}>{claimed.GetName()}</color>");
                 _resultItem = null;
                 RefreshAll();
             }
             else
             {
-                FloatingTextManager2D.Instance?.SpawnFloatingText(_player.transform.position, "TÚI ĐỒ ĐÃ ĐẦY!", Color.yellow);
+                // Túi đồ đầy -> thả thành phẩm ra sàn ngay cạnh người chơi để không bao giờ bị kẹt trong lò rèn
+                LootDropManager.Instance?.SpawnFloorItem(_player.transform.position, claimed);
+                AudioManager.Instance?.PlayCoinPickup();
+                FloatingTextManager2D.Instance?.SpawnFloatingText(_player.transform.position, "TÚI ĐỒ ĐẦY - THÀNH PHẨM RƠI XUỐNG SÀN!", Color.yellow);
+                HUDManager.Instance?.ShowWaveBanner($"TÚI ĐỒ ĐẦY! <color={GetRarityHex(claimed.GetRarity())}>{claimed.GetName()}</color> đã rơi xuống sàn!");
+                _resultItem = null;
+                RefreshAll();
             }
         }
 
         private void OnActionButtonClicked()
         {
+            // Nếu đang có thành phẩm trong ô kết quả -> bấm nút sẽ nhận ngay vào túi đồ
+            if (_resultItem != null)
+            {
+                OnClickResultSlot();
+                return;
+            }
+
             if (_currentTab == ForgeTab.CRAFT_FORGE)
             {
                 ExecuteCraftForge();
@@ -879,6 +1076,7 @@ namespace InfiniteDungeon.UI
         private void ExecuteCraftForge()
         {
             if (_ingredient1 == null || _ingredient2 == null) return;
+            HideTooltip();
 
             float roll = UnityEngine.Random.value;
 
@@ -986,6 +1184,7 @@ namespace InfiniteDungeon.UI
         // ==========================================
         private void ExecuteFusion()
         {
+            HideTooltip();
             if (!CheckCanFuse(_ingredient1, _ingredient2, out string previewName, out Rarity? nextRarity))
             {
                 FloatingTextManager2D.Instance?.SpawnFloatingText(_player.transform.position, "HAI MÓN ĐỒ KHÔNG THỂ DUNG HỢP!", Color.red);
@@ -993,6 +1192,7 @@ namespace InfiniteDungeon.UI
             }
 
             InventoryItemInstance fusedItem = null;
+            List<RuneItemInstance> leftoverRunes = null;
 
             // Dung hợp Vũ Khí
             if (_ingredient1.kind == ItemKind.WEAPON && _ingredient2.kind == ItemKind.WEAPON)
@@ -1001,6 +1201,7 @@ namespace InfiniteDungeon.UI
                 if (fus != null && fus.newWeapon != null)
                 {
                     fusedItem = InventoryItemInstance.CreateWeapon(fus.newWeapon);
+                    leftoverRunes = fus.leftoverRunes;
                 }
             }
             // Dung hợp Giáp / Mũ / Giày / Nhẫn
@@ -1010,6 +1211,7 @@ namespace InfiniteDungeon.UI
                 if (fus != null && fus.newGear != null)
                 {
                     fusedItem = InventoryItemInstance.CreateGear(fus.newGear);
+                    leftoverRunes = fus.leftoverRunes;
                 }
             }
             // Dung hợp Túi đồ
@@ -1038,6 +1240,21 @@ namespace InfiniteDungeon.UI
                 _bagIndex1 = -1;
                 _ingredient2 = null;
                 _bagIndex2 = -1;
+
+                // Trả lại các Rune dư ra sau khi dung hợp (tránh mất Rune đã khảm)
+                if (leftoverRunes != null && leftoverRunes.Count > 0 && _player != null && _player.Run != null)
+                {
+                    foreach (var rune in leftoverRunes)
+                    {
+                        if (rune == null) continue;
+                        var runeInst = InventoryItemInstance.CreateRune(rune);
+                        if (!_player.Run.AddToInventory(runeInst))
+                        {
+                            LootDropManager.Instance?.SpawnFloorItem(_player.transform.position, runeInst);
+                        }
+                    }
+                    FloatingTextManager2D.Instance?.SpawnFloatingText(_player.transform.position + Vector3.up * 0.5f, $"HOÀN TRẢ {leftoverRunes.Count} RUNE DƯ!", new Color(0.75f, 0.45f, 1f));
+                }
 
                 AudioManager.Instance?.PlayCoinPickup();
                 string rColor = GetRarityHex(fusedItem.GetRarity());
@@ -1120,16 +1337,33 @@ namespace InfiniteDungeon.UI
                 desc = $"Độ bền: {item.gear.durability}/{item.gear.maxDurability}\n" +
                        (string.IsNullOrEmpty(modStr) ? $"Vị trí: {item.gear.slot}" : modStr.Trim());
             }
+            else if (item.kind == ItemKind.BAG && item.bag != null)
+            {
+                desc = $"Dung tích: {item.bag.capacity} ô\n{item.bag.buffDesc}";
+            }
+            else if (item.kind == ItemKind.CRAFT_MATERIAL && item.craftMaterial != null)
+            {
+                desc = $"Số lượng: {item.craftMaterial.count}\nNguyên liệu rèn trang bị tại Lò rèn Người Lùn.";
+            }
+            else if (item.kind == ItemKind.RUNE && item.rune != null)
+            {
+                desc = $"Số lượng: {item.rune.count}\n{item.rune.description}";
+            }
             else
             {
-                desc = $"Loại: {item.kind}";
+                desc = $"Loại: {ItemInfoFormatter.KindLabel(item)}";
             }
             _tooltipDesc.text = desc;
 
-            // Đặt vị trí tooltip theo chuột
+            // Đặt vị trí tooltip theo chuột trong hệ tọa độ cửa sổ ForgeWindow và giới hạn không tràn viền
+            var parentRt = _winRt != null ? _winRt : _modalRoot.GetComponent<RectTransform>();
+            var canvas = _modalRoot.GetComponentInParent<Canvas>();
+            Camera uiCam = (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay) ? canvas.worldCamera : null;
             Vector2 localPoint;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_modalRoot.GetComponent<RectTransform>(), Input.mousePosition, null, out localPoint);
-            _tooltipGo.GetComponent<RectTransform>().anchoredPosition = localPoint + new Vector2(15f, 15f);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRt, Input.mousePosition, uiCam, out localPoint);
+            float tx = Mathf.Clamp(localPoint.x + 145f, -320f, 320f);
+            float ty = Mathf.Clamp(localPoint.y + 62f, -210f, 210f);
+            _tooltipGo.GetComponent<RectTransform>().anchoredPosition = new Vector2(tx, ty);
         }
 
         private void HideTooltip()

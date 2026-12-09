@@ -46,7 +46,10 @@ namespace InfiniteDungeon.Dungeon
         }
         private void Update()
         {
-            if (_promptPlate != null) _promptPlate.SetVisible(_isPlayerInRange && !(DwarfForgeUI.Instance != null && DwarfForgeUI.Instance.IsOpen));
+            bool modalOpen = DwarfForgeUI.IsAnyOpen;
+            if (_promptPlate != null) _promptPlate.SetVisible(_isPlayerInRange && !modalOpen && Time.timeScale > 0f);
+
+            if (Time.timeScale <= 0f || modalOpen || DwarfForgeUI.WasClosedThisFrame) return;
 
             if (_isPlayerInRange && _nearbyPlayer != null && _nearbyPlayer.IsAlive)
             {
@@ -75,6 +78,12 @@ namespace InfiniteDungeon.Dungeon
             }
         }
 
+        private void OnDisable()
+        {
+            _isPlayerInRange = false;
+            _nearbyPlayer = null;
+        }
+
         private void OnTriggerExit2D(Collider2D collision)
         {
             var p = collision.GetComponent<PlayerController2D>();
@@ -82,7 +91,7 @@ namespace InfiniteDungeon.Dungeon
             {
                 _isPlayerInRange = false;
                 _nearbyPlayer = null;
-                if (DwarfForgeUI.Instance != null && DwarfForgeUI.Instance.IsOpen)
+                if (DwarfForgeUI.IsAnyOpen)
                 {
                     DwarfForgeUI.Instance.CloseForge();
                 }

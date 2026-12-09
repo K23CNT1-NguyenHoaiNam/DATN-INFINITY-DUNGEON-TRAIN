@@ -32,6 +32,9 @@ namespace InfiniteDungeon.Dungeon
         private PlayerController2D _nearbyPlayer;
         private SpriteRenderer _sr;
 
+        private static int _playersInRangeCount = 0;
+        public static bool IsAnyPlayerInRange => _playersInRangeCount > 0;
+
         private GameObject[] _pedestalObjs = new GameObject[3];
         private WorldPlate[] _priceTags = new WorldPlate[3];
         private SpriteRenderer[] _itemSrs = new SpriteRenderer[3];
@@ -165,9 +168,10 @@ namespace InfiniteDungeon.Dungeon
 
         private void Update()
         {
-            if (MerchantShopUI.Instance != null && MerchantShopUI.Instance.IsOpen) return;
+            bool shopOpen = MerchantShopUI.IsAnyOpen;
+            if (_promptPlate != null) _promptPlate.SetVisible(_isPlayerInRange && !shopOpen && Time.timeScale > 0f);
 
-            if (_promptPlate != null) _promptPlate.SetVisible(_isPlayerInRange);
+            if (Time.timeScale <= 0f || shopOpen || MerchantShopUI.WasClosedThisFrame) return;
 
             if (_isPlayerInRange && _nearbyPlayer != null && _nearbyPlayer.IsAlive)
             {
@@ -198,7 +202,9 @@ namespace InfiniteDungeon.Dungeon
             var ware = _wares[index];
             if (ware.isSold)
             {
+                AudioManager.Instance?.PlayPlayerHurt(false, true);
                 FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, "MÓN NÀY ĐÃ ĐƯỢC BÁN!", Color.gray);
+                if (MerchantShopUI.IsAnyOpen) MerchantShopUI.Instance.ShowFeedback("Món hàng này đã được bán!", Color.gray);
                 return;
             }
 
@@ -207,13 +213,17 @@ namespace InfiniteDungeon.Dungeon
 
             if (run.gold < ware.price)
             {
+                AudioManager.Instance?.PlayPlayerHurt(false, true);
                 FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, $"KHÔNG ĐỦ VÀNG! (CẦN {ware.price} VÀNG)", Color.red);
+                if (MerchantShopUI.IsAnyOpen) MerchantShopUI.Instance.ShowFeedback($"KHÔNG ĐỦ VÀNG! (Cần {ware.price} Vàng)", new Color(1f, 0.42f, 0.42f));
                 return;
             }
 
             if (!run.AddToInventory(ware.item))
             {
+                AudioManager.Instance?.PlayPlayerHurt(false, true);
                 FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position, "TÚI ĐỒ ĐÃ ĐẦY!", Color.yellow);
+                if (MerchantShopUI.IsAnyOpen) MerchantShopUI.Instance.ShowFeedback("TÚI ĐỒ ĐÃ ĐẦY! Hãy dọn bớt ô trống trong Túi Đồ trước khi mua.", new Color(1f, 0.85f, 0.28f));
                 return;
             }
 
@@ -226,27 +236,43 @@ namespace InfiniteDungeon.Dungeon
             FloatingTextManager2D.Instance?.SpawnFloatingText(transform.position + Vector3.up * 0.5f, $"ĐÃ MUA: {ware.item.GetName()}!", Color.green);
             HUDManager.Instance?.ShowWaveBanner($"MUA THÀNH CÔNG: {ware.item.GetName()} (-{ware.price} VÀNG)");
             UpdatePedestalsUI();
-            MerchantShopUI.Instance?.RefreshShop();
+            if (MerchantShopUI.IsAnyOpen)
+            {
+                MerchantShopUI.Instance.ShowFeedback($"ĐÃ MUA THÀNH CÔNG: {ware.item.GetName()} (-{ware.price} Vàng)", new Color(0.28f, 0.95f, 0.55f));
+                MerchantShopUI.Instance.RefreshShop();
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_isPlayerInRange)
+            {
+                _isPlayerInRange = false;
+                _playersInRangeCount = Mathf.Max(0, _playersInRangeCount - 1);
+            }
+            _nearbyPlayer = null;
         }
 
         private void OnTriggerEnter2D(Collider2D collision)
         {
             var p = collision.GetComponent<PlayerController2D>();
-            if (p != null && p.IsAlive)
+            if (p != null && p.IsAlive && !_isPlayerInRange)
             {
                 _isPlayerInRange = true;
                 _nearbyPlayer = p;
+                _playersInRangeCount++;
             }
         }
 
         private void OnTriggerExit2D(Collider2D collision)
         {
             var p = collision.GetComponent<PlayerController2D>();
-            if (p != null && p == _nearbyPlayer)
+            if (p != null && p == _nearbyPlayer && _isPlayerInRange)
             {
                 _isPlayerInRange = false;
                 _nearbyPlayer = null;
-                if (MerchantShopUI.Instance != null && MerchantShopUI.Instance.IsOpen)
+                _playersInRangeCount = Mathf.Max(0, _playersInRangeCount - 1);
+                if (MerchantShopUI.IsAnyOpen)
                 {
                     MerchantShopUI.Instance.CloseShop();
                 }

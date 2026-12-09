@@ -64,8 +64,16 @@ namespace InfiniteDungeon.UI
 
         private void Update()
         {
-            // Nếu bảng Cài Đặt đang mở từ PauseUI, nhường quyền xử lý phím/chuột cho SettingsUI
+            // Nếu bảng Cài Đặt, Lò Rèn hoặc Thương Nhân đang mở (hoặc vừa đóng trong cùng khung hình), không mở Pause
             if (SettingsUI.Instance != null && SettingsUI.Instance.IsOpen)
+            {
+                return;
+            }
+            if (DwarfForgeUI.IsAnyOpen || DwarfForgeUI.WasClosedThisFrame)
+            {
+                return;
+            }
+            if (MerchantShopUI.IsAnyOpen || MerchantShopUI.WasClosedThisFrame)
             {
                 return;
             }

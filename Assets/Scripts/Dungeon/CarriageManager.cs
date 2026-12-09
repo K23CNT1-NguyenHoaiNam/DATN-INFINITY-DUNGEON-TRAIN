@@ -400,9 +400,9 @@ namespace InfiniteDungeon.Dungeon
             // Clean up uncollected loot, chests and projectiles from previous carriage
             CleanupCarriageDrops();
 
-            // Update run record
+            // Update run record (chỉ cộng số toa đã vượt khi rời toa chiến đấu, không cộng đúp cho Toa Nghỉ)
             var player = PlayerController2D.Instance;
-            if (player != null && player.Run != null)
+            if (!isRestCarriage && player != null && player.Run != null)
             {
                 player.Run.carriagesCleared++;
             }
@@ -564,6 +564,9 @@ namespace InfiniteDungeon.Dungeon
         /// </summary>
         public void CleanupRestStations()
         {
+            if (DwarfForgeUI.IsAnyOpen) DwarfForgeUI.Instance.CloseForge();
+            if (MerchantShopUI.IsAnyOpen) MerchantShopUI.Instance.CloseShop();
+
             if (_restStationObjects != null)
             {
                 for (int i = _restStationObjects.Count - 1; i >= 0; i--)
